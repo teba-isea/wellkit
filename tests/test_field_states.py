@@ -151,3 +151,48 @@ def test_a_test_newer_than_the_latest_with_oil_does_not_hide_the_change():
         assert ("newer_test_left_out" in (row["notes"] or "")) is (age == 3)
     row = _change(*rows, _test(200, **blank), compute_missing_rates=False)
     assert row["status"] == "rate_computable_not_reported"    # computing it gives the pair asked
+
+
+JOB = _day(60)
+AGES = [*range(70, 200, 10), *range(20, 60, 5)]
+
+
+def _job(*more, rows=None, compute_missing_rates=True, **table):
+    rows = [_test(age, oil_rate_stb_day=300.0, water_rate_stb_day=100.0, uptime_fraction=1.0)
+            for age in AGES] if rows is None else rows
+    jobs = pl.DataFrame([{"well": "A", "job_date": JOB, **table}])
+    return field.job_outcomes(jobs, tests=_table(*rows, *more), as_of=TODAY, review_days=50,
+                              compute_missing_rates=compute_missing_rates).rows.to_dicts()[0]
+
+
+def test_a_record_that_only_lacks_a_rate_does_not_conflict_in_a_job():
+    alone = _job()
+    assert alone["status"] == "value_without_range"
+    for blank in ({"intake_pressure_psi": 400.0, "pressure_basis": "gauge"}, {"speed_rpm": 90.0},
+                  {"uptime_fraction": 1.0}, {"oil_rate_stb_day": 300.0}):
+        assert _job(_test(30, **blank)) == alone, blank
+    for other in ({"oil_rate_stb_day": 200.0}, {"uptime_fraction": 0.5}, {
+            "liquid_without_diluent_stb_day": 500.0}):
+        row = _job(_test(30, **other))
+        assert row["status"] == "conflicting_tests" and str(_day(30)) in row["reason"], other
+
+
+def test_a_conflict_on_a_day_that_the_job_does_not_read_does_not_refuse_it():
+    alone = _job(job_end_date=_day(58))
+    for age in (960, 60, 59, 5):          # long before, on the days of the job, after the review
+        pair = (_test(age, oil_rate_stb_day=rate, uptime_fraction=1.0) for rate in (200.0, 100.0))
+        assert _job(*pair, job_end_date=_day(58)) == alone, age
+    # The other wells too: a conflict that is not read does not take one from the cohort.
+    others = [{**_test(age, oil_rate_stb_day=300.0, uptime_fraction=1.0), "well": well}
+              for well in "BCDEF" for age in AGES]
+    twins = [{**_test(960, oil_rate_stb_day=rate), "well": "B"} for rate in (1.0, 2.0)]
+    assert _job(*others)["field_ratio"] is not None
+    assert _job(*others, *twins) == _job(*others)
+    # Months are read from the first one on, and not after the review.
+    months = [{"well": "A", "month": date(2022 + k // 12, k % 12 + 1, 1), "oil_stb": 9000.0,
+               "producing_days": 28.0} for k in range(36)]
+    ask = lambda *more: field.job_outcomes(
+        pl.DataFrame({"well": ["A"], "job_date": [date(2024, 6, 15)]}), as_of=TODAY, review_days=92,
+        monthly=pl.DataFrame([*months, *more])).rows.to_dicts()[0]
+    assert ask(months[-1]) == ask(months[29]) == ask()
+    assert ask(months[0])["status"] == ask(months[31])["status"] == "conflicting_records"

@@ -1111,23 +1111,32 @@ def __getattr__(name):
 # ------------------------------------------------------------------ 6. job outcomes
 
 
-def _job_tests(records, compute_missing_rates: bool) -> tuple:
-    """The valid tests of a well as ``outcome.JobRate``, one per date."""
-    def reads(test):
-        rates = read_rates(test, compute_missing_rates)
-        return (rates.oil_rate_stb_day, rates.liquid_without_diluent_stb_day, test.uptime_fraction)
+def _job_tests(records, compute_missing_rates: bool) -> dict:
+    """day -> its ``outcome.JobRate``, or the error it raises if read.
 
-    made = []
-    for found in WellTests(records, (), uses=reads,
-                           compute_missing_rates=compute_missing_rates).answering:
-        oil, liquid, uptime = reads(found.test)
+    The records of a day are read together, each rate and the uptime from those that state it: they
+    conflict only when two state it differently."""
+    valid = [test for test in records if test.valid]
+    names = ("oil_rate_stb_day", "liquid_without_diluent_stb_day", "uptime_fraction")
+    read: dict = {test.date: {} for test in valid}
+    for name in names:
+        for found in _reported(valid, name, compute_missing_rates).answering:
+            read[found.date][name] = found
+    made: dict = {}
+    for day, found in read.items():
         try:
-            made.append(_outcome.JobRate(date=found.date, oil_rate_stb_day=oil,
-                                         liquid_rate_stb_day=liquid, uptime_fraction=uptime))
+            oil, liquid, uptime = (found[name].values[0] if name in found else None for name in names)
         except WellkitError as error:
-            point_out(error, f"the test of {found.date}")
-            raise
-    return tuple(made)
+            made[day] = error
+            continue
+        try:
+            made[day] = _outcome.JobRate(
+                date=day, oil_rate_stb_day=oil, uptime_fraction=uptime,
+                liquid_rate_stb_day=None if liquid is not None and liquid < 0 else liquid)
+        except WellkitError as error:
+            point_out(error, f"the test of {day}")
+            made[day] = error
+    return made
 
 
 # What a job lacks when its oil rates are blank: computing them may give the answer.
@@ -1135,20 +1144,18 @@ _LACKS_RATES = {"production_before_job", "oil_rates_before_job", "longer_baselin
                 "oil_rates_after_job", "days_after_job"}
 
 
-def _blank_rates(made: dict, tests: WellTests, result, data, job_date: date) -> None:
-    """Say which oil rates around the job were computed, and that a blank one could be."""
-    first = job_date - timedelta(days=_outcome._HISTORY_DAYS)
-    made["computed"] = _joined(mark for found in tests.answering
-                               if first <= found.date <= result.window_end
+def _about_tests(made: dict, tests: tuple, result, data, reads, compute_missing_rates: bool) -> None:
+    """Say of the tests the job reads which oil rates were computed or could be."""
+    oil = _reported(tests, "oil_rate_stb_day", compute_missing_rates)
+    made["computed"] = _joined(mark for found in oil.answering if reads(found.date)
                                for mark in _split(_marks(data, made["well"], found)))
-    blank = [item for item in tests.could_answer if first <= item[0] <= result.window_end]
-    if not blank:
-        return
-    _, code, reason = blank[-1]
-    made["reason"] = "; ".join(filter(None, (reason, made["reason"])))
-    if result.status != "known" and _LACKS_RATES & set(result.missing) \
-            and "review_window_end" not in result.missing:
-        made["status"] = code
+    blank = [item for item in oil.could_answer if reads(item[0])]
+    if blank:
+        _, code, reason = blank[-1]
+        made["reason"] = "; ".join(filter(None, (reason, made["reason"])))
+        if result.status != "known" and _LACKS_RATES & set(result.missing) \
+                and "review_window_end" not in result.missing:
+            made["status"] = code
 
 
 def _other_changes(result, jobs: list, job_date: date, as_of: date) -> str:
@@ -1162,19 +1169,23 @@ def _other_changes(result, jobs: list, job_date: date, as_of: date) -> str:
     return _joined(named) or "none listed"
 
 
-def _job_months(well: str, months: dict, rate_basis: str, as_of: date) -> tuple:
-    made = []
+def _job_months(well: str, months: dict, rate_basis: str, as_of: date) -> dict:
+    """month -> its ``outcome.JobRate``, or the error it raises if read."""
+    made: dict = {}
     for month, row in sorted(months.items()):
         if month.replace(day=monthrange(month.year, month.month)[1]) > as_of:
             continue
-        if row is None:
-            raise _rejection("conflicting_records", "monthly",
-                             f"monthly has two rows of {well} in {month:%Y-%m}")
-        if row.get("complete") is not False:
-            made.append(_outcome.monthly_rate(
-                month, oil_stb=row.get("oil_stb"), water_stb=row.get("water_stb"),
-                producing_days=row.get("producing_days"), rate_basis=rate_basis))
-    return tuple(made)
+        try:
+            if row is None:
+                raise _rejection("conflicting_records", "monthly",
+                                 f"monthly has two rows of {well} in {month:%Y-%m}")
+            if row.get("complete") is not False:
+                made[month] = _outcome.monthly_rate(
+                    month, oil_stb=row.get("oil_stb"), water_stb=row.get("water_stb"),
+                    producing_days=row.get("producing_days"), rate_basis=rate_basis)
+        except WellkitError as error:
+            made[month] = error
+    return made
 
 
 def _job_rows(table, name: str, required: tuple) -> dict:
@@ -1223,14 +1234,35 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
     months = None if monthly is None else _read_monthly(monthly, as_of)[0]
     read: dict = {}
 
-    def rates_of(well: str) -> tuple:
+    def records_of(well: str) -> dict:
         if well not in read:
             read[well] = (_job_tests(data.sound.get(well, ()), compute_missing_rates)
                           if data is not None
                           else _job_months(well, months.get(well, {}), rate_basis, as_of))
         return read[well]
 
-    def cohort_of(job: dict) -> dict:
+    def reader(job: dict):
+        """Whether the calculation of a job reads a day, or the month that starts on it."""
+        end, start, stop = _outcome._window(job["job_date"], job.get("job_end_date"), review_days)
+        first = job["job_date"] - timedelta(days=_outcome._HISTORY_DAYS)
+
+        def reads(day: date) -> bool:
+            last = day if months is None else day.replace(day=monthrange(day.year, day.month)[1])
+            return (last < job["job_date"] and (day >= first or months is not None)
+                    or start <= day and last <= stop)
+        return reads
+
+    def rates_of(well: str, reads) -> tuple:
+        """The records of a well; one that cannot be used refuses only when the job reads it."""
+        made = []
+        for day, record in records_of(well).items():
+            if not isinstance(record, WellkitError):
+                made.append(record)
+            elif reads(day):
+                raise record
+        return tuple(made)
+
+    def cohort_of(job: dict, reads) -> dict:
         """The wells of the table with no job, and no event from 30 days before this one on."""
         first = job["job_date"] - timedelta(days=30)
         found = {}
@@ -1240,8 +1272,8 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
             if other in listed or touched or (data is not None and other in data.broken):
                 continue
             try:
-                if rates_of(other):
-                    found[other] = rates_of(other)
+                if rates := rates_of(other, reads):
+                    found[other] = rates
             except WellkitError:
                 continue      # an unreadable neighbour is left out of the cohort
         return found
@@ -1254,7 +1286,8 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
                 if data is not None and well in data.broken:
                     records.append(_failed(well, *data.broken[well], job_date=job["job_date"]))
                     continue
-                rates = rates_of(well)
+                reads = reader(job)
+                rates = rates_of(well, reads)
                 if not rates:
                     records.append(_failed(well, "no_rates", "no rates of this well up to as_of",
                                            job_date=job["job_date"]))
@@ -1270,7 +1303,7 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
                     rates, job_date=job["job_date"], job_end_date=job.get("job_end_date"),
                     as_of=as_of, review_days=review_days, rate_basis=rate_basis,
                     events=None if changes is None else others,
-                    cohort=cohort_of(job))
+                    cohort=cohort_of(job, reads))
             except WellkitError as error:
                 if error.code in ("invalid_window", "invalid_option"):
                     raise
@@ -1287,8 +1320,7 @@ def job_outcomes(jobs, *, as_of: date, review_days: int, tests=None, monthly=Non
                 _short(made, "value_without_range",
                        "no range and no verdict: none passed its test on public data")
             if data is not None:
-                _blank_rates(made, _reported(data.sound[well], "oil_rate_stb_day",
-                                             compute_missing_rates), result, data, job["job_date"])
+                _about_tests(made, data.sound[well], result, data, reads, compute_missing_rates)
             records.append(made)
     used = {"as_of": as_of, "review_days": review_days, "rate_basis": rate_basis,
             "events_given": events is not None, "compute_missing_rates": compute_missing_rates,

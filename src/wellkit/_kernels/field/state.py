@@ -84,7 +84,7 @@ def settle(data, *, readings: Mapping[str, tuple[date, set[float]]] | None = Non
             getattr(test, name) is not None for name in _MEASURED)), None)
         settled[well] = WellState(
             tests=tests, speed=speed, speed_conflict=conflict, stopped=_doubted(stopped, false, _produces),
-            no_oil=_doubted(no_oil, false, lambda test: (_oil(test) or 0) > 0),
+            no_oil=_doubted(no_oil, false, lambda test: (measured_oil(test) or 0) > 0),
             unreadable=Refusal(*data.broken[well]) if well in data.broken else None,
             impossible=Refusal(*data.impossible[well, measured])
             if (well, measured) in data.impossible else None)
@@ -188,7 +188,7 @@ def _stopped(sound) -> Refusal | None:
     return None
 
 
-def _oil(test) -> float | None:
+def measured_oil(test) -> float | None:
     """The oil rate the test measured, directly or by its other readings."""
     rates = read_rates(test, True)
     oil, without = rates.oil_rate_stb_day, rates.liquid_without_diluent_stb_day
@@ -213,7 +213,7 @@ def _no_oil(sound) -> Refusal | None:
     gave_since = False
     for day, group in groupby(sound, key=lambda test: test.date):
         group = tuple(group)
-        measured = [oil for test in group if (oil := _oil(test)) is not None]
+        measured = [oil for test in group if (oil := measured_oil(test)) is not None]
         if not measured:
             gave_since = gave_since or any(_wet(test) for test in group)
             continue
@@ -223,14 +223,14 @@ def _no_oil(sound) -> Refusal | None:
             code, reason = "oil_below_zero", (
                 f"contradiction in the test of {day}: its water and diluent are more than "
                 "its liquid, so oil is below zero; correct it or set valid=False")
-        elif gave_since or any(_wet(test) for test in group if _oil(test) is not None):
+        elif gave_since or any(_wet(test) for test in group if measured_oil(test) is not None):
             code, reason = "no_oil", (
                 f"no oil: the latest valid test that measured oil, {day}, reads zero oil "
                 "and the well gives water or liquid")
         else:
             return None
-        last = _last(sound, lambda test: (_oil(test) or 0) > 0, day)
-        oils = {oil for test in last if (oil := _oil(test)) is not None}
+        last = _last(sound, lambda test: (measured_oil(test) or 0) > 0, day)
+        oils = {oil for test in last if (oil := measured_oil(test)) is not None}
         since = "no test with oil before it" if not last else f"last test with oil {last[0].date} " + (
             "(its records disagree)" if len(oils) > 1 else f"({oils.pop():.4g} stb/d)")
         return Refusal(code, f"{reason}; {since}", day, last)
