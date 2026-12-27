@@ -132,3 +132,22 @@ def test_a_reading_of_zero_older_than_a_producing_test_does_not_stop_the_well():
     # A later test that also reads zero is the one that says it.
     row = _now(GOOD, _test(5, speed_rpm=0.0), readings=zero)
     assert row["status"] == "stopped_well" and f"latest valid test, {_day(5)}" in row["reason"]
+
+
+LIQUID = {"speed_rpm": 100.0, "diluent_rate_stb_day": 0.0}
+
+
+def test_a_test_newer_than_the_latest_with_oil_does_not_hide_the_change():
+    rows = (_test(100, oil_rate_stb_day=300.0, water_rate_stb_day=100.0,
+                  liquid_with_diluent_stb_day=400.0, **LIQUID),
+            _test(5, oil_rate_stb_day=280.0, water_rate_stb_day=100.0,
+                  liquid_with_diluent_stb_day=380.0, **LIQUID))
+    blank = {"water_rate_stb_day": 100.0, "liquid_with_diluent_stb_day": 390.0, **LIQUID}
+    alone = _change(*rows, compute_missing_rates=False)
+    assert (alone["status"], alone["change_stb_day"]) == ("other_interval", -20.0)
+    for age in (3, 300):            # newer than the pair, or in a window that gives none
+        row = _change(*rows, _test(age, **blank), compute_missing_rates=False)
+        assert (row["status"], row["change_stb_day"]) == ("other_interval", -20.0), age
+        assert ("newer_test_left_out" in (row["notes"] or "")) is (age == 3)
+    row = _change(*rows, _test(200, **blank), compute_missing_rates=False)
+    assert row["status"] == "rate_computable_not_reported"    # computing it gives the pair asked

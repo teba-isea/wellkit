@@ -65,7 +65,7 @@ Without V in either test, pump displacement and efficiency are one factor, `rate
 
 `rate_state` makes a `RateState` from a `pumped_test.PumpedWellTest`, with w the water rate over the liquid with diluent. It refuses a test that lacks a value (`missing_value`) or whose liquid balances differ by more than `balance_tolerance` (`unbalanced_test`): the split would not add to the reported oil.
 
-For a table of tests, [`field.rate_changes`](field.md) picks, per well, the latest valid test with an oil rate up to `as_of`, at most `maximum_test_age_days` old, and before it the latest one from `min_days` to `max_days` earlier. Its status is `ok` or the refusal code (`no_recent_test`, `no_earlier_test` and those of the pair). It never moves to another test to avoid a refusal.
+For a table of tests, [`field.rate_changes`](field.md) picks, per well, the latest valid test with an oil rate up to `as_of`, at most `maximum_test_age_days` old, and before it the latest one from `min_days` to `max_days` earlier. Its status is `ok` or the refusal code (`no_recent_test`, `no_earlier_test` and those of the pair). A test with a blank oil rate that could be computed refuses the row only when it lies in the days searched and no test there has one. It never moves to another test to avoid a refusal.
 
 `relative_errors` builds the errors from `quality.repeatability` for the liquid with diluent, the water fraction and the diluent, and takes the declared errors of speed and pump constant; `too_few_pairs` when an estimate is missing.
 
