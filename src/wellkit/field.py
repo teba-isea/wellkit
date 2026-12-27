@@ -343,7 +343,7 @@ def _rare_basis(wells: Mapping) -> str:
     bases: dict = {}
     for well, tests in wells.items():
         for test in tests:
-            if test.pressure_basis:
+            if test.valid and test.pressure_basis:
                 bases.setdefault(test.pressure_basis, {})[well] = test.date
     rare = min(bases, key=lambda basis: len(bases[basis]))
     return f"{rare} in: " + ", ".join(f"{well} ({day})" for well, day in list(bases[rare].items())[:6])
@@ -424,7 +424,8 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
                               "no range: too few past comparisons of these wells to learn one",
                               computed=_marks(data, well, chosen), **_speed_now(now))
             if (by_speed and not state.stopped and not state.no_oil and not state.speed
-                    and not state.speed_conflict and all(test.speed_rpm is None for test in tests)):
+                    and not state.speed_conflict and all(
+                        test.speed_rpm is None for test in tests if test.valid)):
                 found = _reported(tests, name, compute_missing_rates)
                 if found.answering:
                     return _alone(found, found.answering[-1].values[0], columns, as_of,
@@ -456,7 +457,7 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
         # An unreadable row refuses the well too, but its last readable test is shown.
         code, reason = (refusal.code, refusal.reason) if refusal else (
             (answer.status, answer.reason) if answer else unlearned)
-        tests = () if state.impossible else state.tests
+        tests = state.tests
         if code == "no_test" and any((test.water_cut or 0) > 1 for test in tests):
             reason += " A water cut is above 1: give it as a fraction, not a percent."
         made = {**_failed(well, code, reason), **last_known(well, tests),

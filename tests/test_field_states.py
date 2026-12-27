@@ -262,3 +262,9 @@ def test_a_rejected_or_impossible_record_does_not_change_the_judgement_of_anothe
     alone, among = ask(*rows), ask(*rows, *more)
     assert (_day(60), "efficiency_far_below_own_past", "liquid_with_diluent") in alone
     assert set(alone) <= set(among)
+
+
+def test_the_speed_of_a_rejected_test_does_not_hide_the_last_test_as_measured():
+    alone = _now(_test(5, oil_rate_stb_day=300.0))
+    assert (alone["status"], alone["oil_rate_stb_day"]) == ("value_without_range", 300.0)
+    assert _now(_test(5, oil_rate_stb_day=300.0), _test(9, speed_rpm=100.0, valid=False)) == alone
