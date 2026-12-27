@@ -18,17 +18,14 @@ from ._kernels.pvt.fetkovich_transient import (RadialMeanRate, RadialRate, Radia
 from ._kernels.pvt.fractured_linear_pss import FracturedLinearPSS
 from ._kernels.pvt.fractured_rectangle_pss import FracturedRectanglePSS
 from ._kernels.pvt.horizontal_well_pss import HorizontalWellPSS
-from ._kernels.pvt.physical_typecurve_fit import RateObservation, fit_storage
-from ._kernels.pvt.physical_typecurve_joint_fit import fit_productivity_storage
-from ._kernels.pvt.physical_typecurve_observables import (
-    CumulativeObservation, PressureObservation, fit_cumulative_productivity_storage,
-    fit_cumulative_storage, fit_pressure_storage)
 from ._kernels.pvt.pressure_schedule import PressureInterval as _Interval
 from ._kernels.pvt.pressure_schedule import (ScheduleUnits as _ScheduleUnits,
                                           evaluate_pressure_schedule as _evaluate_pressure_schedule)
 from ._kernels.pvt.pss_material_balance import PSSState, pss_material_balance
 from ._kernels.pvt.pss_variable import (ConstitutivePoint, VariablePSSResult, VariablePSSState,
                                         variable_pss)
+from ._kernels.pvt.tank_fit import (CumulativeObservation, PressureObservation, RateObservation,
+                                    fit_tank)
 from ._kernels.pvt.tank_wells import ConstantPSS, scaled_names
 from ._kernels.pvt.vertical_pss import VerticalPSS
 from ._kernels.pvt.vertical_rectangle_pss import CenteredRectanglePSS
@@ -514,7 +511,12 @@ _OBSERVATIONS = {
 }
 
 
-def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int) -> tuple:
+def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int
+              ) -> tuple[tuple, int, float]:
+    """Return the selected rows by time, how many were left out and the last time in the window.
+
+    That last time counts every row of the window, also one that is not selected.
+    """
     rows = tuple(_items(observations, "invalid_observation", "observations",
                         "a sequence of observations"))
     if not rows:
@@ -527,7 +529,7 @@ def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int)
                          "PressureObservation or CumulativeObservation, got a "
                          f"{kind.__name__}", "observations[0]")
     name, unit = _OBSERVATIONS[kind]
-    seen, selected = set(), 0
+    seen, selected, last = set(), [], 0.0
     for index, row in enumerate(rows):
         label = f"observations[{index}]"
         if type(row) is not kind:
@@ -544,16 +546,20 @@ def _observed(observations, fit_start_s: float, fit_stop_s: float, minimum: int)
                              limit=[True, False])
         value = getattr(row, name)
         if value is not None:
-            _number(value, "invalid_rate" if kind is RateObservation else "invalid_value",
-                    f"{label}.{name}", unit, minimum=0)
-            selected += row.selected and fit_start_s <= time < fit_stop_s
-    if not minimum <= selected <= 1024:
-        code = "history_limit" if selected > 1024 else "insufficient_observations"
-        limit = 1024 if selected > 1024 else minimum
+            value = _number(value, "invalid_rate" if kind is RateObservation else "invalid_value",
+                            f"{label}.{name}", unit, minimum=0)
+        if fit_start_s <= time < fit_stop_s:
+            last = max(last, time)
+            if row.selected and value is not None:
+                selected.append(kind(time, value))
+    count = len(selected)
+    if not minimum <= count <= 1024:
+        code = "history_limit" if count > 1024 else "insufficient_observations"
+        limit = 1024 if count > 1024 else minimum
         raise _rejection(code, f"the fit needs {minimum} to 1024 selected rows with a value and "
-                         f"fit_start_s <= time_s < fit_stop_s, got {selected}", "observations",
-                         value=selected, limit=limit)
-    return rows
+                         f"fit_start_s <= time_s < fit_stop_s, got {count}", "observations",
+                         value=count, limit=limit)
+    return tuple(sorted(selected, key=lambda row: row.time_s)), len(rows)-count, last
 
 
 def _bounds(values, field: str, unit: str) -> tuple[float, float]:
@@ -595,7 +601,7 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
         raise _rejection("invalid_window", f"fit_stop_s must be above fit_start_s = {start} s, "
                          f"got {stop} s", "fit_stop_s", value=stop, unit="s", limit=start)
     joint = fitted is FitProductivityAndStorage
-    rows = _observed(observations, start, stop, 4 if joint else 3)
+    rows, excluded, last = _observed(observations, start, stop, 4 if joint else 3)
     observed = type(rows[0])
     if observed is PressureObservation and joint:
         raise _rejection("unsupported_fit", "average pressure depends only on J/S, so it cannot "
@@ -613,14 +619,11 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
                          "bottomhole_pressure_pa", value=bottom, unit="Pa", limit=initial)
     storage = _bounds(parameters.storage_bounds_m3_per_pa,
                       "parameters.storage_bounds_m3_per_pa", "m3/Pa")
-    if joint:
-        productivity_bounds = _bounds(parameters.productivity_bounds_m3_per_pa_s,
-                                      "parameters.productivity_bounds_m3_per_pa_s", "m3/(Pa*s)")
+    productivity_bounds = _bounds(
+        parameters.productivity_bounds_m3_per_pa_s, "parameters.productivity_bounds_m3_per_pa_s",
+        "m3/(Pa*s)") if joint else None
     if joint or observed is not RateObservation:
-        highest = productivity_bounds[1] if joint else None
-        if highest is None:
-            highest = _productivity(well).productivity_m3_per_pa_s
-        last = max((float(row.time_s) for row in rows if start <= row.time_s < stop), default=0.0)
+        highest = productivity_bounds[1] if joint else _productivity(well).productivity_m3_per_pa_s
         decayed = Fraction(highest)*Fraction(last)/Fraction(storage[0])
         if decayed > 10**6:
             raise _rejection("numerical_domain", "the highest J times the last fitted time over the "
@@ -636,47 +639,10 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
         kernel = ConstantPSS(given)
     else:
         kernel = _kernel_well(well)
-    common = dict(geometry=kernel, initial_pressure_pa=initial, bottomhole_pressure_pa=bottom,
-                  fit_start_s=start, fit_stop_s=stop, storage_unit="m3/Pa", **_UNITS)
     try:
-        if observed is RateObservation and not joint:
-            r = fit_storage(rows, bounds_m3_per_pa=storage, rate_unit="m3/s", **common)
-            active = (("S_lower",) if r.at_lower_bound else ()) + (
-                ("S_upper",) if r.at_upper_bound else ())
-            j = kernel.productivity_m3_per_pa_s
-            return PhysicalFit(
-                observable="rate_m3_per_s", fitted_parameters=("S",), well=well,
-                productivity_m3_per_pa_s=j, storage_m3_per_pa=r.storage_m3_per_pa,
-                decay_per_s=j/r.storage_m3_per_pa, observations=r.observations,
-                excluded_count=r.excluded_count, modeled_states=r.modeled_states,
-                residuals=r.residuals_m3_per_s, residual_unit="m3/s", sse=r.sse_m6_per_s2,
-                rmse=r.rmse_m3_per_s, active_bounds=active,
-                relative_sensitivity_min=r.rms_log_storage_sensitivity,
-                relative_sensitivity_max=r.rms_log_storage_sensitivity, informative=r.informative,
-                status="active_bounds" if r.status in ("lower_bound", "upper_bound") else r.status,
-                evaluations=r.evaluations)
-        if observed is RateObservation:
-            r = fit_productivity_storage(
-                rows, productivity_bounds=productivity_bounds, storage_bounds=storage,
-                rate_unit="m3/s", productivity_unit="m3/(Pa*s)", **common)
-            residuals, unit, sse, rmse = (r.residuals_m3_per_s, "m3/s", r.sse_m6_per_s2,
-                                          r.rmse_m3_per_s)
-            observable = "rate_m3_per_s"
-        else:
-            if observed is PressureObservation:
-                r = fit_pressure_storage(rows, storage_bounds=storage,
-                                         pressure_basis="absolute_reservoir_average", **common)
-            elif joint:
-                r = fit_cumulative_productivity_storage(
-                    rows, productivity_bounds=productivity_bounds, storage_bounds=storage,
-                    productivity_unit="m3/(Pa*s)", volume_basis="reservoir_reference",
-                    cumulative_origin="model_time_zero", **common)
-            else:
-                r = fit_cumulative_storage(
-                    rows, storage_bounds=storage, volume_basis="reservoir_reference",
-                    cumulative_origin="model_time_zero", **common)
-            residuals, unit, sse, rmse, observable = (r.residuals, r.residual_unit, r.sse,
-                                                      r.rmse, r.observable)
+        r = fit_tank(rows, geometry=kernel, initial_pressure_pa=initial,
+                     bottomhole_pressure_pa=bottom, storage_bounds=storage,
+                     productivity_bounds=productivity_bounds)
     except WellkitError as exc:
         advice = ("floating-point range; narrow the storage and productivity bounds or rescale "
                   "the data")
@@ -691,13 +657,14 @@ def fit(observations: tuple[RateObservation | PressureObservation | CumulativeOb
     if joint:
         fitted_well = replace(well, **{name: getattr(r.geometry, name)
                                        for name in scaled_names(kernel)})
+    observable, unit = _OBSERVATIONS[observed]
     return PhysicalFit(
         observable=observable, fitted_parameters=("J", "S") if joint else ("S",),
         well=fitted_well,
         productivity_m3_per_pa_s=r.productivity_m3_per_pa_s, storage_m3_per_pa=r.storage_m3_per_pa,
-        decay_per_s=r.decay_per_s, observations=r.observations, excluded_count=r.excluded_count,
-        modeled_states=r.modeled_states, residuals=residuals, residual_unit=unit, sse=sse,
-        rmse=rmse, active_bounds=r.active_bounds,
+        decay_per_s=r.productivity_m3_per_pa_s/r.storage_m3_per_pa, observations=rows,
+        excluded_count=excluded, modeled_states=r.modeled_states, residuals=r.residuals,
+        residual_unit=unit, sse=r.sse, rmse=r.rmse, active_bounds=r.active_bounds,
         relative_sensitivity_min=r.relative_sensitivity_min,
         relative_sensitivity_max=r.relative_sensitivity_max, informative=r.informative,
         status=r.status, evaluations=r.evaluations)

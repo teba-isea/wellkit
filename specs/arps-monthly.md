@@ -66,9 +66,12 @@ SSE(D) = sum((q0(D) A_i - V_i)^2)
 Internally volumes are scaled and the profile is shifted in time to the first
 measured month to reduce overflow; q0 is returned at the original anchor.
 `[0, max_decline_per_day]` is explored with a uniform grid of 256 intervals
-plus powers of two down to 2^-52 of the limit. All detected interior minima are
-refined with 100 golden-section iterations and the endpoints are compared. An
-improvement over an exact constant fit of rounding order keeps D=0.
+plus powers of two down to 2^-52 of the limit. All detected minima are
+refined with 100 golden-section iterations, including the interval beside each
+endpoint, and the endpoints are compared. A candidate beside an endpoint and
+better only by rounding gives way to it, by the
+[rule of the fit with declared b](arps-general-fit.md#answer-at-an-endpoint): D=0
+is then flagged and the upper limit rejected.
 
 `FitResult` declares SSE in bbl², the limit used, whether D=0 and limited
 identification. `FitError` declares failure if the optimum reaches the upper

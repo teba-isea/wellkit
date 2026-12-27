@@ -6,7 +6,8 @@ New calculations for progressing cavity pumps, rod strings, diluent, viscosity a
 well tests, data quality, relative permeability, gas wells, aquifer influx, deviated wells, tubing with
 free gas, chokes, gas liquid loading, volumetrics and monthly forecasts, a rate-now range, and new options
 of `fluids.oil`. No name is removed,
-and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a new option.
+and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a new option, except the
+[corrected fits](#fixed-fits-near-a-limit).
 `fluids.oil` can add a diagnostic and `fluids.sour_gas` returns new fields.
 
 Several new calculations are **experimental**: not validated against measurements and not covered by the
@@ -86,6 +87,24 @@ Each new operation answers in Python and `wellkit.call`; it is stable unless lis
 A refusal of `wellkit.call` for missing input now lists every missing name with its type and unit in
 `error.context.missing`, and every numeric field of every operation states its unit or says
 that it is not stated.
+
+<a id="fixed-fits-near-a-limit"></a>
+### Fixed
+
+Bounded fits missed an optimum lying between a search limit and the nearest point they sampled.
+Fits whose answer is away from the limits keep their numbers; `FreeB` can change in the ninth digit.
+
+- **`decline.fit_monthly` with `Exponential` and `Hyperbolic`** refused with `upper_boundary` a decline up to
+  about 0.2 % below `max_decline_per_day`, and `production.compare_monthly_or_persistence` then returned
+  `PersistenceOnly`. Both now give the fit. `upper_boundary` again means a decline at the limit or above it.
+- **`decline.fit_monthly` with `FreeB`** returned slightly wrong parameters near a bound of D or b. With true
+  D = 0.00995 and b = 0.5 under a bound of 0.01 it gave 0.00992 and 0.4975.
+- **`decline.fit_monthly` for production that does not decline** could return a decline near 1e-18 per day
+  with `at_zero_boundary=False`. It now returns zero with the flag, also with `WeightedExponential`.
+- **`reservoir.fit`** returned the bound, with `active_bounds`, for a storage or productivity close to it: up to
+  2 % away on rates with `FitStorage` and bounds a factor of 100 apart, less for the other fits.
+- **`reservoir.fit` of rates with `FitProductivityAndStorage`** and bounds of equal ratio for J and S could stop at
+  the J/S where two corners of the bounds meet, up to 0.5 % away in S, reported as `interior`.
 
 <a id="090"></a>
 ## [0.9.0] - 2026-12-25
