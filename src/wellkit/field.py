@@ -37,7 +37,7 @@ from .diluent import VolumeMethod
 from ._boundary import plain_number
 from ._boundary import public as _public
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from .well import _date, _number, _rejection
+from ._validation import _date, _number, _rejection
 
 __stability__ = "stable"
 

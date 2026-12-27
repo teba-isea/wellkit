@@ -14,10 +14,9 @@ from . import diluent as _diluent
 from ._boundary import public as _public
 from ._errors import WellkitError
 from ._kernels.diluent_plan import pool_density, proportional_shares
-from ._validation import _iterable
+from ._validation import _date, _iterable, _number, _rejection
 from .diluent import VolumeMethod
 from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
-from .well import _date, _number, _rejection
 from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
                                    conflict_reason, one_per_date, read_rates)
 

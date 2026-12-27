@@ -13,10 +13,9 @@ from math import cos, degrees, isfinite, pi, radians
 from typing import Literal
 
 from ._kernels.survey import (angles, displacement, dogleg, side_force, tangent, tangent_along)
-from ._validation import _iterable
+from ._validation import _iterable, _number, _rejection
 from ._boundary import public as _public
 from .rods import RodSection
-from .well import _number, _rejection
 
 __stability__ = "stable"
 

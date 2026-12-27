@@ -11,8 +11,7 @@ from datetime import date
 
 from ._boundary import public as _public
 from ._kernels.pumped_test import PumpedWellTest, Rates
-from ._validation import _iterable, shown
-from .well import _date, _number, _rejection
+from ._validation import _date, _iterable, _number, _rejection, shown
 
 __stability__ = "stable"
 

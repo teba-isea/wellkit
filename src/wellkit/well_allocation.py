@@ -19,7 +19,7 @@ from typing import Literal
 
 from ._boundary import public as _public
 from .pumped_test import PumpedWellTest, _tests
-from .well import _number, _rejection
+from ._validation import _number, _rejection
 from ._kernels.pumped_test import basis_missing, basis_reason, blank_reason, computable, read_rates
 
 __stability__ = "stable"

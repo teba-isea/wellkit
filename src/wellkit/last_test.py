@@ -15,9 +15,8 @@ from typing import Literal
 
 from ._boundary import public as _public
 from ._errors import WellkitError
-from ._validation import shown
+from ._validation import _date, _number, _rejection, shown
 from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
-from .well import _date, _number, _rejection
 from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
                                    conflict_reason, read_rates)
 

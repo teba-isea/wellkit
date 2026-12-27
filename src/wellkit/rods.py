@@ -9,9 +9,8 @@ from dataclasses import dataclass, fields
 from math import isfinite
 
 from ._kernels.rods import CRITICAL_TAYLOR, drag_torque_lbf_ft, stresses_psi, taylor_number
-from ._validation import _iterable
+from ._validation import _iterable, _number, _rejection
 from ._boundary import public as _public
-from .well import _number, _rejection
 
 __stability__ = "stable"
 

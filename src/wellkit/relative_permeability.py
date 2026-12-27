@@ -11,9 +11,8 @@ from typing import Literal
 
 from ._boundary import public as _public
 from ._kernels import relative_permeability as _kernel
-from ._validation import _iterable
+from ._validation import _iterable, _number, _rejection
 from .waterflood import RelativePermeabilityPoint
-from .well import _number, _rejection
 
 __stability__ = "stable"
 

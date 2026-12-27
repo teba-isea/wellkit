@@ -21,9 +21,8 @@ from typing import Literal, NamedTuple
 from ._boundary import public as _public
 from .decline import MonthlyVolume
 from ._errors import WellkitError
-from ._validation import _iterable, shown
+from ._validation import _date, _iterable, _number, _rejection, shown
 from .production import forecast_monthly_with_fallback
-from .well import _date, _number, _rejection
 
 __stability__ = "stable"
 

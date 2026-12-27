@@ -14,10 +14,9 @@ from typing import Literal
 from ._boundary import public as _public
 from ._errors import WellkitError
 from ._kernels import changes as _kernel
-from ._validation import _iterable, shown
+from ._validation import _date, _iterable, _number, _rejection, shown
 from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
 from .quality import Repeatability
-from .well import _date, _number, _rejection
 from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
                                    conflict_reason, one_per_date, read_rates)
 
