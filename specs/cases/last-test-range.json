@@ -450,8 +450,7 @@
    "high": 341.64851499738654,
    "past_misses": 30,
    "past_wells": 10,
-   "age_days": 20,
-   "valid_age_days": 20
+   "age_days": 20
   },
   "next_test_due": {
    "max_relative_width": 0.5,
