@@ -235,3 +235,14 @@ def _efficiency(**values):
     ({"displacement_bbl_day_per_rpm": 6.0, "volumetric_efficiency": 0.8}, False)])
 def test_every_question_judges_the_efficiency_of_a_test_the_same(values, doubted):
     assert _efficiency(**values) == {doubted}
+
+
+def test_a_job_names_the_doubtful_tests_it_reads():
+    rows = [_test(age, oil_rate_stb_day=300.0, uptime_fraction=1.0,
+                  volumetric_efficiency=1.2 if age in (5, 30, 40, 50, 100) else 0.8) for age in [*AGES, 5]]
+    row = _job(rows=rows)
+    assert "efficiency_above_one" in row["notes"]
+    assert f"doubtful: the tests of {_day(100)}, {_day(50)}, {_day(40)} and 1 more" in row["reason"]
+    plain = _job(rows=[{**r, "volumetric_efficiency": 0.8} for r in rows])
+    assert "doubtful" not in plain["reason"]
+    assert plain["gain_oil_rate_stb_day"] == row["gain_oil_rate_stb_day"]

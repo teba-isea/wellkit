@@ -1150,8 +1150,8 @@ _LACKS_RATES = {"production_before_job", "oil_rates_before_job", "longer_baselin
 
 def _about_tests(made: dict, tests: tuple, below: list, result, data, reads,
                  compute_missing_rates: bool) -> None:
-    """Say of the tests the job reads which oil rates were computed or could be, and which test was
-    left out because its oil is below zero."""
+    """Say of the tests the job reads which oil rates were computed or could be, which test was left
+    out because its oil is below zero, and which are doubtful."""
     oil = _reported([test for test in tests if test not in below], "oil_rate_stb_day",
                     compute_missing_rates)
     made["computed"] = _joined(mark for found in oil.answering if reads(found.date)
@@ -1166,6 +1166,11 @@ def _about_tests(made: dict, tests: tuple, below: list, result, data, reads,
     if left := sorted({test.date for test in below if reads(test.date)}):
         _say(made, f"left out: in {_tests_of(left)} water and diluent are more than the liquid, so "
              "oil is below zero", "oil_below_zero_left_out")
+    doubts = {found.date: codes for found in oil.answering if reads(found.date)
+              and (codes := data.doubts.get((made["well"], found.date)))}
+    if doubts:
+        codes = list(dict.fromkeys(code for found in doubts.values() for code in found))
+        _say(made, f"doubtful: {_tests_of(list(doubts))} ({', '.join(codes)})", *codes)
 
 
 def _tests_of(days: list) -> str:
