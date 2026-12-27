@@ -5,13 +5,14 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from decimal import Context, Decimal, localcontext
 from fractions import Fraction
-from math import exp, expm1, fsum, isfinite, nextafter, sqrt
+from math import exp, expm1, fsum, isfinite, nextafter
 from numbers import Rational, Real
 from sys import float_info
 from typing import Protocol
 
 from ..._errors import WellkitError
 from ..._validation import _iterable, point_out, shown
+from ..bounded_search import bounded_minimum
 
 
 def _finite_number(value: object) -> bool:
@@ -268,36 +269,16 @@ def fit(data: Prepared, *, start: date | None = None,
         sse = fsum((q*v-w)**2 for v, w in zip(a, y))
         return sse, q
 
-    # Resolve small declines independently of the chosen upper bound, then
-    # refine every sampled local minimum; no log-rate regression is performed.
-    grid = sorted({0.0, upper, *(upper*i/256 for i in range(1, 256)),
-                   *(upper*2.0**(-i) for i in range(1, 53))})
-    values = [profile(d)[0] for d in grid]
-    if max(values) - min(values) <= 1e-14 * fsum(v*v for v in y):
+    # The powers of two resolve small declines independently of the chosen upper bound.
+    # No log-rate regression is performed.
+    found = bounded_minimum(profile, {
+        0.0, upper, *(upper*i/256 for i in range(1, 256)), *(upper*2.0**(-i) for i in range(1, 53))})
+    if max(found.sampled) - min(found.sampled) <= 1e-14 * fsum(v*v for v in y):
         raise FitError("D is numerically unidentifiable within search limits", code="unidentifiable")
-    candidates = [(values[0], 0.0), (values[-1], upper)]
-    ratio = (sqrt(5)-1)/2
-    for i in range(1, len(grid)-1):
-        if values[i] <= values[i-1] and values[i] <= values[i+1]:
-            lo, hi = grid[i-1], grid[i+1]
-            x = hi-ratio*(hi-lo)
-            z = lo+ratio*(hi-lo)
-            fx, fz = profile(x)[0], profile(z)[0]
-            for _ in range(100):
-                if fx < fz:
-                    hi, z, fz = z, x, fx
-                    x = hi-ratio*(hi-lo)
-                    fx = profile(x)[0]
-                else:
-                    lo, x, fx = x, z, fz
-                    z = lo+ratio*(hi-lo)
-                    fz = profile(z)[0]
-            d = (lo+hi)/2
-            candidates.append((profile(d)[0], d))
-    sse, d = min(candidates)
+    d, (sse, _), at_zero = found.at, found.solved, found.sampled[0]
     # Treat roundoff-level improvements over an exact constant as D=0.
-    if values[0] <= 1e-28 and sse <= values[0]:
-        d, sse = 0.0, values[0]
+    if at_zero <= 1e-28 and sse <= at_zero:
+        d, sse = 0.0, at_zero
     if d >= upper * (1-1e-8):
         raise FitError("D reaches upper search limit; enlarge limit or review identification",
                        code="upper_boundary")

@@ -1,8 +1,9 @@
 """Bounded free-b fit of calendar-month volumes; no family selector."""
 from dataclasses import dataclass
-from math import expm1, fsum, isfinite, log1p, sqrt
+from math import expm1, fsum, isfinite, log1p
 
 from ..._errors import WellkitError
+from ..bounded_search import bounded_minimum
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
 from .arps_general import Arps
@@ -56,31 +57,6 @@ def _bounds(value, name, *, b=False):
     return lo, hi
 
 
-def _minima(grid, objective):
-    """Include endpoints and refine every sampled local minimum."""
-    values = [objective(x)[0] for x in grid]
-    candidates = [(values[0], grid[0]), (values[-1], grid[-1])]
-    ratio = (sqrt(5)-1)/2
-    for i in range(1, len(grid)-1):
-        if (values[i] <= values[i-1] and values[i] <= values[i+1]
-                and (values[i] < values[i-1] or values[i] < values[i+1])):
-            lo, hi = grid[i-1], grid[i+1]
-            x, z = hi-ratio*(hi-lo), lo+ratio*(hi-lo)
-            fx, fz = objective(x)[0], objective(z)[0]
-            for _ in range(70):
-                if fx < fz:
-                    hi, z, fz = z, x, fx
-                    x = hi-ratio*(hi-lo)
-                    fx = objective(x)[0]
-                else:
-                    lo, x, fx = x, z, fz
-                    z = lo+ratio*(hi-lo)
-                    fz = objective(z)[0]
-            at = (lo+hi)/2
-            candidates.append((objective(at)[0], at))
-    return sorted(candidates), values
-
-
 def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
     """Fit positive q0, D and b to unweighted integrated-volume SSE.
 
@@ -127,31 +103,27 @@ def fit(data: Prepared, *, b_bounds, decline_bounds_per_day) -> FreeBMonthlyFit:
         loglo, loghi = log1p(dlo*span_days), log1p(dhi*span_days)
         if not isfinite(loghi):
             raise WellkitError("D times elapsed days overflows", code="numeric_range")
-        dgrid = sorted({dlo, dhi,
-                        *(dlo+(dhi-dlo)*(i/64) for i in range(1, 64)),
-                        *(expm1(loglo+(loghi-loglo)*(i/64))/span_days for i in range(1, 64)),
-                        *(dlo+(dhi-dlo)*2.0**(-i) for i in range(1, 41))})
+        dgrid = {dlo, dhi,
+                 *(dlo+(dhi-dlo)*(i/64) for i in range(1, 64)),
+                 *(expm1(loglo+(loghi-loglo)*(i/64))/span_days for i in range(1, 64)),
+                 *(dlo+(dhi-dlo)*2.0**(-i) for i in range(1, 41))}
     except (ValueError, OverflowError) as exc:
         raise FitError("numeric_range", "decline search grid not representable") from exc
     cache = {}
 
     def profile(b):
         if b not in cache:
-            candidates, _ = _minima(dgrid, lambda d: objective(d, b))
-            sse, d = candidates[0]
-            cache[b] = (sse, d)
-        return cache[b]
+            cache[b] = bounded_minimum(lambda d: objective(d, b), dgrid)
+        return cache[b].solved[0], cache[b].at
 
-    bgrid = [blo, *(blo+(bhi-blo)*i/32 for i in range(1, 32)), bhi]
-    candidates, values = _minima(bgrid, profile)
-    sse, b = candidates[0]
-    _, d = profile(b)
+    found = bounded_minimum(profile, (blo, *(blo+(bhi-blo)*i/32 for i in range(1, 32)), bhi))
+    b, (sse, d) = found.at, found.solved
     diagnostic = {
         "b": b, "decline_per_day": d, "normalized_sse": sse,
         "b_bounds": (blo, bhi), "decline_bounds_per_day": (dlo, dhi),
     }
     floor = LOSS_FLOOR*energy
-    if max(values)-min(values) <= floor:
+    if max(found.sampled)-min(found.sampled) <= floor:
         raise FitError("weak_curvature", "b profile is numerically flat", **diagnostic)
     final_sse, q, a_scale = objective(d, b)
     q0 = q*(scale/a_scale)

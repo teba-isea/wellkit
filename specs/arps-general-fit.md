@@ -97,10 +97,18 @@ the profiled q0 is positive; no arbitrary upper bound on q0 is needed.
 
 D is explored on `[0,max_decline_per_day]`: 256 uniform intervals plus
 `upper*2^-i`, i=1..52, and both endpoints. All strict local minima in at least
-one neighbor are refined with 100 golden-section iterations. Endpoints are
-compared. If the normalized SSE at zero is <=1e-28 and the candidate only
-improves it, D=0 is kept exactly. Variation of the sampled profile
-<=1e-14 of the normalized energy of Y is declared numerically flat.
+one neighbor are refined with 100 golden-section iterations between their
+neighbors; an endpoint that is the lowest of its interval is refined inside that
+interval, so an optimum between the last inner node and the limit is found.
+
+<a id="answer-at-an-endpoint"></a>
+Endpoints are compared. A candidate beside an endpoint, up to its next node or
+1e-8 of the range, gives way to it unless it is lower than the endpoint's
+normalized SSE f by more than `4e-15*sqrt(f)`, the rounding of a sum of squares of
+order-one residuals; both factors are Wellkit decisions. If the normalized SSE at
+zero is <=1e-28 and the candidate only improves it, D=0 is kept exactly.
+Variation of the sampled profile <=1e-14 of the normalized energy of Y is
+declared numerically flat.
 An optimum >=`upper*(1-1e-8)` is rejected as an upper boundary, even if the true
 synthetic parameter coincides with the limit. Widening it requires the caller
 to supply another explicit limit.

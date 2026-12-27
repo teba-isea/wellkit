@@ -89,7 +89,9 @@ For each b, q0 is profiled analytically and D is minimized on the requested clos
 interval. The D grid joins 64 uniform intervals in D, 64 in `log(1+D*T)` where T
 is the end of the last month since the anchor, and 40 powers of two from the
 lower limit. All sampled local minima (strict in at least one neighbor) are
-refined with 70 golden-section iterations; endpoints are compared. Profile P(b)
+refined with 100 golden-section iterations, including the interval beside each
+endpoint; endpoints are compared by the
+[rule of the fit with declared b](arps-general-fit.md#answer-at-an-endpoint). Profile P(b)
 takes the smallest E found. b is explored with 32 uniform intervals and the same
 refinement. Profiled values are cached during a single call.
 
