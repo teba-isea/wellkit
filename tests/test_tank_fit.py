@@ -12,6 +12,7 @@ from wellkit.reservoir import CumulativeObservation, PressureObservation, RateOb
 
 CASES = Path(__file__).resolve().parents[1] / "specs/cases"
 HEAD = 1e7
+OWN = object()  # the bounds of the fixture; None is a value to refuse
 
 
 def load(name):
@@ -37,10 +38,11 @@ class Signal:
         self.window = {k: data[k] for k in ("initial_pressure_pa", "bottomhole_pressure_pa",
                                             "fit_start_s", "fit_stop_s")}
 
-    def fit(self, rows=None, *, productivity=None, storage=None, **options):
-        storage = self.storage if storage is None else storage
-        productivity = self.productivity if productivity is None else productivity
-        parameters = (reservoir.FitStorage(storage_bounds_m3_per_pa=storage) if productivity is None
+    def fit(self, rows=None, *, productivity=OWN, storage=OWN, **options):
+        storage = self.storage if storage is OWN else storage
+        joint = self.productivity is not None or productivity is not OWN
+        productivity = self.productivity if productivity is OWN else productivity
+        parameters = (reservoir.FitStorage(storage_bounds_m3_per_pa=storage) if not joint
                       else reservoir.FitProductivityAndStorage(
                           productivity_bounds_m3_per_pa_s=productivity, storage_bounds_m3_per_pa=storage))
         return reservoir.fit(self.rows if rows is None else rows, parameters=parameters,
@@ -115,7 +117,7 @@ def test_recovers_exact_data_and_its_forecast(signal):
         assert row.average_pressure_pa == pytest.approx(HEAD+HEAD/2**i, abs=.01)
         assert row.cumulative_m3 == pytest.approx(signal.s*HEAD*(1-1/2**i), abs=1e-7)
         assert row.cumulative_m3 == pytest.approx(
-            fit.storage_m3_per_pa*(2e7-row.average_pressure_pa), abs=1e-11)
+            fit.storage_m3_per_pa*(2e7-row.average_pressure_pa), abs=1e-12)
     assert [state(row) for row in rows[1:]] == [state(row) for row in fit.modeled_states]
     with pytest.raises(FrozenInstanceError):
         fit.storage_m3_per_pa = 0
@@ -249,9 +251,26 @@ def test_noisy_data_match_an_independent_stationary_point(signal):
     close(fit.storage_m3_per_pa, float(s), 2e-8 if signal.name == "rate S" else 5e-8)
     close(fit.productivity_m3_per_pa_s, float(j), 5e-8)
     close(fit.sse, float(sse), 2e-12 if signal.kind is RateObservation else 2e-11)
-    assert fit.sse == pytest.approx(sum(r*r for r in fit.residuals), rel=1e-9)
-    assert fit.rmse == pytest.approx(math.sqrt(fit.sse/len(rows)), rel=1e-12)
+    sse_error, rmse_error = {RateObservation: (1e-22, 1e-18), PressureObservation: (1e-6, 1e-10),
+                             CumulativeObservation: (1e-16, 1e-10)}[signal.kind]
+    assert fit.sse == pytest.approx(sum(r*r for r in fit.residuals), rel=1e-9, abs=0)
+    assert fit.sse == pytest.approx(sum(r*r for r in fit.residuals), rel=0, abs=sse_error)
+    assert fit.rmse == pytest.approx(math.sqrt(fit.sse/len(rows)), rel=1e-12, abs=0)
+    assert fit.rmse == pytest.approx(math.sqrt(fit.sse/len(rows)), rel=0, abs=rmse_error)
     assert (fit.status, fit.informative) == ("interior", True)
+
+
+@EVERY
+def test_the_forecast_of_a_noisy_fit_keeps_the_volume_balance(signal):
+    fit = signal.fit(noisy(signal.name)[0])
+    decay = fit.productivity_m3_per_pa_s/fit.storage_m3_per_pa
+    for row in forecast(fit, [0, 100, 1000, 10000]):
+        assert row.cumulative_m3 == pytest.approx(
+            -fit.storage_m3_per_pa*HEAD*math.expm1(-decay*row.time_s), rel=0, abs=1e-12)
+        assert row.cumulative_m3 == pytest.approx(
+            fit.storage_m3_per_pa*(2e7-row.average_pressure_pa), rel=0, abs=1e-12)
+        assert row.rate_m3_per_s == pytest.approx(
+            fit.productivity_m3_per_pa_s*HEAD*math.exp(-decay*row.time_s), rel=0, abs=1e-17)
 
 
 @pytest.mark.parametrize("name", JOINT)
@@ -264,6 +283,7 @@ def test_no_point_of_a_direct_enumeration_beats_the_fit(name):
         for b in steps:
             cost = sum((signal.value(row.time_s, signal.j*a, signal.s*b)-getattr(row, field))**2
                        for row in rows)
+            assert cost+{"rate JS": 1e-20, "cumulative JS": 1e-12}[name] >= fit.sse
             assert cost*(1+1e-9) >= fit.sse
 
 
@@ -278,8 +298,10 @@ def test_every_active_bound_is_named(signal):
         fit = signal.fit(**{free: bounds})
         assert (fit.active_bounds, fit.status) == ((name,), "active_bounds")
         assert fit.sse > 0
-        value = fit.productivity_m3_per_pa_s if free == "productivity" else fit.storage_m3_per_pa
-        assert bounds[0]*(1-1e-14) <= value <= bounds[1]*(1+1e-14)
+        if free == "storage":
+            assert bounds[0] <= fit.storage_m3_per_pa <= bounds[1]
+        else:  # J is computed again from the permeability of the returned well
+            assert bounds[0]*(1-1e-14) <= fit.productivity_m3_per_pa_s <= bounds[1]*(1+1e-14)
 
 
 def test_rates_beyond_every_bound_rest_on_a_corner():
@@ -318,6 +340,9 @@ def test_constant_zero_and_late_rates_are_labelled():
     assert signal.fit(rows).observations[0].rate_m3_per_s == 0
 
     signal = SIGNALS["rate JS"]
+    for times in (1e-10, 2e-10, 3e-10, 4e-10), (1000, 1000.00001, 1000.00002, 1000.00003):
+        fit = signal.fit(signal.exact(times), fit_start_s=0, fit_stop_s=times[-1]+1)
+        assert (fit.informative, fit.status) == (False, "weak_identification")
     times = (18000, 19000, 20000, 21000)
     fit = signal.fit(signal.exact(times), fit_start_s=0, fit_stop_s=22000,
                      productivity=(signal.j*.9, signal.j*1.1), storage=(signal.s*.9, signal.s*1.1))
@@ -354,7 +379,7 @@ def test_sensitivities_match_finite_differences(signal):
     bb = sum(v*v for v in columns[1])/n
     ab = sum(v*w for v, w in zip(*columns))/n
     root = math.sqrt((aa-bb)**2+4*ab*ab)
-    close(fit.relative_sensitivity_min, math.sqrt((aa+bb-root)/2), 2e-8)
+    close(fit.relative_sensitivity_min, math.sqrt((aa+bb-root)/2), 2e-9 if signal.name == "rate JS" else 2e-8)
     close(fit.relative_sensitivity_max, math.sqrt((aa+bb+root)/2), 2e-8)
     assert fit.relative_sensitivity_min/fit.relative_sensitivity_max > 1e-4
 
@@ -397,7 +422,7 @@ def test_requests_are_refused_by_code(signal):
     for window in (dict(fit_start_s=-1), dict(fit_start_s=400, fit_stop_s=400), dict(fit_stop_s=math.nan)):
         refused(signal, "invalid_window", **window)
     for free in ("storage", *(["productivity"] if signal.productivity is not None else [])):
-        for bounds in ("", [], [1], (0, 1), (-1, 2), (1, 1), (2, 1), (True, 2), (1, math.inf), ("1", 2)):
+        for bounds in (None, "", [], [1], (0, 1), (-1, 2), (1, 1), (2, 1), (True, 2), (1, math.inf), ("1", 2)):
             refused(signal, "invalid_bounds", **{free: bounds})
     for time in (0, -1, True, None, "1", math.inf):
         refused(signal, "invalid_time", [kind(time, 1, False)])
