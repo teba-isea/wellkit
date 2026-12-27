@@ -35,6 +35,20 @@ def test_rounding_beside_a_limit_does_not_move_the_answer_off_it(limit):
     assert bounded_minimum(objective, [*GRID, 1e-17, 1-1e-12]).at == limit
 
 
+@pytest.mark.parametrize("limit", [0, 1])
+def test_the_caller_states_the_rounding_of_its_own_cost(limit):
+    def fall(x):
+        """Lower than the limit by 1e-13, in a cost whose default rounding is 4e-16."""
+        return 0.01-(1e-13 if 0 < abs(x-limit) < 1e-9 else 0)+max(0, abs(x-limit)-1e-9)
+
+    nodes = [*GRID, 1e-10, 1-1e-10]
+    asked = []
+    assert bounded_minimum(fall, nodes).at != limit
+    assert bounded_minimum(fall, nodes, rounding=lambda x: asked.append(x) or 2e-13).at == limit
+    assert bounded_minimum(fall, nodes, rounding=lambda x: 5e-14).at != limit
+    assert limit in asked
+
+
 def test_a_shallow_minimum_away_from_the_limits_is_kept():
     found = bounded_minimum(lambda x: 1e-20*(1+(x-0.3)**2), GRID)
     assert found.at == pytest.approx(0.3, rel=1e-6)
