@@ -130,9 +130,29 @@ def test_rejected_and_incomplete_tests():
              PumpedWellTest(date=START + timedelta(70), liquid_without_diluent_stb_day=50)]
     now = lt.rate_now(tests, misses=misses, well="w0", as_of=START + timedelta(75),
                       speed_rpm=100, level=0.8)
-    assert now.test_value == 300 and (now.age_days, now.valid_age_days) == (15, 25)
-    assert now.diagnostics == ("last_test_not_valid", "later_test_skipped", "own_well_in_range",
-                               "last_test_outside_expected_range")
+    assert now.test_value == wells["w0"][-1].liquid_without_diluent_stb_day
+    assert (now.age_days, now.valid_age_days) == (25, 25)
+    assert now.diagnostics == ("later_test_skipped", "own_well_in_range")
+
+
+def test_a_rejected_test_predicts_no_other_and_can_itself_be_judged():
+    wells = steady()
+    misses = lt.learn_misses(wells, quantity="liquid_without_diluent", age_limits_days=(30,))
+    rejected = PumpedWellTest(date=START + timedelta(55), speed_rpm=100,
+                              liquid_without_diluent_stb_day=300, valid=False)
+    after = PumpedWellTest(date=START + timedelta(60), speed_rpm=100, liquid_without_diluent_stb_day=106)
+    options = {"misses": misses, "well": "w0", "level": 0.8}
+    alone = lt.compare_new_test(wells["w0"], after, **options)
+    assert lt.compare_new_test([*wells["w0"], rejected], after, **options) == alone
+    judged = lt.compare_new_test(wells["w0"], rejected, **options)
+    assert judged.observed == 300 and judged.outside_range
+    with_it = {**wells, "w0": [*wells["w0"], rejected]}
+    assert lt.learn_misses(with_it, quantity="liquid_without_diluent",
+                           age_limits_days=(30,)) == misses
+    with pytest.raises(wellkit.WellkitError) as error:
+        lt.rate_now([rejected], misses=misses, well="w0", as_of=START + timedelta(60),
+                    speed_rpm=100, level=0.8)
+    assert error.value.code == "no_test" and "no valid test" in str(error.value)
 
 
 def test_a_well_does_not_judge_a_test_with_its_own_miss():

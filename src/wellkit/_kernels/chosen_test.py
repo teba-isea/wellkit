@@ -27,11 +27,10 @@ class ChosenTest:
     records of that date disagree, so no caller can pick one of them by accident.
     """
 
-    __slots__ = ("date", "differs", "valid", "_found", "_field")
+    __slots__ = ("date", "differs", "_found", "_field")
 
     def __init__(self, found, differs: bool, field: str):
-        self.date, self.valid, self.differs = found[0].date, found[0].valid, differs
-        self._found, self._field = found, field
+        self.date, self.differs, self._found, self._field = found[0].date, differs, found, field
 
     def _agreed(self):
         if self.differs:
@@ -60,30 +59,28 @@ class WellTests:
     ``needs`` names the fields without which a test does not answer; blank rates are computed only
     with ``compute_missing_rates``. ``ratios=True`` also passes over a needed value of 0 or below,
     which cannot be divided. ``uses(test)`` is whatever else the question takes from the test.
-    Undated tests and those after ``as_of`` are not read.
+    Tests marked not valid, undated ones and those after ``as_of`` are not read.
 
-    ``answering`` holds a ``ChosenTest`` for each date that answers, in date order. Valid records
-    of a date stand over rejected ones and those that answer over those that do not; the records
-    left conflict only when they differ in ``needs`` or ``uses``. The order given never matters.
+    ``answering`` holds a ``ChosenTest`` for each date that answers, in date order. The records of
+    a date that answer stand over those that do not, and conflict only when they differ in
+    ``needs`` or ``uses``. The order given never matters.
     """
 
     def __init__(self, tests: Iterable[PumpedWellTest], needs: tuple[str, ...], *,
                  compute_missing_rates: bool, uses: Callable[[PumpedWellTest], object] | None = None,
-                 ratios: bool = False, as_of: date | None = None, field: str = "tests",
-                 rejected_too: bool = False):
+                 ratios: bool = False, as_of: date | None = None, field: str = "tests"):
         self._field = field
         self.answering: list[ChosenTest] = []
         self.values_without_ratio = 0
         self._passed: list[tuple[date, str | None, str | None]] = []   # date, code and reason
-        dated = sorted((t for t in tests if t.date is not None and (as_of is None or t.date <= as_of)
-                        and (t.valid or rejected_too)), key=lambda t: t.date)
+        dated = sorted((t for t in tests if t.valid and t.date is not None
+                        and (as_of is None or t.date <= as_of)), key=lambda t: t.date)
         for day, group in groupby(dated, key=lambda t: t.date):
             records = tuple(group)
             if len(records) > 1:         # an exactly repeated record is one test
                 records = tuple(dict.fromkeys(records))
             found = [self._read(test, needs, ratios, compute_missing_rates) for test in records]
             able = [item for item in found if item[1] is not None]
-            able = [item for item in able if item[0].valid] or able
             if not able:
                 self._passed.append((day, *self._why(records, needs, compute_missing_rates)))
                 continue

@@ -1,6 +1,6 @@
 """Which test speaks for a well, and whether it can be true: every question of ``field`` agrees."""
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 import pytest
 
@@ -129,3 +129,49 @@ def test_a_gas_ratio_that_does_not_agree_is_a_doubt_also_for_the_change():
         assert row["status"] == alone[question]["status"] == "ok", question
         assert "gas_ratio_mismatch" in row["notes"], question
     assert "gas_ratio_mismatch" in _judged(**gas, gor_scf_stb=900.0)["status"]
+
+
+WRONG = {"well": "X-04", "date": date(2025, 1, 8), "speed_rpm": 300.0, "oil_rate_stb_day": 2000.0,
+         "water_rate_stb_day": 100.0, "liquid_without_diluent_stb_day": 500.0}     # 2100 is not 500
+PRESSURE_ONLY = {"well": "X-04", "date": date(2025, 1, 9), "speed_rpm": 150.0,
+                 "intake_pressure_psi": 610.0, "pressure_basis": "gauge"}
+
+
+@pytest.mark.parametrize("more", [
+    ({**WRONG, "valid": False},), (WRONG, PRESSURE_ONLY), ({**WRONG, "valid": False}, PRESSURE_ONLY)])
+def test_a_rejected_or_impossible_test_never_gives_the_rate_nor_the_speed(more):
+    answer = field.rates_now(_table(*more), as_of=TODAY, compute_missing_rates=True)
+    row, alone = _x04(answer), _questions(_table())["rates_now"]
+    assert (row["status"], row["test_date"], row["speed_date"], row["speed_rpm"]) == (
+        "ok", X04["date"], X04["date"], X04["speed_rpm"])
+    assert row["oil_rate_stb_day"] == alone["oil_rate_stb_day"] == pytest.approx(393.944)
+    named = answer.used.get("impossible_tests_left_out", ())
+    assert named == (() if more[0].get("valid") is False else ("X-04 2025-01-08",))
+
+
+def test_an_impossible_test_newer_than_the_reading_does_not_give_the_speed():
+    readings = pl.DataFrame({"well": ["X-04"], "time": [datetime(2025, 1, 5, tzinfo=timezone.utc)],
+                             "speed_rpm": [150.0]})
+    row = _x04(field.rates_now(_table(WRONG, PRESSURE_ONLY | {"speed_rpm": None}), as_of=TODAY,
+                               readings=readings, compute_missing_rates=True))
+    assert (row["speed_rpm"], row["speed_from"], row["speed_date"]) == (
+        150.0, "readings", date(2025, 1, 5))
+
+
+def test_the_last_producing_test_of_a_stopped_well_is_not_an_impossible_one():
+    zero = {"well": "X-04", "date": date(2025, 1, 9), "speed_rpm": 0.0}
+    readings = pl.DataFrame({"well": ["X-04"], "time": [datetime(2025, 1, 9, tzinfo=timezone.utc)],
+                             "speed_rpm": [0.0]})
+    for table, read in ((_table(WRONG, zero), None), (_table(WRONG), readings)):
+        row = _x04(field.rates_now(table, as_of=TODAY, readings=read, compute_missing_rates=True))
+        assert row["status"] == "stopped_well"
+        assert f"last producing test {X04['date']}" in row["reason"]
+        assert row["test_date"] == X04["date"]
+
+
+def test_the_last_test_with_oil_is_not_an_impossible_one():
+    dry = {"well": "X-04", "date": date(2025, 1, 9), "speed_rpm": 150.0, "oil_rate_stb_day": 0.0,
+           "water_rate_stb_day": 400.0}
+    row = _x04(field.rates_now(_table(WRONG, dry), as_of=TODAY, compute_missing_rates=True))
+    assert row["status"] == "no_oil" and f"last test with oil {X04['date']}" in row["reason"]
+    assert row["test_date"] == X04["date"]

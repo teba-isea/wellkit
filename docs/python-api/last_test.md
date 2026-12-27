@@ -4,18 +4,18 @@
 
 The rate or intake pressure of a pumped well now, with a range learned from how past tests missed the next one. Contract: [last-test-range](../../specs/last-test-range.md). Example: [last_test_range.py](../../examples/last_test_range.py).
 
-The central value is the last test, with rates scaled by `speed_now / speed_then`. It is not a model of the well and not more accurate than the test. The range is what another test could read.
+The central value is the last valid test, with rates scaled by `speed_now / speed_then`. It is not a model of the well and not more accurate than the test. The range is what another test could read.
 
 ## Records
 
-Tests are [`pumped_test.PumpedWellTest`](pumped_test.md) records; `pumped_test.by_well` makes the mapping of wells. A rate or speed of 0 or below has no ratio: it is counted in `PastMisses.values_not_positive` and left out. A rejected test (`valid=False`) can still give the central value; it is never scored, and the range keeps counting days from the last valid test. Leave rejected tests out if you do not want them used at all, both when learning and when asking.
+Tests are [`pumped_test.PumpedWellTest`](pumped_test.md) records; `pumped_test.by_well` makes the mapping of wells. A rate or speed of 0 or below has no ratio: it is counted in `PastMisses.values_not_positive` and left out. A rejected test (`valid=False`) is not read: it gives no central value, predicts no other test and is not scored. Only `compare_new_test` takes one, as the `new_test` to judge. `last_test` does not judge whether a test can be true: mark an impossible one `valid=False` yourself, or ask [`field.rates_now`](field.md), which leaves it out.
 
 ## Functions
 
 - `learn_misses(wells, *, quantity, age_limits_days)` → `PastMisses`. `wells` maps names to tests. `quantity` is `"liquid_without_diluent"`, `"liquid_with_diluent"`, `"oil"` or `"intake_pressure"`. Save the result with `wellkit.dumps`.
 - `suggest_age_limits(wells, quantity=, most_classes=)` → limits that give each class 30 past misses from 10 wells, read from the ages only.
 - For every well of a table of tests, [`field.rates_now`](field.md) answers one row each, and `field.suspect_tests` compares each test with the earlier ones.
-- `rate_now(tests, *, misses, well, as_of, speed_rpm, level)` → `RateNow`: `value`, `low`, `high`, `test_date`, `age_days`, `valid_age_days`, `test_value`, `past_misses`, `past_wells`, `own_well_misses`, `diagnostics`. `speed_rpm` may be `None` only for intake pressure.
+- `rate_now(tests, *, misses, well, as_of, speed_rpm, level)` → `RateNow`: `value`, `low`, `high`, `test_date`, `age_days` (`valid_age_days` is the same number), `test_value`, `past_misses`, `past_wells`, `own_well_misses`, `diagnostics`. `speed_rpm` may be `None` only for intake pressure.
 - `next_test_due(tests, *, misses, well, as_of, max_relative_width, level)` → `NextTest`: `after_days` and `due_date` counted from `valid_test_date`, and one `AgeRange` per class. `max_relative_width=0.4` is a range of 40 % of the value from end to end at unchanged speed. The answer moves in steps at your age limits. A last valid test older than the last limit is refused (`stale_test`) unless a day can still be given.
 - `compare_new_test(tests, new_test, *, misses, well, level)` → `NewTest`: `observed`, `p_value`, `outside_range` and `expected` (a `RateNow`). An unusual test is a reason to test again, not to discard it.
 
@@ -23,7 +23,7 @@ Tests are [`pumped_test.PumpedWellTest`](pumped_test.md) records; `pumped_test.b
 
 ## Diagnostics of `RateNow`
 
-`last_test_not_valid`, `later_test_skipped`, `speed_changed` (10 % or more), `own_well_in_range`, `own_misses_left_out`, `last_test_outside_expected_range`, `last_test_not_judged`.
+`later_test_skipped`, `speed_changed` (10 % or more), `own_well_in_range`, `own_misses_left_out`, `last_test_outside_expected_range`, `last_test_not_judged`.
 
 The test behind the number is also compared with what the tests before it expected (`last_test_expected_low`, `last_test_expected_high`, at your `level`). Outside means that the well changed or the test is wrong. The value still follows the test, and the row's `reason` says so: test again before relying on it. Good tests fall outside too, about `1 - level` of the time: 1 in 5 at level 0.8. `last_test_not_judged` means no comparison was possible; it does not mean the test is good.
 

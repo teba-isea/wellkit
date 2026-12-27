@@ -22,7 +22,7 @@
 | `speed_rpm`, `displacement_bbl_day_per_rpm`, `volumetric_efficiency` | Pump speed, pump constant and reported efficiency |
 | `intake_pressure_psi`, `pump_discharge_pressure_psi`, `reservoir_pressure_psi`, `casing_pressure_psi`, `wellhead_pressure_psi` | Pressures, all of one `pressure_basis` |
 | `pressure_basis` | `gauge` or `absolute`; required with any pressure |
-| `valid` | The user's acceptance of the test, true by default |
+| `valid` | The user's acceptance of the test, true by default. An operation that chooses among tests never takes a rejected one; `last_test.compare_new_test` and `field.suspect_tests` can judge one |
 
 `PumpInstallation(well, installed_on, displacement_bbl_day_per_rpm)`; a constant of None says the pump run that day has no known constant.
 
