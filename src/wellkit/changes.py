@@ -106,7 +106,7 @@ class RateChange:
     less any diluent that joins above the pump.
     ``diagnostics`` holds ``within_reading_error`` when the change is at most twice its error, a
     limit chosen by Wellkit, ``efficiency_above_one`` when a test lifted more than 1.05 times the
-    pump constant times the speed, and ``diluent_injection_changed`` when the two tests declare
+    pump constant times the speed (diluent of an unrecorded place counts as joining above it), and ``diluent_injection_changed`` when the two tests declare
     different places, ``no_pump_constant`` when a test has no pump constant, so that pump and
     efficiency are one effect, ``rate_per_revolution``, and ``diluent_injection_not_recorded``.
 
@@ -370,8 +370,9 @@ def explain_change(before: RateState, after: RateState, *,
     diagnostics = []
     if abs(change) <= 2.0 * sigma:
         diagnostics.append("within_reading_error")
-    if any(value is not None and value > MOST_COMPUTED_EFFICIENCY
-           for split in splits for value in split[3]):
+    # The last split takes diluent of an unrecorded place as joining above the pump: the lower
+    # efficiency, as in the verdict on one test.
+    if any(value is not None and value > MOST_COMPUTED_EFFICIENCY for value in splits[-1][3]):
         diagnostics.append("efficiency_above_one")
     if None not in (before.diluent_injection, after.diluent_injection) \
             and before.diluent_injection != after.diluent_injection:

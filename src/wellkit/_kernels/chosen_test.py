@@ -84,7 +84,7 @@ class WellTests:
         for day, group in groupby(dated, key=lambda t: t.date):
             records = tuple(group)
             if len(records) > 1:         # an exactly repeated record is one test
-                records = tuple(dict.fromkeys(records))
+                records = tuple(sorted(dict.fromkeys(records), key=repr))
             found = [self._read(test, needs, ratios, compute_missing_rates) for test in records]
             able = [item for item in found if item[1] is not None]
             if not able:
@@ -121,20 +121,17 @@ class WellTests:
                ages: tuple[int, int] | None = None) -> ChosenTest:
         """The newest test that answers, among those ``ages[0]`` to ``ages[1]`` days before ``until``.
 
-        Without one it refuses: with what the newest test passed over lacks, when that can be put
-        right, else with ``code`` and ``missing``.
+        Without one it refuses: with what the newest test passed over among them lacks, when that
+        can be put right, else with ``code`` and ``missing``.
         """
-        since = None
+        def inside(day: date) -> bool:
+            return ages is None or ages[0] <= (until - day).days <= ages[1]
+
         for found in reversed(self.answering):
-            age = 0 if ages is None else (until - found.date).days
-            if ages is None or ages[0] <= age <= ages[1]:
+            if inside(found.date):
                 return found
-            if age > ages[1]:
-                since = found.date if found is self.answering[-1] else None
-                break
-        said, reason = self.why_passed(since)
-        if said:
-            code, missing = said, reason
+        code, missing = next(((said, reason) for day, said, reason in reversed(self._passed)
+                              if said and inside(day)), (code, missing))
         raise _rejection(code, self._field, missing)
 
     def why_passed(self, since: date | None) -> tuple[str | None, str | None]:

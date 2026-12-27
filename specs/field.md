@@ -34,7 +34,7 @@ incomplete month is seen a month late.
 - Every well of the table has a row in every answer (`suspect_tests`: every test). `status` is `ok`
   or the code of the refusal and `reason` its sentence. A problem of the call raises `WellkitError`.
 - A well is stopped when its latest valid test that says anything of production reads a zero speed, or
-  zero in every rate it reports, or a reading not older than that test gives speed 0; `forecast` uses
+  zero in every rate it reports, or a reading not older than that test gives speed 0 (an older one says nothing); `forecast` uses
   the last month with no oil. The first five questions then say `stopped_well` with no rate, range or
   forecast, name the last producing test, and leave the well out of totals.
 - A well has no oil when the latest valid test that measured oil (or reports water cut 1) read zero while
@@ -43,18 +43,26 @@ incomplete month is seen a month late.
   is reported as stopped.
 - A test whose water and diluent are more than its liquid gives oil below zero: a contradiction. The
   questions that need oil say `oil_below_zero`, as with no oil, until it is corrected or `valid=False`.
+- An impossible test takes no part in this. When one newer than the stop, or than the test without oil,
+  shows production, the refusal stays and its reason names that test: the well may have restarted, so
+  correct it or test again.
 - One rule chooses the test in every question (`_kernels/chosen_test.py`): the newest valid one with what
   the question needs. A rejected or impossible test gives no value, speed or last producing test. Records of one date conflict only when they differ in what it reads; then the row
-  says `conflicting_tests` and shows neither. A newer test that could not serve is said in the row.
+  says `conflicting_tests` and shows neither, also when that date is only the last producing test or the
+  last test with oil: the reason then names the date and no rate. The order of the rows of a table
+  never matters. A newer test that could not serve is said in the row.
 - The state of a well is settled before the question (`_kernels/field/state.py`), and refuses in one
   order: a row that cannot be read, stopped, no oil or oil below zero where oil is asked, an impossible
   latest measurement. `forecast` has its own states, of months; `job_outcomes` asks of a past date and
   refuses only for a row that cannot be read.
 - A reading gives the speed only when it is not older than the test used, and a later valid test that
-  reports only a speed wins over it. A reading after a stop does not lift it; the reason says the well
+  reports only a speed wins over it. When the records of the date that would give the speed disagree
+  about it, none does: a rate is refused with `conflicting_tests`, or `conflicting_readings` for two
+  readings of one time, and shows the last test as measured; the intake pressure needs no speed and
+  leaves it blank. A reading after a stop does not lift it; the reason says the well
   may have restarted.
-- `suspect_tests` chooses per well the rate compared: liquid with diluent when reported at least as
-  often as oil, else oil. Tests not compared are counted with the reason.
+- `suspect_tests` chooses per well the rate compared: liquid with diluent when its valid and possible
+  tests report it at least as often as oil, else oil. Tests not compared are counted with the reason.
 - Codes of the layer itself: `stopped_well`, `centre_outside_range`, and `no_test`, `no_recent_test` and `missing_gravity` when the
   record route would not have been reached.
 - A value the data allow is given even when its range or comparison is not: status

@@ -18,12 +18,12 @@ _MEASURED = ("oil_rate_stb_day", "water_rate_stb_day", "diluent_rate_stb_day",
 
 @dataclass(frozen=True)
 class Refusal:
-    """Why a well gets no value. ``last`` is the last test that did produce, or that had oil."""
+    """Why a well gets no value. ``last`` are the records of the date it last did produce or had oil."""
 
     code: str
     reason: str
     date: date | None = None
-    last: PumpedWellTest | None = None
+    last: tuple[PumpedWellTest, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -45,64 +45,102 @@ class WellState:
     no_oil: Refusal | None = None           # or oil below zero; never of a stopped well
     impossible: Refusal | None = None       # its latest measurement cannot be true
     speed: Speed | None = None
+    speed_conflict: Refusal | None = None   # what would give the speed now disagrees about it
 
-    def refusal(self, *, needs_oil: bool) -> Refusal | None:
+    def refusal(self, *, needs_oil: bool, needs_speed: bool = False) -> Refusal | None:
         """The first reason to give no value; a well with no oil still has liquid and pressure."""
         return (self.unreadable or self.stopped or (self.no_oil if needs_oil else None)
-                or self.impossible)
+                or self.impossible or (self.speed_conflict if needs_speed else None))
 
 
-def settle(data, *, readings: Mapping[str, tuple[date, float]] | None = None,
+def settle(data, *, readings: Mapping[str, tuple[date, set[float]]] | None = None,
            tested: Mapping[str, ChosenTest] | None = None) -> dict[str, WellState]:
     """The state of every well of ``data``, a read test table.
 
-    ``readings`` holds the date and value of the latest speed reading of a well, and ``tested`` the
-    test its value would come from; without them no speed is settled.
+    Only sound tests say it, those neither rejected nor impossible, newest first. An impossible one
+    newer than a stop is named in the reason. ``readings`` holds the date and the speeds of the latest reading of a well, more than one when they
+    disagree, and ``tested`` the test its value would come from; without them no speed is settled.
     """
     readings, tested, settled = readings or {}, tested or {}, {}
     for well in data.names:
         tests, reading = data.sound.get(well, ()), readings.get(well)
-        valid = [test for test in reversed(data.wells.get(well, ())) if test.valid]
-        stopped = _stopped(valid, tests)
-        no_oil = None if stopped else _no_oil(valid, tests)
-        if stopped and reading and reading[0] > stopped.date and reading[1] > 0:
+        given = [test for test in reversed(data.wells.get(well, ())) if test.valid]
+        sound = [test for test in reversed(tests) if test.valid]
+        stopped = _stopped(sound)
+        no_oil = None if stopped else _no_oil(sound)
+        if stopped and reading and reading[0] > stopped.date and min(reading[1]) > 0:
+            shown = " or ".join(f"{speed:g}" for speed in sorted(reading[1]))
             stopped = replace(stopped, reason=(
-                f"{stopped.reason}; a later reading ({reading[0]}) shows {reading[1]:g} rpm: "
+                f"{stopped.reason}; a later reading ({reading[0]}) shows {shown} rpm: "
                 "the well may have restarted, test it"))
-        speed = _speed(tests, reading, tested.get(well))
+        speed = _speed(sound, reading, tested.get(well))
+        conflict = replace(speed, last=tests) if isinstance(speed, Refusal) else None
+        speed = None if conflict else speed
         if speed and speed.source == "readings" and speed.rpm == 0:
             stopped, speed = _stop(speed.date, f"the reading of {speed.date} gives speed 0",
-                                   _last(tests, _produces)), None
-        measured = next((test.date for test in valid if any(
+                                   _last(sound, _produces)), None
+        false = [test for test in given if (well, test.date) in data.impossible and test not in sound]
+        measured = next((test.date for test in given if any(
             getattr(test, name) is not None for name in _MEASURED)), None)
         settled[well] = WellState(
-            tests=tests, stopped=stopped, no_oil=no_oil, speed=speed,
+            tests=tests, speed=speed, speed_conflict=conflict, stopped=_doubted(stopped, false, _produces),
+            no_oil=_doubted(no_oil, false, lambda test: (measured_oil(test) or 0) > 0),
             unreadable=Refusal(*data.broken[well]) if well in data.broken else None,
             impossible=Refusal(*data.impossible[well, measured])
             if (well, measured) in data.impossible else None)
     return settled
 
 
-def _speed(tests, reading, chosen: ChosenTest | None) -> Speed | None:
-    """A reading says nothing about the speed now when the test used, or a later one, is newer."""
+def _doubted(refusal: Refusal | None, false, shows) -> Refusal | None:
+    """``refusal``, saying when a later test that cannot be true speaks against it."""
+    later = next((test.date for test in false if refusal and test.date > refusal.date and shows(test)),
+                 None)
+    if later is None:
+        return refusal
+    return replace(refusal, reason=(
+        f"{refusal.reason}; the test of {later}, which cannot be true, shows production: the well "
+        "may have restarted, correct that test or test again"))
+
+
+def _speed(sound, reading, chosen: ChosenTest | None) -> Speed | Refusal | None:
+    """A reading says nothing about the speed now when the test used, or a later one, is newer, and
+    one of zero says nothing once a later test has read any production or none.
+
+    Records of one date, or readings of one time, that disagree about the speed give none."""
     if reading and not (chosen and reading[0] < chosen.date):
-        newer = _last(tests, lambda test: (test.speed_rpm or 0) > 0)
-        if newer and newer.date > reading[0]:
-            return Speed(newer.speed_rpm, newer.date, "last_test")
-        return Speed(reading[1], reading[0], "readings")
-    if chosen and not chosen.differs:
-        return Speed(usable_speed(chosen.test), chosen.date, "last_test")
-    return None
+        (day, speeds), source = reading, "readings"
+        newer = _last(sound, lambda test: (test.speed_rpm or 0) > 0)
+        if newer and newer[0].date > day:
+            day, source = newer[0].date, "last_test"
+            speeds = {test.speed_rpm for test in newer if test.speed_rpm is not None}
+        elif speeds == {0} and any(test.date > day and _reads(test) is not None for test in sound):
+            return _of_test(chosen)
+        if len(speeds) == 1:
+            return Speed(next(iter(speeds)), day, source)
+        said = " and ".join(f"{speed:g}" for speed in sorted(speeds))
+        if source == "readings":
+            return Refusal("conflicting_readings", "two speed readings of this well at one time on "
+                           f"{day} disagree: {said} rpm; keep one", day)
+        return Refusal("conflicting_tests", f"the records of this well dated {day} disagree about "
+                       f"the speed: {said} rpm; keep one, or mark the one you reject valid=False", day)
+    return _of_test(chosen)
 
 
-def _last(tests, shows, before: date | None = None) -> PumpedWellTest | None:
-    """The newest test for which ``shows(test)`` is true, neither rejected nor impossible."""
-    return next((test for test in reversed(tests) if test.valid
-                 and (before is None or test.date < before) and shows(test)), None)
+def _of_test(chosen: ChosenTest | None) -> Speed | None:
+    if chosen is None or chosen.differs:
+        return None
+    return Speed(usable_speed(chosen.test), chosen.date, "last_test")
 
 
-def _stop(day: date, what: str, last: PumpedWellTest | None) -> Refusal:
-    since = f"last producing test {last.date}" if last else "no producing test before it"
+def _last(sound, shows, before: date | None = None) -> tuple[PumpedWellTest, ...]:
+    """The ``sound`` records of the newest date with one for which ``shows(test)`` is true."""
+    day = next((test.date for test in sound
+                if (before is None or test.date < before) and shows(test)), None)
+    return tuple(test for test in sound if test.date == day)
+
+
+def _stop(day: date, what: str, last: tuple[PumpedWellTest, ...]) -> Refusal:
+    since = f"last producing test {last[0].date}" if last else "no producing test before it"
     return Refusal("stopped_well", f"stopped: {what}; {since}", day, last)
 
 
@@ -138,22 +176,19 @@ def _zero(state: str, test) -> str:
     return f"reads zero {state}"
 
 
-def _stopped(valid, tests) -> Refusal | None:
-    """The stop when the latest of the ``valid`` tests, newest first, that says anything reads zero.
-
-    An impossible test that shows production counts here as a sign that the well is not stopped.
-    """
-    for day, group in groupby(valid, key=lambda test: test.date):
+def _stopped(sound) -> Refusal | None:
+    """The stop when the latest of the ``sound`` tests that says anything reads zero."""
+    for day, group in groupby(sound, key=lambda test: test.date):
         states = {_reads(test): test for test in group}
         if "" in states:
             return None
         if zero := states.keys() - {None}:
             return _stop(day, f"the latest valid test, {day}, {_zero(min(zero), states[min(zero)])}",
-                         _last(tests, _produces, day))
+                         _last(sound, _produces, day))
     return None
 
 
-def _oil(test) -> float | None:
+def measured_oil(test) -> float | None:
     """The oil rate the test measured, directly or by its other readings."""
     rates = read_rates(test, True)
     oil, without = rates.oil_rate_stb_day, rates.liquid_without_diluent_stb_day
@@ -172,13 +207,13 @@ def _wet(test) -> bool:
         rates.water_rate_stb_day, rates.liquid_without_diluent_stb_day))
 
 
-def _no_oil(valid, tests) -> Refusal | None:
-    """Of a well not stopped: the latest valid test that measured oil read none while the well gave
+def _no_oil(sound) -> Refusal | None:
+    """Of a well not stopped: the latest sound test that measured oil read none while the well gave
     water or liquid, or gives oil below zero."""
     gave_since = False
-    for day, group in groupby(valid, key=lambda test: test.date):
+    for day, group in groupby(sound, key=lambda test: test.date):
         group = tuple(group)
-        measured = [oil for test in group if (oil := _oil(test)) is not None]
+        measured = [oil for test in group if (oil := measured_oil(test)) is not None]
         if not measured:
             gave_since = gave_since or any(_wet(test) for test in group)
             continue
@@ -188,14 +223,15 @@ def _no_oil(valid, tests) -> Refusal | None:
             code, reason = "oil_below_zero", (
                 f"contradiction in the test of {day}: its water and diluent are more than "
                 "its liquid, so oil is below zero; correct it or set valid=False")
-        elif gave_since or any(_wet(test) for test in group if _oil(test) is not None):
+        elif gave_since or any(_wet(test) for test in group if measured_oil(test) is not None):
             code, reason = "no_oil", (
                 f"no oil: the latest valid test that measured oil, {day}, reads zero oil "
                 "and the well gives water or liquid")
         else:
             return None
-        last = _last(tests, lambda test: (_oil(test) or 0) > 0, day)
-        since = (f"last test with oil {last.date} ({_oil(last):.4g} stb/d)" if last
-                 else "no test with oil before it")
+        last = _last(sound, lambda test: (measured_oil(test) or 0) > 0, day)
+        oils = {oil for test in last if (oil := measured_oil(test)) is not None}
+        since = "no test with oil before it" if not last else f"last test with oil {last[0].date} " + (
+            "(its records disagree)" if len(oils) > 1 else f"({oils.pop():.4g} stb/d)")
         return Refusal(code, f"{reason}; {since}", day, last)
     return None
