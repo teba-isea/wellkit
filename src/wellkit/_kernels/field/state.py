@@ -6,7 +6,7 @@ else. ``forecast`` reads monthly volumes, and ``job_outcomes`` asks of a past da
 
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from datetime import date
+from datetime import date as Day
 from itertools import groupby
 
 from ..chosen_test import ChosenTest, usable_speed
@@ -22,7 +22,7 @@ class Refusal:
 
     code: str
     reason: str
-    date: date | None = None
+    date: Day | None = None
     last: tuple[PumpedWellTest, ...] = ()
 
 
@@ -31,7 +31,7 @@ class Speed:
     """The speed now, the date it was read and whether ``"readings"`` or the ``"last_test"`` gave it."""
 
     rpm: float | None
-    date: date
+    date: Day
     source: str
 
 
@@ -53,7 +53,7 @@ class WellState:
                 or self.impossible or (self.speed_conflict if needs_speed else None))
 
 
-def settle(data, *, readings: Mapping[str, tuple[date, set[float]]] | None = None,
+def settle(data, *, readings: Mapping[str, tuple[Day, set[float]]] | None = None,
            tested: Mapping[str, ChosenTest] | None = None) -> dict[str, WellState]:
     """The state of every well of ``data``, a read test table.
 
@@ -132,14 +132,14 @@ def _of_test(chosen: ChosenTest | None) -> Speed | None:
     return Speed(usable_speed(chosen.test), chosen.date, "last_test")
 
 
-def _last(sound, shows, before: date | None = None) -> tuple[PumpedWellTest, ...]:
+def _last(sound, shows, before: Day | None = None) -> tuple[PumpedWellTest, ...]:
     """The ``sound`` records of the newest date with one for which ``shows(test)`` is true."""
     day = next((test.date for test in sound
                 if (before is None or test.date < before) and shows(test)), None)
     return tuple(test for test in sound if test.date == day)
 
 
-def _stop(day: date, what: str, last: tuple[PumpedWellTest, ...]) -> Refusal:
+def _stop(day: Day, what: str, last: tuple[PumpedWellTest, ...]) -> Refusal:
     since = f"last producing test {last[0].date}" if last else "no producing test before it"
     return Refusal("stopped_well", f"stopped: {what}; {since}", day, last)
 
