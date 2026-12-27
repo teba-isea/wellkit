@@ -1,9 +1,10 @@
 """Bounded multistart refinement of the explicit normalized-rate grid objective."""
 from ..._errors import WellkitError
+from ..bounded_search import bounded_minimum
 from dataclasses import dataclass
 from fractions import Fraction
 from itertools import product
-from math import exp, expm1, isfinite, log1p, sqrt
+from math import exp, expm1, isfinite, log1p
 
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
@@ -131,22 +132,12 @@ def _held_b_loss(rows, b, decline_bounds, amplitude_bounds):
     span = max(t for t, _ in rows) or 1.0
 
     def loss(decline):
-        return sum(r*r for r in _float_residuals(rows, decline, b, amplitude_bounds))
+        return (sum(r*r for r in _float_residuals(rows, decline, b, amplitude_bounds)),)
 
     first, last = log1p(low*span), log1p(high*span)
-    grid = sorted({low, high, *(expm1(first+(last-first)*i/64)/span for i in range(1, 64)),
-                   *(low+(high-low)*2.0**-i for i in range(1, 41))})
-    values = [loss(d) for d in grid]
-    at = min(range(len(grid)), key=values.__getitem__)
-    left, right = grid[max(at-1, 0)], grid[min(at+1, len(grid)-1)]
-    ratio = (sqrt(5)-1)/2
-    for _ in range(60):
-        x, z = right-ratio*(right-left), left+ratio*(right-left)
-        if loss(x) < loss(z):
-            right = z
-        else:
-            left = x
-    return min(values[at], loss((left+right)/2))
+    return bounded_minimum(loss, {
+        low, high, *(expm1(first+(last-first)*i/64)/span for i in range(1, 64)),
+        *(low+(high-low)*2.0**-i for i in range(1, 41))}).solved[0]
 
 
 def judge(refined, pairs, rate_bounds, decline_bounds, b_bounds):
