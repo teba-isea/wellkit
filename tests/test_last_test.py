@@ -114,6 +114,13 @@ def test_learning_refusals():
                    level=0.8) == "invalid_misses"
 
 
+def test_the_refusal_of_a_quantity_lists_every_quantity():
+    with pytest.raises(wellkit.WellkitError) as error:
+        lt.suggest_age_limits(steady(), quantity="water", most_classes=1)
+    for name in ("liquid_without_diluent", "liquid_with_diluent", "oil", "intake_pressure"):
+        assert f"'{name}'" in str(error.value)
+
+
 def test_rejected_and_incomplete_tests():
     wells = steady()
     misses = lt.learn_misses(wells, quantity="liquid_without_diluent", age_limits_days=(30,))

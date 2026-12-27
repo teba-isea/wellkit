@@ -191,7 +191,7 @@ def _level(level) -> float:
 def _spec(quantity) -> tuple[str, bool]:
     if type(quantity) is not str or quantity not in _QUANTITIES:
         raise _rejection("invalid_option", "quantity",
-                         "quantity must be 'liquid_without_diluent', 'oil' or 'intake_pressure'")
+                         f"quantity must be one of {', '.join(map(repr, _QUANTITIES))}")
     return _QUANTITIES[quantity]
 
 
