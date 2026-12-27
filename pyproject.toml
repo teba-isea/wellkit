@@ -25,6 +25,7 @@ dependencies = ["numpy>=1.26,<3", "scipy>=1.16,<2"]
 
 [project.optional-dependencies]
 geodesy = ["geographiclib>=2.1,<3"]
+tables = ["polars>=2,<3", "python-calamine>=0.11,<1"]
 
 [project.urls]
 Homepage = "https://github.com/teba-isea/wellkit"
@@ -33,7 +34,7 @@ Issues = "https://github.com/teba-isea/wellkit/issues"
 Changelog = "https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-dev = ["pytest", "geographiclib"]
+dev = ["pytest", "geographiclib", "polars>=2,<3", "python-calamine>=0.11,<1", "pandas", "pyarrow", "openpyxl"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

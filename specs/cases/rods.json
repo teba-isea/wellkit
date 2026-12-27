@@ -1,0 +1,443 @@
+{
+ "schema": 1,
+ "oracle": "Decimal arithmetic at 40 digits; no wellkit import",
+ "relative_tolerance": 1e-09,
+ "cases": [
+  {
+   "id": "one-section",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected": {
+    "surface_torque_lbf_ft": 510.7359882096959,
+    "rod_drag_torque_lbf_ft": 10.735988209695877,
+    "top_torques_lbf_ft": [
+     510.7359882096959
+    ]
+   }
+  },
+  {
+   "id": "two-sections",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 2000,
+      "rod_diameter_in": 1.25,
+      "tubing_inner_diameter_in": 3.958,
+      "viscosity_cp": 1500,
+      "fluid_specific_gravity": 0.97
+     },
+     {
+      "length_ft": 1500,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.958,
+      "viscosity_cp": 900,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 600,
+    "pump_friction_torque_lbf_ft": 150,
+    "speed_rpm": 200
+   },
+   "expected": {
+    "surface_torque_lbf_ft": 813.4509217541633,
+    "rod_drag_torque_lbf_ft": 63.450921754163375,
+    "top_torques_lbf_ft": [
+     813.4509217541633,
+     763.7616389517691
+    ]
+   }
+  },
+  {
+   "id": "zero-friction",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 0,
+    "speed_rpm": 100
+   },
+   "expected": {
+    "surface_torque_lbf_ft": 405.3679941048479,
+    "rod_drag_torque_lbf_ft": 5.367994104847939,
+    "top_torques_lbf_ft": [
+     405.3679941048479
+    ]
+   }
+  },
+  {
+   "id": "combined",
+   "operation": "rod_stress",
+   "input": {
+    "rod_diameter_in": 1.0,
+    "torque_lbf_ft": 500,
+    "axial_load_lbf": 10000,
+    "yield_strength_psi": 85000
+   },
+   "expected": {
+    "axial_stress_psi": 12732.395447351626,
+    "torsional_shear_stress_psi": 30557.749073643903,
+    "von_mises_stress_psi": 54437.505262191204,
+    "yield_share": 0.64044123837872
+   }
+  },
+  {
+   "id": "pure-torque",
+   "operation": "rod_stress",
+   "input": {
+    "rod_diameter_in": 1.0,
+    "torque_lbf_ft": 800,
+    "axial_load_lbf": 0,
+    "yield_strength_psi": 85000
+   },
+   "expected": {
+    "axial_stress_psi": 0.0,
+    "torsional_shear_stress_psi": 48892.39851783025,
+    "von_mises_stress_psi": 84684.11833678726,
+    "yield_share": 0.9962837451386737
+   }
+  },
+  {
+   "id": "pure-tension",
+   "operation": "rod_stress",
+   "input": {
+    "rod_diameter_in": 1.25,
+    "torque_lbf_ft": 0,
+    "axial_load_lbf": 30000,
+    "yield_strength_psi": 85000
+   },
+   "expected": {
+    "axial_stress_psi": 24446.199258915123,
+    "torsional_shear_stress_psi": 0.0,
+    "von_mises_stress_psi": 24446.199258915123,
+    "yield_share": 0.2876023442225309
+   }
+  },
+  {
+   "id": "margin",
+   "operation": "torque_margin",
+   "input": {
+    "torque_lbf_ft": 500,
+    "torque_limit_lbf_ft": 1000
+   },
+   "expected": {
+    "share_of_limit": 0.5,
+    "margin_lbf_ft": 500.0
+   }
+  },
+  {
+   "id": "margin-above",
+   "operation": "torque_margin",
+   "input": {
+    "torque_lbf_ft": 1250,
+    "torque_limit_lbf_ft": 1000
+   },
+   "expected": {
+    "share_of_limit": 1.25,
+    "margin_lbf_ft": -250.0
+   }
+  },
+  {
+   "id": "no-sections",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_sections"
+  },
+  {
+   "id": "rod-fills-tubing",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 3.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "rod_not_inside_tubing"
+  },
+  {
+   "id": "zero-length",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 0,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_length"
+  },
+  {
+   "id": "zero-rod",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_rod_diameter"
+  },
+  {
+   "id": "zero-tubing",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_tubing_diameter"
+  },
+  {
+   "id": "zero-viscosity",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 0,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_viscosity"
+  },
+  {
+   "id": "zero-gravity",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_specific_gravity"
+  },
+  {
+   "id": "water-not-laminar",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1,
+      "fluid_specific_gravity": 1.0
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 200
+   },
+   "expected_code": "rod_drag_not_laminar"
+  },
+  {
+   "id": "negative-friction",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": -1,
+    "speed_rpm": 200
+   },
+   "expected_code": "invalid_torque"
+  },
+  {
+   "id": "zero-speed",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 400,
+    "pump_friction_torque_lbf_ft": 100,
+    "speed_rpm": 0
+   },
+   "expected_code": "invalid_speed"
+  },
+  {
+   "id": "overflow",
+   "operation": "rod_torque",
+   "input": {
+    "sections": [
+     {
+      "length_ft": 1000,
+      "rod_diameter_in": 1.0,
+      "tubing_inner_diameter_in": 3.0,
+      "viscosity_cp": 1000,
+      "fluid_specific_gravity": 0.97
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 1e+308,
+    "pump_friction_torque_lbf_ft": 1e+308,
+    "speed_rpm": 200
+   },
+   "expected_code": "numeric_range"
+  },
+  {
+   "id": "negative-load",
+   "operation": "rod_stress",
+   "input": {
+    "rod_diameter_in": 1.0,
+    "torque_lbf_ft": 500,
+    "axial_load_lbf": -1,
+    "yield_strength_psi": 85000
+   },
+   "expected_code": "invalid_axial_load"
+  },
+  {
+   "id": "zero-yield",
+   "operation": "rod_stress",
+   "input": {
+    "rod_diameter_in": 1.0,
+    "torque_lbf_ft": 500,
+    "axial_load_lbf": 10000,
+    "yield_strength_psi": 0
+   },
+   "expected_code": "invalid_yield_strength"
+  },
+  {
+   "id": "zero-limit",
+   "operation": "torque_margin",
+   "input": {
+    "torque_lbf_ft": 500,
+    "torque_limit_lbf_ft": 0
+   },
+   "expected_code": "invalid_torque_limit"
+  }
+ ],
+ "published_listings": {
+  "source": "C. A. Sanchez Marin, thesis, Universidad Central de Venezuela, 2002, https://saber.ucv.ve/jspui/bitstream/10872/233/1/Tesis.pdf, program listings from page 71 as printed, first well",
+  "note": "Program output, not measurements. The program prints no viscosity and leaves out pump friction.",
+  "geometry": {
+   "length_ft": 5014,
+   "rod_diameter_in": 1.0,
+   "tubing_diameter_in": 3.5
+  },
+  "displacement_bbl_day_per_rpm": 2.642,
+  "calibration_speed_rpm": 200,
+  "tolerance_lbf_ft": 3.0,
+  "rows": [
+   {
+    "speed_rpm": 100,
+    "differential_pressure_psi": 1590.7,
+    "total_torque_lbf_ft": 408.93
+   },
+   {
+    "speed_rpm": 150,
+    "differential_pressure_psi": 1969.87,
+    "total_torque_lbf_ft": 512.84
+   },
+   {
+    "speed_rpm": 200,
+    "differential_pressure_psi": 2334.55,
+    "total_torque_lbf_ft": 613.28
+   },
+   {
+    "speed_rpm": 250,
+    "differential_pressure_psi": 2689.1,
+    "total_torque_lbf_ft": 711.4
+   },
+   {
+    "speed_rpm": 300,
+    "differential_pressure_psi": 3017.52,
+    "total_torque_lbf_ft": 804.37
+   },
+   {
+    "speed_rpm": 350,
+    "differential_pressure_psi": 3313.14,
+    "total_torque_lbf_ft": 890.42
+   },
+   {
+    "speed_rpm": 383.38,
+    "differential_pressure_psi": 3440.72,
+    "total_torque_lbf_ft": 931.51
+   }
+  ]
+ }
+}

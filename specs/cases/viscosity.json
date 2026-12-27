@@ -1,0 +1,484 @@
+{
+ "schema": "wellkit.viscosity cases 1",
+ "sources": {
+  "sanchez_2002": "C. A. Sanchez Marin (2002), thesis, Universidad Central de Venezuela, Table 2.1.2, https://saber.ucv.ve/jspui/bitstream/10872/233/1/Tesis.pdf",
+  "motahhari_2013": "H. R. Motahhari (2013), PhD thesis, University of Calgary, Appendix E, dead crude rows",
+  "ramos_pallares_2017": "F. Ramos-Pallares (2017), PhD thesis, University of Calgary, Appendix B, dead crude rows",
+  "coates_2005": "R. Coates, G. Pierce and H. Fung (2005), Impact of Methane Loss on Bitumen Viscosity, Alberta Research Council, Tables 3 and 4; density not transcribed, viscosity used as cSt"
+ },
+ "printed_lines": [
+  {
+   "oil": "PUROLUP 32",
+   "measured_k_cst": [
+    [
+     313,
+     32
+    ],
+    [
+     373,
+     5.28
+    ]
+   ],
+   "slope": -3.807929226,
+   "intercept_at_100f": 0.191203134,
+   "fahrenheit_cst": [
+    [
+     68,
+     87.13
+    ],
+    [
+     86,
+     50.64
+    ],
+    [
+     100,
+     35.04
+    ],
+    [
+     120,
+     22.14
+    ],
+    [
+     140,
+     14.93
+    ],
+    [
+     158,
+     10.96
+    ],
+    [
+     176,
+     8.34
+    ],
+    [
+     194,
+     6.54
+    ],
+    [
+     212,
+     5.26
+    ],
+    [
+     230,
+     4.32
+    ]
+   ]
+  },
+  {
+   "oil": "PUROLUP 46",
+   "measured_k_cst": [
+    [
+     313,
+     50.2
+    ],
+    [
+     373,
+     6.87
+    ]
+   ],
+   "slope": -3.782936811,
+   "intercept_at_100f": 0.243010205,
+   "fahrenheit_cst": [
+    [
+     68,
+     153.0
+    ],
+    [
+     86,
+     83.63
+    ],
+    [
+     100,
+     55.52
+    ],
+    [
+     120,
+     33.35
+    ],
+    [
+     140,
+     21.56
+    ],
+    [
+     158,
+     15.33
+    ],
+    [
+     176,
+     11.34
+    ],
+    [
+     194,
+     8.68
+    ],
+    [
+     212,
+     6.84
+    ],
+    [
+     230,
+     5.52
+    ]
+   ]
+  }
+ ],
+ "measured_columns": [
+  "temperature_c",
+  "viscosity_cp",
+  "density_kg_m3_or_null"
+ ],
+ "measured": [
+  {
+   "source": "motahhari_2013",
+   "oil": "WC-HO-S1",
+   "rows": [
+    [
+     25,
+     5000,
+     990.3
+    ],
+    [
+     50,
+     871,
+     974.6
+    ],
+    [
+     75,
+     197,
+     958.6
+    ],
+    [
+     100,
+     64.2,
+     942.6
+    ],
+    [
+     125,
+     27.3,
+     926.1
+    ],
+    [
+     150,
+     15.1,
+     910
+    ],
+    [
+     175,
+     8.9,
+     894.1
+    ]
+   ]
+  },
+  {
+   "source": "motahhari_2013",
+   "oil": "WC-B-B1",
+   "rows": [
+    [
+     25,
+     40700,
+     1012.1
+    ],
+    [
+     50,
+     3020,
+     996.2
+    ],
+    [
+     75,
+     457,
+     980.9
+    ],
+    [
+     100,
+     109,
+     964.7
+    ],
+    [
+     125,
+     39.9,
+     946.7
+    ],
+    [
+     150,
+     19.9,
+     929.6
+    ],
+    [
+     175,
+     11.5,
+     914.2
+    ]
+   ]
+  },
+  {
+   "source": "motahhari_2013",
+   "oil": "WC-B-B2",
+   "rows": [
+    [
+     50,
+     3180,
+     995.3
+    ],
+    [
+     75,
+     500,
+     979.7
+    ],
+    [
+     100,
+     129,
+     964.5
+    ],
+    [
+     125,
+     48.4,
+     947.6
+    ],
+    [
+     150,
+     22.8,
+     931.3
+    ],
+    [
+     175,
+     13,
+     915.5
+    ]
+   ]
+  },
+  {
+   "source": "motahhari_2013",
+   "oil": "WC-B-B3",
+   "rows": [
+    [
+     50,
+     4010,
+     997.3
+    ],
+    [
+     75,
+     589,
+     981.5
+    ],
+    [
+     100,
+     150,
+     965.8
+    ],
+    [
+     125,
+     54.7,
+     949.6
+    ],
+    [
+     150,
+     25.4,
+     933.7
+    ]
+   ]
+  },
+  {
+   "source": "ramos_pallares_2017",
+   "oil": "WC-B-B1 (2017)",
+   "rows": [
+    [
+     50,
+     2950,
+     994
+    ],
+    [
+     75,
+     443,
+     977.6
+    ],
+    [
+     100,
+     120,
+     961.3
+    ],
+    [
+     125,
+     40,
+     942.7
+    ],
+    [
+     150,
+     20.2,
+     925.1
+    ],
+    [
+     175,
+     10.6,
+     907
+    ]
+   ]
+  },
+  {
+   "source": "coates_2005",
+   "oil": "MacKay River",
+   "rows": [
+    [
+     20,
+     330472,
+     null
+    ],
+    [
+     30,
+     71437,
+     null
+    ],
+    [
+     40,
+     20595,
+     null
+    ],
+    [
+     50,
+     6988,
+     null
+    ],
+    [
+     60,
+     2811,
+     null
+    ],
+    [
+     70,
+     1240,
+     null
+    ],
+    [
+     80,
+     614,
+     null
+    ],
+    [
+     90,
+     329,
+     null
+    ],
+    [
+     100,
+     191,
+     null
+    ]
+   ]
+  },
+  {
+   "source": "coates_2005",
+   "oil": "Christina Lake",
+   "rows": [
+    [
+     20,
+     673920,
+     null
+    ],
+    [
+     30,
+     142850,
+     null
+    ],
+    [
+     40,
+     37670,
+     null
+    ],
+    [
+     50,
+     12076,
+     null
+    ],
+    [
+     60,
+     4590,
+     null
+    ],
+    [
+     70,
+     1963,
+     null
+    ],
+    [
+     80,
+     952,
+     null
+    ],
+    [
+     90,
+     505,
+     null
+    ],
+    [
+     100,
+     291,
+     null
+    ]
+   ]
+  }
+ ],
+ "measured_errors_columns": [
+  "group",
+  "predictions",
+  "median_percent",
+  "p90_percent",
+  "worst_percent"
+ ],
+ "measured_errors": [
+  [
+   "between",
+   288,
+   2.3,
+   7.3,
+   17.4
+  ],
+  [
+   "beyond",
+   464,
+   5.3,
+   24.1,
+   73.5
+  ],
+  [
+   "below 0-45 degF",
+   128,
+   4.7,
+   13.0,
+   41.0
+  ],
+  [
+   "below 45-90 degF",
+   73,
+   13.3,
+   32.1,
+   51.6
+  ],
+  [
+   "below 90-225 degF",
+   31,
+   37.0,
+   63.1,
+   73.5
+  ],
+  [
+   "above 0-45 degF",
+   128,
+   2.3,
+   7.1,
+   19.8
+  ],
+  [
+   "above 45-90 degF",
+   73,
+   6.2,
+   12.7,
+   35.3
+  ],
+  [
+   "above 90-225 degF",
+   31,
+   8.9,
+   20.1,
+   45.4
+  ]
+ ]
+}

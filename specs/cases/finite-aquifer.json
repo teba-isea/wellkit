@@ -1,0 +1,223 @@
+{
+ "provenance": {
+  "kind": "independent references and published solved examples",
+  "oracle": "mpmath 1.x Talbot inversion (degree 24, 30 digits) of the sealed-annulus transforms of van Everdingen and Hurst (1949); no product module imported",
+  "published": "T. Ahmed, Reservoir Engineering Handbook, chapter 10: Examples 10-9 (Carter-Tracy) and 10-10 (Fetkovich, data of L. P. Dake, 1978)"
+ },
+ "responses": [
+  {
+   "radius_ratio": 2.5,
+   "time_d": 0.1,
+   "pressure_d": "0.314234107946544",
+   "slope_d": "1.38913135012978"
+  },
+  {
+   "radius_ratio": 2.5,
+   "time_d": 5,
+   "pressure_d": "2.35812178551506",
+   "slope_d": "0.380952381049452"
+  },
+  {
+   "radius_ratio": 3,
+   "time_d": 30,
+   "pressure_d": "8.07793117784558",
+   "slope_d": "0.25"
+  },
+  {
+   "radius_ratio": 5,
+   "time_d": 0.5,
+   "pressure_d": "0.616858560011766",
+   "slope_d": "0.484219240565426"
+  },
+  {
+   "radius_ratio": 5,
+   "time_d": 10,
+   "pressure_d": "1.80846997364892",
+   "slope_d": "0.083607428625225"
+  },
+  {
+   "radius_ratio": 10,
+   "time_d": 1,
+   "pressure_d": "0.802145166603299",
+   "slope_d": "0.292633027600633"
+  },
+  {
+   "radius_ratio": 10,
+   "time_d": 30,
+   "pressure_d": "2.19389879707743",
+   "slope_d": "0.0212035024321997"
+  },
+  {
+   "radius_ratio": 20,
+   "time_d": 100,
+   "pressure_d": "2.74201188230013",
+   "slope_d": "0.00571137899232555"
+  },
+  {
+   "radius_ratio": 100,
+   "time_d": 200,
+   "pressure_d": "3.06249631019958",
+   "slope_d": "0.00246253909843537"
+  },
+  {
+   "radius_ratio": 100,
+   "time_d": 700,
+   "pressure_d": "3.68305523332894",
+   "slope_d": "0.000710562620470865"
+  }
+ ],
+ "ramp": {
+  "radius_ratio": 5,
+  "end_time_d": 250,
+  "samples": [
+   {
+    "time_d": 25,
+    "influx_over_b_drop": "0.714462924877827"
+   },
+   {
+    "time_d": 50,
+    "influx_over_b_drop": "1.84850670656088"
+   },
+   {
+    "time_d": 100,
+    "influx_over_b_drop": "4.23829451326062"
+   },
+   {
+    "time_d": 150,
+    "influx_over_b_drop": "6.63810489224385"
+   },
+   {
+    "time_d": 200,
+    "influx_over_b_drop": "9.03810137134202"
+   },
+   {
+    "time_d": 250,
+    "influx_over_b_drop": "11.4381013059656"
+   }
+  ]
+ },
+ "fetkovich_example": {
+  "permeability_md": 200,
+  "porosity": 0.25,
+  "viscosity_cp": 0.55,
+  "total_compressibility_per_psi": 7e-06,
+  "thickness_ft": 100,
+  "inner_radius_ft": 9200,
+  "outer_radius_ft": 46000,
+  "angle_deg": 140,
+  "initial_pressure_psi": 2740,
+  "times_day": [
+   0,
+   365,
+   730,
+   1095,
+   1460
+  ],
+  "boundary_pressures_psi": [
+   2740,
+   2500,
+   2290,
+   2109,
+   1949
+  ],
+  "printed_cumulative_mmbbl": [
+   0,
+   3.925,
+   13.54,
+   25.51,
+   37.971
+  ]
+ },
+ "carter_tracy_example": {
+  "permeability_md": 100,
+  "porosity": 0.2,
+  "viscosity_cp": 0.8,
+  "total_compressibility_per_psi": 1e-06,
+  "thickness_ft": 25,
+  "inner_radius_ft": 2000,
+  "printed_b_bbl_psi": 20.4,
+  "initial_pressure_psi": 2500,
+  "times_day": [
+   0,
+   182.5,
+   365,
+   547.5,
+   730
+  ],
+  "boundary_pressures_psi": [
+   2500,
+   2490,
+   2472,
+   2444,
+   2408
+  ],
+  "printed_cumulative_bbl": [
+   0,
+   12266,
+   42546,
+   104406,
+   202477
+  ],
+  "note": "The second value is an arithmetic slip in the book: its own printed terms give 44,546, and the later values carry the slip.",
+  "monthly_times_day": [
+   0,
+   30,
+   61,
+   91,
+   122,
+   152,
+   183,
+   213,
+   243,
+   274,
+   304,
+   335,
+   365,
+   396,
+   426,
+   456,
+   487,
+   517,
+   547,
+   578,
+   608,
+   638,
+   669,
+   699,
+   730
+  ],
+  "monthly_boundary_pressures_psi": [
+   2500.0,
+   2498.9,
+   2497.7,
+   2496.2,
+   2494.4,
+   2492.4,
+   2490.2,
+   2487.7,
+   2485.0,
+   2482.0,
+   2478.8,
+   2475.3,
+   2471.6,
+   2467.7,
+   2463.5,
+   2459.0,
+   2454.3,
+   2449.4,
+   2444.3,
+   2438.8,
+   2433.2,
+   2427.2,
+   2421.1,
+   2414.7,
+   2408.0
+  ],
+  "monthly_printed_bbl": {
+   "6": 7057.3,
+   "12": 31591.5,
+   "18": 81578.8,
+   "24": 165119
+  }
+ }
+}

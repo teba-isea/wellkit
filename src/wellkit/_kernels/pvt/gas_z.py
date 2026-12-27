@@ -35,8 +35,12 @@ def _number(value, field):
 
 
 def z_kareem(*, pressure_reduced: float, temperature_reduced: float,
-             dry_hydrocarbon_gas: bool) -> float:
-    """Return dimensionless Z: Ppr=0.2–15 and Tpr=1.15–3 inclusive.
+             dry_hydrocarbon_gas: bool, lowest_reduced_pressure: float = 0.0) -> float:
+    """Return dimensionless Z: Ppr above 0 to 15 and Tpr=1.15–3.
+
+    Below Ppr 0.2, under the range Kareem fitted, the law tends to 1; it was checked there
+    against a reference equation of state (specs/pvt-gas-state.md). A caller with its own
+    measurements passes ``lowest_reduced_pressure``.
 
     Ppr and Tpr must be formed from absolute pressures and temperatures.
     The caller establishes a single dry hydrocarbon gas phase without impurity
@@ -44,10 +48,14 @@ def z_kareem(*, pressure_reduced: float, temperature_reduced: float,
     """
     p = _number(pressure_reduced, "pressure_reduced")
     tr = _number(temperature_reduced, "temperature_reduced")
-    for value, low, high, field in ((p, 0.2, 15.0, "pressure_reduced"),
-                                    (tr, 1.15, 3.0, "temperature_reduced")):
-        if not low <= value <= high:
-            raise GasZInputError("invalid_domain", field, value, f'from {_number_text(low)} to {_number_text(high)}, inclusive')
+    if lowest_reduced_pressure:
+        if not lowest_reduced_pressure <= p <= 15.0:
+            raise GasZInputError("invalid_domain", "pressure_reduced", p,
+                                 f'from {_number_text(lowest_reduced_pressure)} to 15, inclusive')
+    elif not 0.0 < p <= 15.0:
+        raise GasZInputError("invalid_domain", "pressure_reduced", p, 'above 0 up to 15')
+    if not 1.15 <= tr <= 3.0:
+        raise GasZInputError("invalid_domain", "temperature_reduced", tr, 'from 1.15 to 3, inclusive')
     if dry_hydrocarbon_gas is not True:
         raise GasZInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
     (a1, a2, a3, a4, a5, a6, a7, a8, a9, a10,

@@ -6,7 +6,9 @@ The [API stability policy](../stability.md) holds the deprecation policy and wha
 
 | Module | Use it to | Reference |
 | --- | --- | --- |
-| `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence | [production.md](production.md) |
+| `wellkit.field` | Questions about a whole field from tables: rates now, rate changes, forecast, diluent need, suspect tests, job outcomes | [field.md](field.md) |
+| `wellkit.tables` | Spreadsheets and exports into standard tables, with every row and changed cell accounted for | [tables.md](tables.md) |
+| `wellkit.production` | Forecast monthly oil and compare the fitted curve, a rescaled curve and persistence; forecast wells that stop and restart | [production.md](production.md) |
 | `wellkit.multiphase` | Forecast associated phases from monthly oil or gas volumes | [multiphase.md](multiphase.md) |
 | `wellkit.production_clock` | Prepare as-of monthly history and select a forecast clock | [production-clock.md](production-clock.md) |
 | `wellkit.statistical_decline` | Score a curve against data | [statistical-decline.md](../statistical-decline.md) |
@@ -18,13 +20,40 @@ The [API stability policy](../stability.md) holds the deprecation policy and wha
 | `wellkit.patterns` | Pattern membership, monthly allocation and aggregation, pattern geometry | [patterns.md](patterns.md) |
 | `wellkit.sweep` | Streamlines, travel times, fronts and injector–producer allocation from a flow field | [sweep.md](sweep.md) |
 | `wellkit.fluids` | Oil, water and gas properties from correlations or composition | [fluids.md](fluids.md) |
+| `wellkit.pumped_test` | One record for a well test, used by every calculation that reads tests; the pump constant in force on a date | [pumped_test.md](pumped_test.md) |
+| `wellkit.quality` | Flag wrong values, outliers, stops and level shifts; robust straight line | [quality.md](quality.md) |
+| `wellkit.well_allocation` | Compare well tests with monthly volumes, share a total | [well_allocation.md](well_allocation.md) |
 | `wellkit.diagnostics` | Water-oil ratio and its derivative, Hall plot of an injector | [diagnostics.md](diagnostics.md) |
-| `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil and gas in place by material balance | [reservoir.md](reservoir.md) |
-| `wellkit.well` | Pumping wells in field units: pressure from a fluid level and oil inflow from tests | [well.md](well.md) |
-| `wellkit.pcp` | Progressing cavity pumps in field units: displacement, volumetric efficiency, your bench curve, hydraulic torque | [pcp.md](pcp.md) |
-| `wellkit.diluent` | Crude mixed with diluent: gravity, dead viscosity, diluent for a target, and net crude | [diluent.md](diluent.md) |
-| `wellkit.tubing` | Pressure along the production tubing and the rates where well, pump and tubing balance | [tubing.md](tubing.md) |
+| `wellkit.reservoir` | Tank material balance, well-geometry productivity, pressure schedules, physical type-curve fits, radial and aquifer responses, oil and gas in place by material balance and from volumes | [reservoir.md](reservoir.md) |
+| `wellkit.well` | Pumping wells in field units: pressure from a fluid level, static dry gas column and oil inflow from tests | [well.md](well.md) |
+| `wellkit.pcp` | Progressing cavity pumps in field units: displacement, volumetric efficiency, your bench curve, efficiency from surface rates and hydraulic torque | [pcp.md](pcp.md) |
+| `wellkit.pump_choice` | Your own list of progressing cavity pumps against one rate and two pressures: speeds, margins, broken and unknown limits | [pump_choice.md](pump_choice.md) |
+| `wellkit.survey` | Deviated and horizontal wells: vertical depth, dogleg, pump seat and rod-tubing contact | [survey.md](survey.md) |
+| `wellkit.rods` | Rod string of a progressing cavity pump: surface torque, stress and torque margin | [rods.md](rods.md) |
+| `wellkit.gas_deliverability` | Open flow and rate at a sandface pressure from a multi-rate gas well test | [gas_deliverability.md](gas_deliverability.md) |
+| `wellkit.heavy_oil` | Heavy oil viscosity, volume factor and density with gas, from measured values | [heavy_oil.md](heavy_oil.md) |
+| `wellkit.viscosity` | Dead oil viscosity at another temperature from two or more measurements | [viscosity.md](viscosity.md) |
+| `wellkit.finite_aquifer` | Water influx from a sealed radial aquifer: Fetkovich and Carter-Tracy | [finite_aquifer.md](finite_aquifer.md) |
+| `wellkit.forecast_range` | 80 % range of a monthly forecast and of the total of wells, from past forecasts | [forecast_range.md](forecast_range.md) |
+| `wellkit.last_test` | Rate or intake pressure now from the last test, with a learned range and when to test again | [last_test.md](last_test.md) |
+| `wellkit.outcome` | What was measured after a job, against a baseline fixed at the job date | [outcome.md](outcome.md) |
+| `wellkit.changes` | Change in net crude between two tests, split into factors, and wells ranked by it | [changes.md](changes.md) |
+| `wellkit.diluent` | Crude mixed with diluent: gravity, dead viscosity, diluent for a target, implied crude gravity and net crude | [diluent.md](diluent.md) |
+| `wellkit.diluent_plan` | Diluent of several wells: need against injection, and a total split by need | [diluent_plan.md](diluent_plan.md) |
+| `wellkit.tubing` | Pressure along the production tubing, liquid or gas and liquid, the rates where well, pump and tubing balance, critical choke flow and the gas rate that lifts liquids | [tubing.md](tubing.md) |
+| `wellkit.relative_permeability` | Corey and LET water and oil curves, and their fit to measured rows with uncertainty | [relative_permeability.md](relative_permeability.md) |
 | `wellkit.waterflood` | How water displaces oil along a line: front, breakthrough, recovery and water cut | [waterflood.md](waterflood.md) |
+| You want | Call | Not |
+| --- | --- | --- |
+| Heavy oil with gas from a measured dead viscosity, 6 to 22.3 degAPI | `heavy_oil.state` | `fluids.oil`, which works from correlations (and can be tuned to a measured Pb and Bo) |
+| A measured dead viscosity at another temperature | `viscosity.viscosity_at` | `fluids.oil_dead_viscosity`, which estimates it without a measurement |
+| Gas and liquid up the tubing | `tubing.gas_liquid_pressure` | `tubing.tubing_pressure` is liquid only |
+| Volumetric efficiency from surface rates | `pcp.surface_efficiency` | `pcp.volumetric_efficiency` needs intake fluid properties |
+| Which pump of your list | `pump_choice.check_pumps` | |
+| What a well does now, and when to test it again | `last_test` | `quality` flags wrong rows, `changes` splits the difference between two tests |
+| Why net crude moved between two tests | `field.rate_changes` for a table of tests, `changes.explain_change` for one pair you built | |
+| A forecast, then its range | `production.forecast_monthly_with_fallback`; `forecast_range` ranges the activity forecast | |
+| Several horizons of back forecasts | `production.back_forecast_horizons` | `back_forecast_activity` is one horizon |
 
 The technical specification of each method, with sources, derivations and validation cases, is in [`specs/`](../../specs/index.md).
 

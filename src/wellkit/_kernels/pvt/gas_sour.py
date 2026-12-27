@@ -25,6 +25,13 @@ STATE_LIMITS = {"pressure_psia": (154.0, 7026.0), "temperature_rankine": (499.67
 GRAVITY_LIMITS = (0.55, 1.6)
 
 
+# Where viscosity with CO2 or N2 is answered: the fractions measured, and the molar mass and
+# temperatures of the Lee data.
+VISCOSITY_MOST_IMPURITY = 0.10
+VISCOSITY_MOLAR_MASS = (16.6, 22.31)
+VISCOSITY_TEMPERATURE_F = (100.0, 340.0)
+
+
 class SourGasInputError(_ValueRejection):
     """A value outside the measurements, or not a number."""
 
@@ -128,7 +135,8 @@ def sour_gas_state(*, gas_specific_gravity_air, co2_mole_fraction, h2s_mole_frac
     try:
         # These kernels ask for a dry sweet gas so that nobody forgets the correction. Here
         # it is already in the reduced state, and the molar mass is that of the whole gas.
-        z = z_kareem(pressure_reduced=reduced[0], temperature_reduced=reduced[1],
+        z = z_kareem(lowest_reduced_pressure=0.2,
+                     pressure_reduced=reduced[0], temperature_reduced=reduced[1],
                      dry_hydrocarbon_gas=True)
         slope = _kareem_slope(*reduced, critical_pressure, z)
         density = density_from_z(
@@ -157,3 +165,41 @@ def sour_gas_state(*, gas_specific_gravity_air, co2_mole_fraction, h2s_mole_frac
         pressure, temperature, gravity, co2, h2s, n2, hydrocarbon, mass, adjustment,
         critical_pressure, critical_temperature, *reduced, z, slope, volume.bg_rcf_scf,
         volume.bg_rb_scf, density, compressibility)
+
+
+def viscosity_unavailable(state: SourGasState, temperature_f: float) -> str | None:
+    """Why no viscosity is given for this state, or None when one is."""
+    co2, h2s, n2 = state.co2_mole_fraction, state.h2s_mole_fraction, state.n2_mole_fraction
+    if h2s > 0:
+        return "no measured viscosity of a gas with H2S was found"
+    if co2 + n2 == 0:
+        return "for a sweet gas use gas_from_gravity"
+    parts = []
+    if co2 + n2 > VISCOSITY_MOST_IMPURITY:
+        parts.append(f"CO2 and N2 above {VISCOSITY_MOST_IMPURITY} together")
+    low, high = VISCOSITY_MOLAR_MASS
+    if not low <= state.molar_mass_g_mol <= high:
+        parts.append(f"molar mass outside {low} to {high} g/mol")
+    low, high = VISCOSITY_TEMPERATURE_F
+    if not low <= temperature_f <= high:
+        parts.append(f"temperature outside {low:g} to {high:g} degF")
+    return "; ".join(parts) or None
+
+
+def viscosity_outside(state: SourGasState, temperature_f: float) -> tuple[str, ...]:
+    """What lies beyond the measured gases: methane with N2 or CO2, 5000-7000 psia, to 300 degF."""
+    return tuple(name for name, beyond in (
+        ("pressure_psia", not 5000.0 <= state.pressure_psia <= STATE_LIMITS["pressure_psia"][1]),
+        ("temperature_f", temperature_f > 300.0),
+        ("hydrocarbon_specific_gravity", state.hydrocarbon_specific_gravity > 0.56)) if beyond)
+
+
+def viscosity_elsharkawy2006(state: SourGasState) -> float:
+    """Elsharkawy (2006), Lee form plus a CO2 term, cP. Sources: specs/pvt-sour-gas.md."""
+    mass, t = state.molar_mass_g_mol, state.temperature_rankine
+    density = state.density_lbm_ft3 / 62.42796  # g/cm3
+    k = (9.379 + 0.01607 * mass) * t**1.5 / (209.2 + 19.26 * mass + t)
+    x = 3.448 + 986.4 / t + 0.01009 * mass
+    carbon_dioxide = state.co2_mole_fraction * (
+        6.4366e-3 * math.log10(state.gas_specific_gravity_air) + 6.7255e-3)
+    return 1e-4 * k * math.exp(x * density ** (2.447 - 0.224 * x)) + carbon_dioxide

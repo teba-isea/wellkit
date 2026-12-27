@@ -59,7 +59,11 @@ def _fluid(fluid, *, api_high=None, gas_high=.95, rs_high=1425):
                       ('solution_gor_at_bubblepoint_scf_stb',20,rs_high)):
         value = result[key]
         if not lo <= value <= hi:
-            raise OilEquilibriumError('invalid_domain', key, value, f'from {_number_text(lo)} to {_number_text(hi)}, inclusive')
+            expected = f'from {_number_text(lo)} to {_number_text(hi)}, inclusive'
+            if key == 'stock_tank_api' and value < lo:
+                expected += ('. For a heavier oil use wellkit.heavy_oil.state with a measured '
+                             'dead oil viscosity')
+            raise OilEquilibriumError('invalid_domain', key, value, expected)
         if key == 'stock_tank_api' and api_high is None and value == 45:
             raise OilEquilibriumError('invalid_domain', key, value, f'from {_number_text(lo)} to {_number_text(hi)}, excluding 45')
     return result

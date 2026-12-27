@@ -14,13 +14,17 @@ from ..._errors import WellkitError
 from ..._removed import refuse_soft_free_b
 from ..._validation import _iterable
 from ..series.calendar import Period
-from . import historical_rate_window as history_fit, transformed_rate
+from . import historical_rate_window as history_fit, non_arps_rate, transformed_rate
 from ._identification import (LEVEL, LOSS_FLOOR, FreeBEvidence, b_identified, on_bound,
                               profile_interval)
 from ._least_squares import _run, dependencies
 from .arps_general import Arps, _rate_at_scaled_age
+from .duong import Duong
 from .historical_rate_window import HistoricalRateAttempt, HistoricalRateObservation
+from .non_arps_options import NonArpsRateOptions
+from .ple import PLE
 from .rate_time_window import RateTimeOptions, _got, _weights
+from .sepd import SEPD
 from .transformed_rate import TransformedRateOptions, TransformedRateTrial
 
 
@@ -28,14 +32,15 @@ from .transformed_rate import TransformedRateOptions, TransformedRateTrial
 class MonthlyRateFit:
     """Result of ``fit_monthly_rate_window``.
 
-    ``model`` is None unless ``status`` is ``"solved"`` (declared b) or
-    ``"converged"`` (free b). ``loss`` is the weighted sum of the loss in the
+    Arps returns a model on ``"solved"`` (declared b) or ``"converged"`` (free b).
+    Duong, SEPD and PLE retain the curve when they flag parameter uncertainty
+    or bound contact. ``loss`` is the weighted sum of the loss in the
     units named by ``objective``. ``observations`` are the fitted months in date
     order; ``effective_weight`` is the weight given, 1 without weights.
     """
 
     status: str
-    model: Arps | None
+    model: Arps | Duong | SEPD | PLE | None
     objective: str
     loss: float
     active_constraints: tuple[str, ...]
@@ -45,7 +50,7 @@ class MonthlyRateFit:
     start: date
     stop: date
     b_bounds: tuple[float, float] | None
-    options: RateTimeOptions | TransformedRateOptions
+    options: RateTimeOptions | TransformedRateOptions | NonArpsRateOptions
     exclusions: tuple[tuple[date, str], ...]
     observations: tuple[HistoricalRateObservation, ...]
     rmse_bbl_day: float
@@ -233,7 +238,35 @@ def _eligible_months(reports, history_start, cutoff, start, stop, as_of):
             if start <= row.month < stop and row.exclusion is None]
 
 
+def _fit_non_arps(reports, *, history_start, cutoff, options, b, b_bounds, start, stop, weights, as_of):
+    from ..production_clock import prepare_monthly_history
+
+    history = prepare_monthly_history(reports, start=history_start, cutoff=cutoff, as_of=as_of)
+    factors = _paired(weights, [row.month for row in history
+                               if start <= row.month < stop and row.exclusion is None])
+    rows, factors, _, _, exclusions = history_fit._select(
+        history, left=start, right=stop, age_window=None, cutoff=cutoff, weights=factors, last_n=None)
+    model, status, diagnostics, active, options, loss, attempts, _ = non_arps_rate.optimize(
+        history_start, [row.calendar_age_days for row in rows], [row.active_rate for row in rows],
+        [factors[row.month] for row in rows], options, b, b_bounds)
+    observations = tuple(HistoricalRateObservation(
+        row.month, row.available_on, row.calendar_age_days, row.active_rate,
+        model.rate_at_age(row.calendar_age_days), factors[row.month]) for row in rows)
+    largest = max(o.effective_weight for o in observations)
+    relative = [o.effective_weight / largest for o in observations]
+    total = fsum(relative)
+    rmse = hypot(*(sqrt(w / total) * (o.predicted_rate_bbl_day - o.observed_rate_bbl_day)
+                   for o, w in zip(observations, relative, strict=True)))
+    return MonthlyRateFit(status, model, non_arps_rate.objective(options), loss, active, diagnostics,
+                          history_start, cutoff, start, stop, None, options, exclusions, observations,
+                          rmse, attempts, None, (), None)
+
+
 def fit_monthly(reports, *, history_start, cutoff, options, b, b_bounds, start, stop, weights, as_of=None):
+    if type(options) in non_arps_rate.OPTIONS:
+        left, right = _window(history_start, cutoff, start, stop, months=True)
+        return _fit_non_arps(reports, history_start=history_start, cutoff=cutoff, options=options,
+                             b=b, b_bounds=b_bounds, start=left, stop=right, weights=weights, as_of=as_of)
     if type(options) not in (RateTimeOptions, TransformedRateOptions):
         raise WellkitError("options must be RateTimeOptions or TransformedRateOptions, got "
                            f"{_got(options)}", code="invalid_options", field="options")

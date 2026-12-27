@@ -4,7 +4,7 @@ Expected numbers are copied from the sources named in specs/cases/pvt-sour-gas.j
 """
 import json
 import runpy
-from math import inf, nan
+from math import exp, inf, log10, nan
 from pathlib import Path
 
 import pytest
@@ -57,6 +57,8 @@ def test_without_impurities_it_is_the_sweet_gas():
     given = dict(gas_specific_gravity=0.7, pressure_psia=2000, temperature_f=180)
     sour, sweet = sour_gas(**given, **SWEET), fluids.gas_from_gravity(**given)
     shared = set(sour.__dataclass_fields__) & set(sweet.__dataclass_fields__)
+    # A sweet gas has no viscosity here; gas_from_gravity gives it.
+    shared -= {"viscosity_cp", "viscosity_model", "viscosity_unavailable_reason"}
     assert len(shared) == 16
     assert {name: getattr(sour, name) for name in shared} == {
         name: getattr(sweet, name) for name in shared}
@@ -194,8 +196,105 @@ def test_not_a_number(name, value):
     assert (error.code, error.field) == ("invalid_number", name)
 
 
-def test_stable_without_a_viscosity():
+def test_viscosity_is_the_published_equation():
+    # Methane with 10 % CO2: the Lee form of Elsharkawy (2006) and its CO2 term, by hand.
+    state = sour_gas(gas_specific_gravity=0.6503, co2_mole_fraction=0.1, h2s_mole_fraction=0,
+                     n2_mole_fraction=0, pressure_psia=6000, temperature_f=200)
+    t, mass = 659.67, state.molar_mass_g_mol
+    rho = state.density_lbm_ft3 / 62.42796
+    k = (9.379 + 0.01607 * mass) * t ** 1.5 / (209.2 + 19.26 * mass + t)
+    x = 3.448 + 986.4 / t + 0.01009 * mass
+    expected = (1e-4 * k * exp(x * rho ** (2.447 - 0.224 * x))
+                + 0.1 * (6.4366e-3 * log10(0.6503) + 6.7255e-3))
+    assert state.viscosity_model == "elsharkawy_2006"
+    assert state.viscosity_cp == pytest.approx(expected, rel=1e-12)
+
+
+def test_viscosity_stays_inside_its_measurements():
+    data = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/pvt-sour-gas.json")
+                      .read_text())["viscosity"]["davani"]["rows"]
+    errors = []
+    for co2, n2, temperature, pressure, measured in data:
+        if pressure > 7026 or temperature > 300:
+            continue
+        gravity = (co2 * 44.0098 + n2 * 28.01348 + (1 - co2 - n2) * 16.043) / 28.9647
+        state = sour_gas(gas_specific_gravity=gravity, co2_mole_fraction=co2,
+                         h2s_mole_fraction=0, n2_mole_fraction=n2, pressure_psia=pressure,
+                         temperature_f=temperature)
+        errors.append(abs(state.viscosity_cp / measured - 1))
+    assert len(errors) == 72
+    assert sum(errors) / len(errors) == pytest.approx(0.034, abs=0.001)
+    assert max(errors) < 0.094
+
+
+@pytest.mark.parametrize("changes, reason", [
+    (dict(h2s_mole_fraction=0.01), "H2S"),
+    (dict(co2_mole_fraction=0, n2_mole_fraction=0), "gas_from_gravity"),
+    (dict(co2_mole_fraction=0.08, n2_mole_fraction=0.05), "together"),
+    (dict(gas_specific_gravity=0.9), "molar mass"),
+    (dict(temperature_f=80), "temperature"),
+])
+def test_no_viscosity_outside_the_measurements(changes, reason):
+    base = dict(gas_specific_gravity=0.65, co2_mole_fraction=0.05, h2s_mole_fraction=0,
+                n2_mole_fraction=0.02, pressure_psia=3000, temperature_f=200)
+    state = sour_gas(**{**base, **changes})
+    assert state.viscosity_cp is None and state.viscosity_model is None
+    assert reason in state.viscosity_unavailable_reason
+
+
+def test_stable_and_round_trips():
     assert fluids.sour_gas.__stability__ == fluids.SourGasState.__stability__ == "stable"
     state = sour_gas(**SAMPLE)
     assert loads(dumps(state)) == state
-    assert not [name for name in state.__dataclass_fields__ if "viscosity" in name]
+
+
+def test_a_sour_gas_viscosity_beyond_the_measurements_says_so():
+    """The measured gases were methane with N2 or CO2 at 5000 to 7000 psia."""
+    def state(n2, gravity, pressure):
+        return fluids.sour_gas(gas_specific_gravity=gravity, co2_mole_fraction=0.0,
+                               h2s_mole_fraction=0.0, n2_mole_fraction=n2,
+                               pressure_psia=pressure, temperature_f=200.0)
+
+    assert state(0.05, 0.575, 6000.0).viscosity_outside_checked_data == ()
+    assert state(0.05, 0.575, 2000.0).viscosity_outside_checked_data == ("pressure_psia",)
+    richer = state(0.05, 0.70, 6000.0)
+    assert richer.viscosity_cp is not None
+    assert richer.viscosity_outside_checked_data == ("hydrocarbon_specific_gravity",)
+
+
+def test_a_record_saved_by_0_9_0_loads_and_says_viscosity_was_not_recorded():
+    # Written by the installed 0.9.0 release, not by this package.
+    saved = (Path(__file__).parent / "fixtures/sour-gas-state-saved-by-0.9.0.json").read_text()
+    data = json.loads(saved)["data"]
+
+    state = loads(saved)
+
+    assert state.viscosity_cp is None and state.viscosity_model is None
+    assert state.viscosity_unavailable_reason == "viscosity was not recorded in this record"
+    assert state.viscosity_outside_checked_data == ()
+    assert state.z_factor == data["z_factor"]
+    assert fluids.SourGasState(**data) == state  # the keywords of 0.9.0
+    assert loads(dumps(state)) == state
+
+
+@pytest.mark.parametrize("release, dropped", [("0.9.0", "z_factor"), ("0.10.0", "viscosity_cp")])
+def test_a_saved_record_is_still_refused_when_a_field_is_missing(release, dropped):
+    envelope = json.loads((Path(__file__).parent / "fixtures/sour-gas-state-saved-by-0.9.0.json").read_text())
+    envelope["wellkit"] = release
+    if release == "0.10.0":
+        envelope["data"] |= {"viscosity_cp": None, "viscosity_model": None,
+                             "viscosity_unavailable_reason": None, "viscosity_outside_checked_data": []}
+    del envelope["data"][dropped]
+    with pytest.raises(WellkitError, match=dropped):
+        loads(json.dumps(envelope))
+
+
+@pytest.mark.parametrize("dropped", ["viscosity_cp", "viscosity_model", "viscosity_unavailable_reason",
+                                     "viscosity_outside_checked_data"])
+def test_a_new_record_with_part_of_the_viscosity_fields_is_refused(dropped):
+    saved = (Path(__file__).parent / "fixtures/sour-gas-state-saved-by-0.9.0.json").read_text()
+    envelope = json.loads(dumps(loads(saved)))
+    del envelope["data"][dropped]
+    with pytest.raises(WellkitError, match=dropped) as refused:
+        loads(json.dumps(envelope))
+    assert refused.value.code == "invalid_envelope"

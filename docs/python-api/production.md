@@ -3,6 +3,10 @@
 Use [the multiphase module](multiphase.md) to compose associated
 phases from the projected oil volumes.
 
+
+## Several horizons and scores
+
+`back_forecast_horizons(histories, as_of=, horizons=(6, 12))` returns one `BackForecast` per horizon and computes each curve once. `score_back_forecast(records, as_of=)` compares the curve, the leave-one-well-out weight, the default weight, the last rate and the three-month average: median and total error and bias.
 ## Daily volumes to months
 
 `monthly_volumes_from_daily(days, *, through, absent_day="unknown") -> MonthlyTotals` sums
@@ -101,6 +105,44 @@ the distinction between a projection and an observation.
   returns only the cutoff row. Each interval needs a representable next day.
   The result labels these quantities with `volume_basis="surface"`,
   `volume_unit="bbl"` and `rate_unit="bbl/d"`.
+
+## Wells that stop and restart
+
+**Experimental:** the activity forecast, its back-forecasts and its learned weight are not validated on your kind of wells: on public data it ties with the default. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+
+`forecast_monthly_with_activity(history, *, as_of, months, weight=0.25) -> ActivityForecast`
+mixes the `blended_decline` forecast with the recent producing rate times the expected share of
+producing months. A month at zero is a stop, and a missing month is refused.
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [decline.MonthlyVolume(date(2024, month, 1), 0 if month == 5 else 3000) for month in range(1, 13)]
+result = production.forecast_monthly_with_activity(history, as_of=date(2024, 12, 31), months=6)
+assert 0 < result.producing_share[-1] < 1
+```
+
+On public Texas and Brazilian data it ties with `forecast_monthly_with_fallback`, which stays the
+recommended forecast. To decide, and to set the weight, use your own wells:
+`back_forecast_activity(histories, *, as_of, months)` repeats past forecasts without reading later
+months (`past.records`, with the cutoffs it could not score counted in `past.dropped`), and
+`tune_activity_weight(past, *, as_of)` returns the weight for that horizon. The weight fades for a
+well that is stopped at the cutoff: `result.applied_weight` is the one used. `step_months` sets the months between cutoffs: 3 by default, and 1 for the ranges of [forecast_range](forecast_range.md).
+
+```python
+wells = {"A": history, "B": history}
+past = production.back_forecast_activity(
+    {name: [decline.MonthlyVolume(date(year, row.month.month, 1), row.volume_bbl)
+            for year in (2023, 2024) for row in rows] for name, rows in wells.items()},
+    as_of=date(2024, 12, 31), months=3)
+tuned = production.tune_activity_weight(past.records, as_of=date(2024, 12, 31))
+assert tuned.months == 3 and tuned.wells == 2
+```
+
+Stops shared by many wells are not foreseen, and no range of error is given.
+[Runnable synthetic example](../../examples/activity_forecast.py) ·
+[Contract, assumptions and evidence](../../specs/monthly-activity-forecast.md)
 
 ## What the forecast cannot know about your months
 

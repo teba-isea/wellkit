@@ -442,3 +442,9 @@ Rejections: `invalid_observation`, `insufficient_observations` (fewer than two p
 The runnable [example](../../examples/gas_in_place.py) goes from a sour gas to its gas in place. The [specification](../../specs/gas-material-balance.md) has the cases and the measured error rates.
 
 Late-time Fetkovich decline (boundary-dominated q_Dd) is not part of this module.
+
+## Volumetrics and the plain material balance
+
+`volumetric_oil_in_place` and `volumetric_gas_in_place` give the volume in place from area, net thickness, porosity, water saturation and volume factor, each a number or `(low, best, high)`. The low and high volumes are bounds, not P90 and P10. A gas volume factor under 0.005 rcf/scf is accepted with `gas_volume_factor_may_be_rb_scf` in `diagnostics`: it may be in RB/scf, so check its unit. See the [example](../../examples/volumetrics.py) and [spec](../../specs/volumetric-in-place.md).
+
+`oil_material_balance_by_point` is the hand calculation: the oil in place from each pressure point by itself, with no uncertainties asked and no range given. Use `oil_material_balance` when you have five or more points and can state errors.

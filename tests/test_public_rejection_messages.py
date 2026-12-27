@@ -55,9 +55,9 @@ REJECTIONS = [
         temperature_f=150, pressure_psia=2000, salinity_weight_percent=31, bubblepoint_pressure_psia=2000),
      "salinity_weight_percent", ("31.0", "wt%", "0 to 30")),
     (lambda: fluids.gas_pseudocritical_mccain(gas_specific_gravity=0.5),
-     "gas_specific_gravity", ("0.5", "0.57 to 1.68")),
-    (lambda: fluids.gas_z_kareem(pressure_reduced=0.1, temperature_reduced=1.5),
-     "pressure_reduced", ("0.1", "0.2 to 15")),
+     "gas_specific_gravity", ("0.5", "0.553 to 1.68")),
+    (lambda: fluids.gas_z_kareem(pressure_reduced=16, temperature_reduced=1.5),
+     "pressure_reduced", ("16", "above 0 up to 15")),
     (lambda: fluids.gas_volume_factor_from_z(
         pressure_psia=-1, temperature_f=140, z_factor=1, standard_z_factor=1),
      "pressure_psia", ("-1.0", "psia", "greater than 0")),

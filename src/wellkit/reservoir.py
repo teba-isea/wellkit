@@ -53,7 +53,10 @@ __all__ = [
     "InfiniteAquifer", "SealedAquifer", "AquiferSample", "AquiferResponse", "aquifer_response",
     "InfiniteRadialAquifer", "AquiferInfluxSample", "AquiferInflux", "aquifer_influx",
     "MaterialBalancePoint", "KnownInflux", "ScaledInflux", "MaterialBalanceRow",
-    "OilMaterialBalance", "oil_material_balance",
+    "OilMaterialBalance", "volumetric_oil_in_place", "volumetric_gas_in_place", "VolumetricInPlace",
+    "InPlaceSensitivity",
+    "oil_material_balance", "oil_material_balance_by_point",
+    "PointOilInPlace", "PointMaterialBalance",
     "GasMaterialBalancePoint", "GasMaterialBalanceRow", "GasMaterialBalance",
     "gas_material_balance",
 ]
@@ -1062,11 +1065,17 @@ _POINT_UNITS = {"pressure_pa": "Pa", "cumulative_oil_m3": "m3",
 _POINT_GAS = ("cumulative_net_gas_m3", "solution_gas_ratio_m3_m3", "gas_volume_factor_m3_m3")
 
 
-def _balance_points(points, free: int) -> tuple[dict[str, list[float]], bool]:
+def _balance_points(points, free: int, least: int | None = None
+                    ) -> tuple[dict[str, list[float]], bool]:
     """Columns of the points and whether they carry gas properties."""
     rows = tuple(_items(points, "invalid_observation", "points",
                         "a sequence of MaterialBalancePoint"))
-    if not free + 4 <= len(rows) <= 1024:
+    if least is not None:
+        if not least <= len(rows) <= 1024:
+            raise _rejection("insufficient_observations", f"points needs the initial point and at "
+                             f"least {least - 1} more, got {len(rows)} points", "points",
+                             value=len(rows), limit=least)
+    elif not free + 4 <= len(rows) <= 1024:
         code = "history_limit" if len(rows) > 1024 else "insufficient_observations"
         raise _rejection(code, f"points needs the initial point and {free + 3} to 1023 more to fit "
                          f"{free} unknowns, got {len(rows)} points", "points", value=len(rows),
@@ -1272,6 +1281,219 @@ def _balance_row(pressure, influx, amount, ratio, withdrawal, oil, gas_cap,
         gas_cap_expansion_m3_m3=gas_cap, rock_water_expansion_m3_m3=rock_water,
         influx_m3=influx, residual_m3=withdrawal - sum(drives), oil_share=shares[0],
         gas_cap_share=shares[1], rock_water_share=shares[2], influx_share=shares[3])
+
+
+@dataclass(frozen=True, kw_only=True)
+class PointOilInPlace:
+    """The balance of one point: oil in place = (withdrawal - influx) / expansion."""
+
+    pressure_pa: float
+    oil_in_place_m3: float
+    withdrawal_m3: float
+    influx_m3: float
+    expansion_m3_m3: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class PointMaterialBalance:
+    """Oil in place from each point by itself. No range: none was declared.
+
+    Points that disagree are the only sign of a wrong datum or a missing drive here; points
+    that agree do not prove either absent. ``diagnostics`` holds ``no_range_given``, and
+    ``unphysical_estimate`` when a value is not above the oil produced.
+    """
+
+    points: tuple[PointOilInPlace, ...]
+    gas_cap_ratio: float
+    diagnostics: tuple[str, ...]
+
+
+def oil_material_balance_by_point(points: tuple[MaterialBalancePoint, ...], *,
+                                  water_volume_factor_m3_m3: float,
+                                  connate_water_saturation: float,
+                                  water_compressibility_per_pa: float,
+                                  rock_compressibility_per_pa: float, gas_cap_ratio: float,
+                                  influx_m3: tuple[float, ...] | None) -> PointMaterialBalance:
+    """Oil in place by the material balance at each point, as a hand calculation does it.
+
+    N = (F - We) / [Eo + m Eg + (1 + m) Efw], the terms of :func:`oil_material_balance`
+    (Havlena and Odeh, 1964). ``points[0]`` is the initial state and one more point is enough.
+    ``gas_cap_ratio`` is m, known. ``influx_m3`` is None for no aquifer, or one reservoir volume
+    per point, 0 at the first. Nothing is fitted and no range is given; with five or more points
+    and errors you can state, use :func:`oil_material_balance`.
+    """
+    import numpy as np
+
+    from ._kernels.pvt.oil_material_balance import _expansion_terms
+
+    ratio = _number(gas_cap_ratio, "invalid_gas_cap", "gas_cap_ratio", "m3/m3", minimum=0)
+    columns, has_gas = _balance_points(points, 1, least=2)
+    if ratio and not has_gas:
+        raise _rejection("invalid_gas_cap", "a gas cap needs the gas fields of every point; pass "
+                         "gas_cap_ratio=0 without them", "gas_cap_ratio")
+    water_factor = _number(water_volume_factor_m3_m3, "invalid_rock_water",
+                           "water_volume_factor_m3_m3", "m3/m3", positive=True)
+    saturation = _number(connate_water_saturation, "invalid_rock_water",
+                         "connate_water_saturation", "dimensionless", minimum=0)
+    if saturation >= 1:
+        raise _rejection("invalid_rock_water", "connate_water_saturation must be below 1, got "
+                         f"{saturation}", "connate_water_saturation", value=saturation, limit=1.0)
+    water, rock = (_number(value, "invalid_rock_water", name, "1/Pa", minimum=0)
+                   for name, value in (
+                       ("water_compressibility_per_pa", water_compressibility_per_pa),
+                       ("rock_compressibility_per_pa", rock_compressibility_per_pa)))
+    count = len(columns["pressure_pa"])
+    influx = ([0.0] * count if influx_m3 is None
+              else _influx_series(influx_m3, "influx_m3", count))
+    column = {name: np.array(values) for name, values in columns.items()}
+    with np.errstate(all="ignore"):
+        terms = _expansion_terms(
+            column["pressure_pa"], column["oil_volume_factor_m3_m3"],
+            column["solution_gas_ratio_m3_m3"], column["gas_volume_factor_m3_m3"],
+            oil=column["cumulative_oil_m3"], net_gas=column["cumulative_net_gas_m3"],
+            net_water=column["cumulative_net_water_m3"], water_factor=water_factor,
+            rock_water_compressibility=(water * saturation + rock) / (1 - saturation))
+        expansion = terms.oil + ratio * terms.gas_cap + (1 + ratio) * terms.rock_water
+    rows = []
+    unphysical = False
+    for index, (pressure, withdrawal, total) in enumerate(
+            zip(columns["pressure_pa"][1:], terms.withdrawal, expansion), start=1):
+        if not total > 0 or not np.isfinite(withdrawal / total):
+            raise _rejection("model_range", f"points[{index}] has no expansion from the initial "
+                             "state, so it holds no information on the oil in place",
+                             f"points[{index}]", value=float(total), limit=0.0)
+        oil = float((withdrawal - influx[index]) / total)
+        unphysical |= oil <= columns["cumulative_oil_m3"][index]
+        rows.append(PointOilInPlace(
+            pressure_pa=pressure, oil_in_place_m3=oil, withdrawal_m3=float(withdrawal),
+            influx_m3=influx[index], expansion_m3_m3=float(total)))
+    return PointMaterialBalance(
+        points=tuple(rows), gas_cap_ratio=ratio,
+        diagnostics=("no_range_given", *(["unphysical_estimate"] if unphysical else [])))
+
+
+_BBL_PER_ACRE_FT = 43560.0 * 0.3048**3 / (42 * 231 * 0.0254**3)  # 7758.4
+_Ranged = float | tuple[float, float, float]
+_VOLUME_INPUTS = ("area_acres", "net_thickness_ft", "porosity", "water_saturation",
+                  "volume_factor")
+
+
+@dataclass(frozen=True, kw_only=True)
+class InPlaceSensitivity:
+    """The volume with one input at each of its ends and the others at their best values."""
+
+    input: str
+    low_input_volume: float
+    high_input_volume: float
+
+
+@dataclass(frozen=True, kw_only=True)
+class VolumetricInPlace:
+    """Volume in place at standard conditions, in ``volume_unit``.
+
+    ``low_volume`` and ``high_volume`` take every ranged input at its worst and best end at
+    once. They are bounds of what was declared, not percentiles such as P90 and P10, and they
+    are equal to ``volume`` when no range was given (``no_range_given``).
+    """
+
+    volume: float
+    low_volume: float
+    high_volume: float
+    volume_unit: str
+    sensitivity: tuple[InPlaceSensitivity, ...]
+    diagnostics: tuple[str, ...]
+
+
+def _declared(value: _Ranged, field: str, unit: str, low: float, high: float) -> tuple[float, float, float]:
+    """A best value alone, or (low, best, high)."""
+    given = (value,) * 3 if isinstance(value, (int, float)) else tuple(
+        _items(value, "invalid_number", field, "a number or (low, best, high)"))
+    if len(given) != 3:
+        raise _rejection("invalid_number", f"{field} must be a number or (low, best, high)", field)
+    numbers = tuple(_number(item, "invalid_number", field, unit) for item in given)
+    if not (low <= numbers[0] <= numbers[1] <= numbers[2] <= high):
+        raise _rejection("invalid_number", f"{field} must lie from {low:g} to {high:g} {unit}, "
+                         "in the order low, best, high", field, unit=unit)
+    return numbers
+
+
+# No unit refusal: gas_from_gravity takes any positive standard pressure, so no factor is too
+# low for it. A small one can still be a value in RB/scf, which is only flagged.
+_DOUBTFUL_GAS_FACTOR = 0.005
+
+
+def _gas_factor(value: _Ranged) -> tuple[float, float, float]:
+    numbers = _declared(value, "gas_volume_factor_rcf_scf", "rcf/scf", 0.0, 2.0)
+    if numbers[0] == 0:
+        raise _rejection("invalid_number", "gas_volume_factor_rcf_scf must be above 0 rcf/scf",
+                         "gas_volume_factor_rcf_scf", unit="rcf/scf")
+    return numbers
+
+
+def _in_place(constant: float, unit: str, inputs: dict,
+              doubts: tuple[str, ...] = ()) -> VolumetricInPlace:
+    def volume(values) -> float:
+        area, thickness, porosity, saturation, factor = values
+        return constant * area * thickness * porosity * (1 - saturation) / factor
+
+    best = [numbers[1] for numbers in inputs.values()]
+    ends = [(numbers[0], numbers[2]) for numbers in inputs.values()]
+    # Water saturation and the volume factor lower the volume as they rise.
+    rising = (True, True, True, False, False)
+    low = volume([pair[0] if up else pair[1] for pair, up in zip(ends, rising)])
+    high = volume([pair[1] if up else pair[0] for pair, up in zip(ends, rising)])
+    sensitivity = []
+    for index, name in enumerate(inputs):
+        if ends[index][0] != ends[index][1]:
+            values = [volume(best[:index] + [end] + best[index + 1:]) for end in ends[index]]
+            sensitivity.append(InPlaceSensitivity(input=name, low_input_volume=values[0],
+                                                  high_input_volume=values[1]))
+    if not all(isfinite(value) for value in (low, volume(best), high)):
+        raise _rejection("model_range", "the volume is outside floating-point range", "area_acres")
+    return VolumetricInPlace(
+        volume=volume(best), low_volume=low, high_volume=high, volume_unit=unit,
+        sensitivity=tuple(sensitivity),
+        diagnostics=(*doubts, *(() if sensitivity else ("no_range_given",))))
+
+
+def volumetric_oil_in_place(*, area_acres: _Ranged, net_thickness_ft: _Ranged,
+                            porosity: _Ranged, water_saturation: _Ranged,
+                            oil_volume_factor_rb_stb: _Ranged) -> VolumetricInPlace:
+    """Stock-tank oil originally in place from rock volume: 7758 A h phi (1 - Sw) / Bo, STB.
+
+    Each input is a number, or (low, best, high) to carry its range. Porosity and water
+    saturation are fractions, Sw and Bo the initial ones. No recovery factor: this is not
+    recoverable oil.
+    """
+    return _in_place(_BBL_PER_ACRE_FT, "STB", dict(zip(_VOLUME_INPUTS, (
+        _declared(area_acres, "area_acres", "acres", 1e-9, 1e9),
+        _declared(net_thickness_ft, "net_thickness_ft", "ft", 1e-9, 1e5),
+        _declared(porosity, "porosity", "fraction", 1e-9, 0.6),
+        _declared(water_saturation, "water_saturation", "fraction", 0.0, 0.999),
+        _declared(oil_volume_factor_rb_stb, "oil_volume_factor_rb_stb", "RB/STB", 0.9, 5.0)))))
+
+
+def volumetric_gas_in_place(*, area_acres: _Ranged, net_thickness_ft: _Ranged,
+                            porosity: _Ranged, water_saturation: _Ranged,
+                            gas_volume_factor_rcf_scf: _Ranged) -> VolumetricInPlace:
+    """Free gas originally in place from rock volume: 43560 A h phi (1 - Sw) / Bg, scf.
+
+    As :func:`volumetric_oil_in_place`; Bg is in rcf/scf, the
+    ``formation_volume_factor_rcf_scf`` of ``fluids.gas_from_gravity`` at initial conditions.
+    Gas dissolved in oil or water is not counted.
+
+    Any Bg above 0 and at most 2 is taken. One under 0.005 carries
+    ``gas_volume_factor_may_be_rb_scf`` in ``diagnostics``: check its unit. A value in RB/scf
+    of 0.005 or more cannot be told apart and is not flagged.
+    """
+    factor = _gas_factor(gas_volume_factor_rcf_scf)
+    doubts = ("gas_volume_factor_may_be_rb_scf",) if factor[0] < _DOUBTFUL_GAS_FACTOR else ()
+    return _in_place(43560.0, "scf", dict(zip(_VOLUME_INPUTS, (
+        _declared(area_acres, "area_acres", "acres", 1e-9, 1e9),
+        _declared(net_thickness_ft, "net_thickness_ft", "ft", 1e-9, 1e5),
+        _declared(porosity, "porosity", "fraction", 1e-9, 0.6),
+        _declared(water_saturation, "water_saturation", "fraction", 0.0, 0.999),
+        factor))), doubts)
 
 
 @dataclass(frozen=True, kw_only=True)

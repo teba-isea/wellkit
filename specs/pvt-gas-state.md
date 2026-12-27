@@ -57,26 +57,48 @@ the calculation.
 
 | Field or condition | Domain/unit |
 |---|---|
-| `gas_specific_gravity` | gamma relative to air=1, with Sutton domain [0.57,1.68] |
+| `gas_specific_gravity` | gamma relative to air=1, [0.553,1.68]: Sutton's data and, below 0.57, methane |
 | `air_molar_mass_g_mol` | [28.964,29.0] g/mol |
 | `pressure_psia` | Finite positive, absolute in psia; bounded by Ppr |
 | `temperature_f` | Finite, above -459.67 °F; bounded by Tpr |
-| Ppr=p/Ppc | [0.2,15] dimensionless |
+| Ppr=p/Ppc | (0,15] dimensionless; Kareem fitted from 0.2 |
 | Tpr=T/Tpc | [1.15,3] dimensionless |
 | `standard_pressure_psia` | Finite positive, absolute in psia |
 | `standard_temperature_f` | Finite, above -459.67 °F |
 | `standard_z_factor` | Finite positive, dimensionless; 1.0 unless given |
 | Cg and other positive properties | Finite and representable |
 
-All intervals are inclusive. The domain is the intersection of conditions, not
-the whole p,T,gamma rectangle. Ppr ≥ 0.2 puts the lowest accepted pressure between
-about 105 and 136 psia, depending on gravity.
+The domain is the intersection of conditions, not the whole p,T,gamma rectangle.
+Every limit is inclusive except p = 0.
+
+## Below Kareem's fit and down to methane
+
+Kareem's equations tend to Z = 1 as Ppr goes to 0, as a real gas does. Wellkit
+answers there, under the fitted range, on this evidence. Reference values are
+CoolProp (MIT, HEOS with GERG-type mixing) at 14.7-300 psia and 60-340 degF, for
+methane and three methane to n-butane mixtures of gravity 0.59, 0.69 and 0.81:
+
+| Gravity | Largest Z error, 14.7-140 psia | Ideal gas, same states |
+|---|---|---|
+| 0.554 (methane) | 0.20 % | 1.9 % |
+| 0.59 | 0.32 % | 2.2 % |
+| 0.69 | 0.71 % | 3.2 % |
+| 0.81 | 1.35 % | 4.7 % |
+
+Gravity 0.553 to 0.57 is under Sutton's data. Over 100-9000 psia and 60-340 degF
+methane with Sutton's pseudocriticals was within 1.8 % of the same reference (mean
+0.4 to 1.4 % by pressure band), no worse than gravity 0.59 (1.5 %). A review found 1.8 % at gravity 0.81 and 7.5 degF, and for heavier mixtures near Tpr 1.15
+2.7 % at gravity 1.0 and 3.9 % at 1.3: the table above does not cover them. Sour gas
+(`sour_gas`) keeps Ppr 0.2 and its own limits. The released numbers do not change.
+[Cases](cases/pvt-gas-low-pressure.json) hold reference states and a methane
+isotherm of the NIST Chemistry WebBook (density within 0.4 %).
 
 Viscosity has its own range, that of the Lee data: p in [100,8000] psia, T in
 [100,340] °F ([559.67,799.67] °R) and M=gamma*Mair in [16.6,22.31] g/mol (gamma
 about 0.573 to 0.770 with the default Mair). Outside it the state is returned with
 `viscosity_cp` None and `viscosity_unavailable_reason` naming each value, unit and
-limit that is out. The lower pressure limit cannot be reached because of Ppr.
+limit that is out. Below 100 psia viscosity is
+omitted with a reason.
 
 | Limit | Origin |
 |---|---|

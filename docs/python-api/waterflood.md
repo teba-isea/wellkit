@@ -7,7 +7,7 @@ Stable, in Python and through [`wellkit.call`](serialization.md#call-with-json-v
 ## Inputs
 
 - `RelativePermeabilityPoint(water_saturation, water, oil)` is one row of your curves. Include the row where water is still and the row where oil stops.
-- `relative_permeability_source` is `"measured"` for tests on rock of this reservoir, and `"estimated"` for a correlation, an analogue or a history match. Wellkit has no correlation and assumes none.
+- `relative_permeability_source` is `"measured"` for tests on rock of this reservoir, and `"estimated"` for a correlation, an analogue or a history match. Wellkit assumes none; for Corey or LET rows see [relative permeability](relative_permeability.md).
 - The three relative errors are fractions, such as 0.2 for 20 %. Pass 0 only when you mean no error. The third is the error of the ratio of water to oil relative permeability.
 - `free_gas_saturation` must be 0. Fill-up of gas is not modelled.
 

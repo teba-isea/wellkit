@@ -8,8 +8,7 @@ of one gas phase from its gravity and its CO₂, H₂S and N₂. `fluids.gas_fro
 only dry sweet gas, and `fluids.gas_from_composition` needs a full composition with every
 interaction coefficient.
 
-It gives no viscosity. [The evidence](#viscosity-was-removed) shows an error of up to 16 % with CO₂ or
-N₂, and no measurement with H₂S.
+Viscosity is given only inside a narrower window with CO₂ and N₂; see [Viscosity](#viscosity).
 
 The largest set of measurements is probably the one the adjustment was fitted to, and the
 independent one with H₂S is small. The errors below keep the two apart.
@@ -151,22 +150,42 @@ methane sets: with CO₂, 66 points, mean absolute 1.1 %, −3.3 to +2.2 %; with
 Each slope is a parabola through three neighbouring points at least 100 psi apart and at most 1200 psi
 in all.
 
-### Viscosity was removed
+### Viscosity
 
-An unreleased version returned the viscosity of [Lee, Gonzalez and Eakin](pvt-gas-transport.md) up to 10 %
-CO₂ or N₂. These errors are why it is gone. Against methane with N₂ or CO₂ (Davani), at 5000, 6000 and 7000 psia, 120 to 300 °F
-with N₂ and 100 to 280 °F with CO₂:
+Elsharkawy (2006), as printed in A. El-Banbi, A. Alzahabi and A. El-Maraghi (2018), *PVT Property
+Correlations*, gas viscosity, method 5; the paper was not opened.
 
-| Gas | Points | Mean | Extremes |
+    D1 = (9.379 + 0.01607 M) T^1.5 / (209.2 + 19.26 M + T)
+    D2 = 3.448 + 986.4 / T + 0.01009 M
+    D3 = 2.447 - 0.224 D2
+    mu = 1e-4 D1 exp(D2 rho^D3) + y_CO2 (6.4366e-3 log10 g + 6.7255e-3), cP
+
+with T in °R, M in g/mol, rho in g/cm3 from the Z above and g the gravity of the whole gas. The book
+prints `D3 = 2.447 - 0.224 A2`, read here as D2, the form of Lee, Gonzalez and Eakin. It also prints
+an H₂S term, y_H2S (-3.2268e-3 log10 g + 2.1479e-3), not used because no measurement was found to
+check it, and a C7+ term outside this function. There is no N₂ term.
+
+`viscosity_outside_checked_data` names a given viscosity's pressure below 5000 psia, temperature above 300 °F or hydrocarbon gravity above 0.56 (ethane or heavier): beyond the gases below.
+
+Window: CO₂ and N₂ to 0.10 together, no H₂S, M 16.6 to 22.31 g/mol, 100 to 340 °F, and the pressures
+and temperatures of the function. With no CO₂ or N₂ it answers none: `gas_from_gravity` does.
+
+Against methane with N₂ or CO₂ (Davani), the points at 7026 psia or less and 300 °F or less:
+
+| Gas | Points | Elsharkawy, mean and extremes | Lee of `gas_from_gravity`, mean |
 | --- | --- | --- | --- |
-| 5 % N₂ | 27 | −6.8 % | −11.3 to −2.3 % |
-| 10 % N₂ | 27 | −7.5 % | −11.9 to −2.3 % |
-| 10 % CO₂ | 18 | −11.5 % | −15.8 to −3.1 % |
+| 5 % N₂ | 27 | 2.5 %, −5.3 to +0.4 % | 6.8 % |
+| 10 % N₂ | 27 | 3.2 %, −5.7 to +0.5 % | 7.5 % |
+| 10 % CO₂ | 18 | 5.1 %, −9.3 to +2.4 % | 11.5 % |
 
-No measurement of these gases was found below 5000 psia. A gas of Carr with 15.8 % N₂ at 2012
-psia and 150 °F has 0.0172 cP, and PetroWiki gets 0.01625 cP from the same equation.
-In methane with 43 and 52 % CO₂ the equation is about 25 to 30 % low at low pressure and up to
-130 % high at high density. No open measurement of a gas with H₂S was found.
+Both methods were compared on these points, so they are not a blind test of the choice. Only one
+measurement of these gases was found below 5000 psia: a gas of Carr with 15.8 % N₂, at 2012 psia and
+150 °F, 0.0172 cP, where this equation gives 0.0168. In methane with 43 and 52 % CO₂ (NIST, outside
+the window) it is within 7 % up to 1100 psia and up to 100 % high at high density. No open
+measurement of a gas with H₂S, or of one with ethane or heavier and these impurities, was found.
+
+The published Standing (1977) additive terms were not found in any source that could be opened, so
+they are not used.
 
 ### Other methods and libraries
 
@@ -219,7 +238,7 @@ Read:
   [Tables 3.1, 3.3 and 3.5](https://oaktrust.library.tamu.edu/bitstream/handle/1969.1/ETD-TAMU-2011-12-10309/DAVANI-DISSERTATION.pdf).
 
 Not read, behind a paywall or not reached: Wichert and Aziz (1972), the thesis of Wichert
-(1970), Sutton (1985), Piper, McCain and Corredor (1993), Carr, Kobayashi and Burrows (1954).
+(1970), Sutton (1985), Piper, McCain and Corredor (1993), Carr, Kobayashi and Burrows (1954), Elsharkawy (2006).
 
-Decisions of this project: the plus sign, the hydrocarbon part, the screen of 0.04, the limits,
-and no viscosity.
+Decisions of this project: the plus sign, the hydrocarbon part, the screen of 0.04, the limits of
+the state and of the viscosity.

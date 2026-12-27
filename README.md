@@ -4,6 +4,36 @@
 
 A Python library for production forecasts, fluid properties and reservoir analysis. Each example states its assumptions and uses synthetic data.
 
+**Running pumped heavy oil wells?** [Start here: from your workbook to seven answers](https://github.com/teba-isea/wellkit/blob/main/docs/getting-started.md).
+
+## From a field workbook to questions about each well
+
+`wellkit[tables]` is **not on PyPI yet**: the released 0.9.0 has no `tables` or `field`. Install from a copy of this repository:
+
+```sh
+git clone https://github.com/teba-isea/wellkit
+cd wellkit
+python -m pip install ".[tables]"
+```
+
+```python
+from datetime import date
+from wellkit import field, tables
+
+raw = tables.read_raw("field.xlsx", sheet="Pruebas", header_rows=3)
+print(tables.match_columns(raw, "tests"))  # how each header was understood; doubts are listed, never guessed
+tests = tables.clean(raw, "tests", columns={"Bruta (BPD)": "liquid_with_diluent_stb_day"},
+                     constants={"water_cut_basis": "with_diluent", "diluent_injection": "below_pump"})
+print(tests)                               # rows accepted, rows set aside with the reason, cells changed
+today = date(2025, 1, 10)
+print(field.rates_now(tests.rows, as_of=today, compute_missing_rates=True))     # oil today, 80 % range
+print(field.rate_changes(tests.rows, as_of=today, compute_missing_rates=True))  # who lost oil, and why
+```
+
+Change the file, sheet, header row, column and constants to what your workbook says. When a header, date or number could mean two things, the library stops and names the argument that settles it. Have a pandas table with the standard column names? Pass it straight to `field`.
+
+See [cleaning a workbook](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/tables.md), [the field questions](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/field.md) and [the step-by-step guide](https://github.com/teba-isea/wellkit/blob/main/docs/getting-started.md).
+
 ## First forecast: how much oil might this well produce next month?
 
 Use Python 3.11 or later.
@@ -42,7 +72,20 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
 
 These synthetic volumes follow an exponential decline. The model assumes that the rate falls by the same fraction over equal time intervals. March has no report, so the calendar advances without adding an observation. The fit uses data through May 31 and the projection starts June 1. [Adapt `forecast.py` to your monthly oil data](https://github.com/teba-isea/wellkit/blob/main/docs/arps-monthly.md).
 
-Compare declared exponential, harmonic and hyperbolic curves on the same reserved months with `decline.compare_monthly_rate_curves`. The Duong fit is in the separate `wellkit-preview` package. The example reports fit error, reserved-month errors and fit failures, without ranking the curves. [Run the synthetic comparison](https://github.com/teba-isea/wellkit/blob/main/examples/compare_rate_curves.py).
+Fit Arps, Duong, SEPD or PLE to dated rates or monthly production, then compare
+their errors on the same reserved months with `decline.compare_monthly_rate_curves`.
+The example reports the scores and fit statuses in request order.
+[Run the synthetic comparison](https://github.com/teba-isea/wellkit/blob/main/examples/non_arps_rate_fits.py).
+
+## Released and unreleased
+
+`pip install wellkit` gives 0.9.0. This page and the other pages of the `main` branch also describe work
+that is **not released**: the modules `changes`, `diluent_plan`, `field`, `finite_aquifer`,
+`forecast_range`, `gas_deliverability`, `heavy_oil`, `last_test`, `outcome`, `pump_choice`,
+`pumped_test`, `quality`, `relative_permeability`, `rods`, `survey`, `tables`, `viscosity` and
+`well_allocation`, the Duong, SEPD and PLE rate fits, the Fetkovich type-curve match and other new
+functions and options. The [changelog](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md) lists them
+under Unreleased.
 
 ## What's new in 0.9.0
 
@@ -52,9 +95,11 @@ Compare declared exponential, harmonic and hyperbolic curves on the same reserve
 
 ## API stability
 
-Everything Wellkit exports is stable: names receive at least one minor release of deprecation
-notice. Methods without enough evidence are in a separate package,
+Everything Wellkit exports is stable, except what the stability policy lists as **experimental**
+(not validated against measurements, on `main` only): stable names receive at least one minor release of
+deprecation notice. Methods without enough evidence are in a separate package,
 [`wellkit-preview`](https://github.com/teba-isea/wellkit/blob/main/preview/README.md), which is not published.
+The experimental calculations are the exception: they are in Wellkit and do not yet meet the rule below.
 
 A function enters Wellkit with its input and result types. Promotion requires both a ready API and evidence suited
 to the method. Use the original source, unit review, limit cases and a published

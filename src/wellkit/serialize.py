@@ -1,7 +1,8 @@
 """JSON envelopes for public stable records and plain values."""
 
 import json
-from dataclasses import fields, is_dataclass
+from dataclasses import MISSING, fields, is_dataclass
+from contextvars import ContextVar
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from fractions import Fraction
@@ -39,6 +40,12 @@ _BUILTINS = (bool, int, float, str, type(None), list, tuple, dict, *_ATOMS)
 _VALUE_TYPES = {kind.__name__: kind for kind in _BUILTINS}
 _ENVELOPE_KEYS = {"wellkit", "type", "data"}
 
+# ``wellkit.call`` reads requests people write by hand, so a field with a Python default may be left
+# out of them. ``from_dict`` reads stored files, where it may not. An envelope stamped with a release
+# older than the first one that allows this is read as a stored file.
+_REQUEST = ContextVar("wellkit_request", default=False)
+_DEFAULTS_SINCE = release_number("0.9")
+
 
 def _envelope(name, data):
     return {"data": data, "type": name, "wellkit": __version__}
@@ -71,17 +78,28 @@ def _checked_fields(name, record, payload, written_by):
              if ADDED_LATER in field.metadata}
     computed = {field.name for field in fields(record) if not field.init}
     release = release_number(written_by)
+    # The fields of one release come together: unreleased work writes them under the previous number,
+    # so a payload with only some of them is incomplete, not old.
+    present = {since for key, (since, _) in added.items() if key in payload}
     old, missing = {}, []
+    declared = {field.name: field for field in fields(record)}
     for key in sorted(expected - payload.keys()):
         since, meaning = added.get(key, (None, None))
-        if since is not None and release is not None and release < since:
+        if since is not None and since not in present and release is not None and release < since:
             if key not in computed:
                 old[key] = meaning
-        else:
+        elif not (_REQUEST.get() and _may_omit(declared[key], written_by)):
             missing.append(key)
     if missing:
         raise _mismatch(f"missing fields for {name}: {', '.join(map(repr, missing))}")
     return old
+
+
+def _may_omit(field, written_by):
+    """Whether a request envelope may leave out ``field``: it has a default and the envelope is current."""
+    release = release_number(written_by)
+    return ((field.default is not MISSING or field.default_factory is not MISSING)
+            and release is not None and release >= _DEFAULTS_SINCE)
 
 
 @cache

@@ -285,8 +285,8 @@ The [acceptance cases](cases/monthly-fallback-promotion.json) run through the
 [installed API](../evaluation/evaluate_monthly_fallback_promotion.py). They pair each code with a request
 that differs in one input, recover a known three-segment decline within the tolerance of the
 fit case, and load a result written by hand. The accuracy figures come from
-[the sealed test of Wellkit Lab](https://github.com/teba-isea/wellkit-lab/blob/main/research/default-test-results.md),
-in a private repository.
+the sealed test of Wellkit Lab,
+whose records are not public.
 
 The [diagnostic cases](cases/monthly-fallback-diagnostics.json) give rates and
 the codes worked by hand from the rules above. Each code has a case that raises

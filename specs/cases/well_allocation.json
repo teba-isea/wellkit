@@ -1,0 +1,26 @@
+{
+ "source": "Worked by hand from specs/well-allocation.md. The sharing formulas are Eqs. 2.1 to 2.5 of M. Sadri, PhD thesis, Coventry University. Volumes are synthetic.",
+ "tolerance_relative": 1e-12,
+ "theoretical": [
+  {"id": "previous-two-tests", "tests": [["2024-01-01", 100, 0.1], ["2024-01-16", 200, 0.1]], "month": "2024-01-01",
+   "days": 31, "between_tests": "previous", "volume_stb": 4700, "uncertainty_stb": 353.4119409414458},
+  {"id": "previous-part-time", "tests": [["2024-01-01", 100, null], ["2024-01-16", 200, null]], "month": "2024-01-01",
+   "days": 15.5, "between_tests": "previous", "volume_stb": 2350, "uncertainty_stb": null},
+  {"id": "linear-ramp", "tests": [["2024-01-01", 100, null], ["2024-01-31", 400, null]], "month": "2024-01-01",
+   "days": 31, "between_tests": "linear", "volume_stb": 7750, "uncertainty_stb": null},
+  {"id": "february-leap", "tests": [["2024-01-31", 10, null]], "month": "2024-02-01",
+   "days": 29, "between_tests": "previous", "volume_stb": 290, "uncertainty_stb": null},
+  {"id": "february", "tests": [["2025-01-31", 10, null]], "month": "2025-02-01",
+   "days": 28, "between_tests": "previous", "volume_stb": 280, "uncertainty_stb": null},
+  {"id": "thirty-days", "tests": [["2025-04-01", 10, null]], "month": "2025-04-01",
+   "days": 30, "between_tests": "linear", "volume_stb": 300, "uncertainty_stb": null}
+ ],
+ "allocation": [
+  {"id": "equal-absolute", "theoretical": [100, 300], "uncertainty": [10, 10], "total_stb": 440,
+   "proportional": [110, 330], "by_uncertainty": [120, 320]},
+  {"id": "equal-relative", "theoretical": [100, 300], "uncertainty": [10, 30], "total_stb": 440,
+   "proportional": [110, 330], "by_uncertainty": [104, 336]},
+  {"id": "exact-well-keeps-volume", "theoretical": [100, 300], "uncertainty": [0, 30], "total_stb": 360,
+   "proportional": [90, 270], "by_uncertainty": [100, 260]}
+ ]
+}

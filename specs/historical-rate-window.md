@@ -255,5 +255,4 @@ retries require explicit caller choices, and finite failure stays a
 failure. Neither solver establishes a global optimum.
 [Pinned well split and fit](https://github.com/equinor/decline-curve-analysis/blob/ec1e3bf3774d18f5fa7f1de7411c35ff4dd33ebc/dca/adca/well.py#L390-L477)
 [Pinned solver policy](https://github.com/equinor/decline-curve-analysis/blob/ec1e3bf3774d18f5fa7f1de7411c35ff4dd33ebc/dca/models.py#L539-L606)
-[Lab 5I](https://github.com/teba-isea/wellkit-lab/blob/c7d4f204dcdcfe754082ada0cf9091fbe29b7a16/research/5i.es.md)
-[Lab 5Y matrix](https://github.com/teba-isea/wellkit-lab/blob/c7d4f204dcdcfe754082ada0cf9091fbe29b7a16/research/5y-matrix.csv).
+Wellkit Lab notes 5I and the 5Y matrix are not public.

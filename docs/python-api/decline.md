@@ -32,11 +32,12 @@ The [API stability policy](../stability.md#removed-api) lists what this module n
 | `PLE` | `anchor`, `q0_bbl_day`, `d_hat_per_day_n`, `d_infinity_per_day`, `n` | Power-law exponential, coefficients `>= 0`, `0 < n <= 1`. [Spec](../../specs/ple.md) |
 | `Schedule` | `segments: tuple[Segment, ...]` | Adjacent calendar segments of Arps. [Spec](../../specs/arps-schedule.md) |
 | `Segment` | `start`, `stop`, `decline_per_day`, `b`, `mode`, `q0_bbl_day=None` | `mode="reset"` starts at the declared `q0_bbl_day`. `mode="continuous"` starts at the rate the previous segment reached. The first segment must reset. |
+| `FetkovichStem` | `re_over_rw`, `b` | One type curve in `t_Dd`: `rate_dd`, `cumulative_dd`, `junction_t_dd`. See [`fit_fetkovich`](#fit_fetkovich). |
+| `FetkovichReservoir` | see [`fit_fetkovich`](#fit_fetkovich) | Properties that turn a match into permeability and volumes. |
 | `LateBDF` | `origin`, `bdf_since`, `rate_scale_bbl_day`, `decline_scale_per_day`, `b`, `basis` | Late boundary-dominated Fetkovich branch. Evaluates only on or after `bdf_since`. `dimensionless(at)` returns `(t_Dd, q_Dd)`. See [`fit_late`](#fit_late). |
 
-Duong, SEPD and PLE forecast with declared parameters. The route that
-estimates Duong parameters from historical rates, `fit_monthly_rate_duong`, is in `wellkit-preview`. Nonlinear SEPD and PLE retain
-the date-based volume limits of exposure at most 700 and n at least 2e-6.
+Duong, SEPD and PLE accept declared or [fitted parameters](#duong-sepd-and-ple-fits).
+Nonlinear SEPD and PLE retain the date-based volume limits of exposure at most 700 and n at least 2e-6.
 
 ```python
 from datetime import date
@@ -177,17 +178,65 @@ for [monthly rate windows](#historical-monthly-rate-windows), where `fit_monthly
 raises. See the [contract](../../specs/interval-rate-fit.md) and
 [example](../../examples/interval_rate.py).
 
-## Duong monthly rate fitting
+## Duong, SEPD and PLE fits
 
-The Duong fit and `DuongRateCandidate` are in the preview package,
-[Duong rate fit](../../preview/docs/duong-rate-fit.md). `Duong` itself is stable.
+Pass `DuongFitOptions`, `SEPDFitOptions` or `PLEFitOptions` to
+`fit_rate_time` for dated rates or to `fit_monthly_rate_window` for monthly
+volumes and active days. Both fit ordinary or soft-L1 rate residuals inside
+your parameter bounds. The time clock starts at `origin` or `history_start`.
+Use `start`, `stop` and `weights` as for the Arps rate fit. The monthly
+fit compares volume per active day to the rate at the calendar midpoint.
+
+- **Duong** is a candidate for fracture-dominated shale decline, including an early
+  rise that fits its single-peak shape. Supply an anchor after origin where you can
+  bound the rate. Re-check fits across workovers, shifts or a long transition to
+  another flow regime.
+- **SEPD** is a candidate for smoothly flattening decline. Short windows can
+  leave the time scale and exponent poorly determined. Its nominal decline
+  approaches zero at late ages for exponents below one.
+- **PLE** adds a terminal exponential decline when late data support estimating
+  it. A short tail can trade off the terminal decline, the early decline and the
+  exponent. Use the `parameters_unidentified` status to distinguish a curve you
+  can evaluate from coefficients you can interpret. `bound_limited` means that
+  a declared bound influenced the estimate for any of these three families.
+
+`evaluation_limit` means that the solver used all of `max_nfev` but its curve already
+fits to within the numerical acceptance floor; `diagnostics` then holds
+`max_nfev_exhausted`. A fit that runs out of evaluations above that floor raises, and the
+message names `options.max_nfev`.
+
+See the [fit specification](../../specs/non-arps-rate-fits.md) and
+[example](../../examples/non_arps_rate_fits.py).
+
+### What the public holdouts showed
+
+A retrospective used two December cutoffs and scored 12 and 24 later months
+on 60 Texas oil leases and 120 Brazilian wells. Fixed-b Arps and the recommended
+forecast were the baselines. Pooled error is the sum of the monthly absolute
+volume errors divided by the sum of observed volume.
+
+| Texas | Cases | Recommended | Arps | Duong | SEPD | PLE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 12 months | 111 | 33.6% | 37.9% | 49.6% | 34.4% | 34.3% |
+| 24 months | 56 | 43.9% | 46.4% | 40.1% | 41.3% | 41.3% |
+
+No family showed a clear advantage over both baselines at both horizons.
+In Brazil, SEPD and PLE were close to Arps on several groups. Duong was
+sensitive to some onshore histories. At 24 months its pooled error for the
+onshore wells outside the heavy-oil group was 117% versus 33% for Arps.
+With a longer assumed reporting lag it was 212% versus 37%. The samples
+were small, exposure was approximated with calendar days and historical
+release dates were simulated. [Texas RRC data](https://www.rrc.texas.gov/resource-center/research/data-sets-available-for-download/)
+[Brazil ANP well data](https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-poco)
 
 ## Comparison on reserved months
 
 `compare_monthly_rate_curves` takes monthly reports, `history_start`,
 `test_start`, `test_stop` and uniquely labelled candidates. Each
 `ArpsRateCandidate` carries the `options` and `b` or `b_bounds` of
-`fit_monthly_rate_window`.
+`fit_monthly_rate_window`. A `DeclineRateCandidate` carries the corresponding
+Duong, SEPD or PLE options. Model fits with a warning status retain
+their status and are scored when they return a curve.
 Candidates are fitted on the months before `test_start`, with shared `start` and
 `weights`. Errors use the months in
 [`test_start`, `test_stop`) as reported by `test_stop`. `as_of`, on or after
@@ -579,6 +628,33 @@ late = decline.fit_late(points, decline.RateTimeFixedB(
     basis="empirical_arps_bdf")
 late.model.rate_scale_bbl_day, late.model.decline_scale_per_day  # 119.99999999999997, 0.019999999999999987
 ```
+
+## `fit_fetkovich`
+
+Matches dated rates, and cumulative volumes if you have them, to the Fetkovich type curves: the
+transient curves of a closed circular reservoir joined to the Arps depletion curves. [Spec](../../specs/fetkovich-type-curves.md),
+[example](../../examples/fetkovich_type_curves.py).
+
+```text
+fit_fetkovich(points, *, origin, cumulative=None, reservoir=None, rate_noise_fraction=0.02) -> FetkovichFit
+FetkovichStem(re_over_rw, b=0).rate_dd(t_dd), .cumulative_dd(t_dd)
+```
+
+- `origin` is the day production started at constant bottomhole pressure. Rates are instantaneous
+  surface bbl/d, not monthly volumes.
+- Early data (before the boundary is felt) show how the well flows; late data show how much the
+  reservoir holds. `coverage` says which of the two your data have. What they cannot determine is
+  `None` and listed in `undetermined`; do not fill it in.
+- Each number comes as `Estimate(value, low, high)`. `value` is `None` when the range is too wide.
+- Drainage radius, area and oil in place need `b = 0` (single-phase depletion). With `b > 0` they are
+  `None`: a hyperbolic curve is empirical, and its integral is not a material balance. For the same
+  reason `FetkovichStem(..., b > 0).cumulative_dd` is refused once it exceeds what the circle holds.
+- The curves at `b = 0` and just above 0 do not meet (at `r_e/r_w` 10, 4.7 % in rate at `t_Dd` 1
+  and 14 % at 2). For small drainage ratios a match with `b > 0` can shift the time scale by several
+  percent, and the ranges do not cover it. See the [spec](../../specs/fetkovich-type-curves.md).
+- With a `FetkovichReservoir` you also get permeability, skin, effective well radius, drainage
+  radius and area, and oil in place.
+- `rate_noise_fraction` is how noisy you consider the rates. A larger value widens the ranges.
 
 ## `fit_rate_cumulative`
 

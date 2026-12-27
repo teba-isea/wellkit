@@ -1,0 +1,361 @@
+{
+ "schema": "wellkit.gas_deliverability cases 1",
+ "sources": {
+  "ercb_1975": "Energy Resources Conservation Board, Alberta, Directive 034, Theory and Practice of the Testing of Gas Wells, 3rd ed. (1975), Examples 3-1 to 3-3, with the errata of July 1978, https://static.aer.ca/prd/documents/directives/Directive034-1975.pdf"
+ },
+ "units": "points are [gas_rate_mscf_day, flowing, shut_in]; pressures psia, pseudo-pressures psia2/cP; a per Mscf/d, b per (Mscf/d)^2",
+ "tolerances_relative": {
+  "a": 0.025,
+  "b": 0.05,
+  "transient_a": 0.06,
+  "open_flow_lit": 0.01,
+  "open_flow_back_pressure": 0.055,
+  "exponent_absolute": 0.04
+ },
+ "published": [
+  {
+   "name": "3-1",
+   "test": "flow after flow",
+   "flow_2_discarded": true,
+   "pressure_points": [
+    [
+     2730,
+     196,
+     201
+    ],
+    [
+     4440,
+     193,
+     201
+    ],
+    [
+     5500,
+     190,
+     201
+    ]
+   ],
+   "pressure_stabilized": null,
+   "pseudo_points": [
+    [
+     2730,
+     3380000.0,
+     3560000.0
+    ],
+    [
+     4440,
+     3280000.0,
+     3560000.0
+    ],
+    [
+     5500,
+     3180000.0,
+     3560000.0
+    ]
+   ],
+   "pseudo_stabilized": null,
+   "printed_back_pressure": {
+    "exponent": 0.93,
+    "open_flow_mscf_day": 44000
+   },
+   "printed_lit": {
+    "a": 62.5,
+    "b": 0.00084,
+    "transient_a": 62.5,
+    "open_flow_mscf_day": 37800
+   },
+   "printed_rounded_sums": {
+    "n": 3,
+    "sum_q": 12.67,
+    "sum_q2": 57.5,
+    "sum_drawdown_over_q": 0.1981,
+    "sum_drawdown": 0.84
+   }
+  },
+  {
+   "name": "3-2",
+   "test": "isochronal",
+   "flow_2_discarded": true,
+   "pressure_points": [
+    [
+     2600,
+     1761,
+     1952
+    ],
+    [
+     5000,
+     1510,
+     1952
+    ],
+    [
+     6300,
+     1320,
+     1952
+    ]
+   ],
+   "pressure_stabilized": [
+    6000,
+    1151,
+    1952
+   ],
+   "pseudo_points": [
+    [
+     2600,
+     261000000.0,
+     316000000.0
+    ],
+    [
+     5000,
+     195000000.0,
+     316000000.0
+    ],
+    [
+     6300,
+     151000000.0,
+     316000000.0
+    ]
+   ],
+   "pseudo_stabilized": [
+    6000,
+    115000000.0,
+    316000000.0
+   ],
+   "printed_back_pressure": {
+    "exponent": 0.87,
+    "open_flow_mscf_day": 9000
+   },
+   "printed_lit": {
+    "a": 25440,
+    "b": null,
+    "transient_a": 17624,
+    "open_flow_mscf_day": 8600
+   },
+   "printed_rounded_sums": null
+  },
+  {
+   "name": "3-3",
+   "test": "modified isochronal",
+   "flow_2_discarded": false,
+   "pressure_points": [
+    [
+     4500,
+     1784,
+     1948
+    ],
+    [
+     5600,
+     1680,
+     1927
+    ],
+    [
+     6850,
+     1546,
+     1911
+    ],
+    [
+     8250,
+     1355,
+     1887
+    ]
+   ],
+   "pressure_stabilized": [
+    8000,
+    1233,
+    1948
+   ],
+   "pseudo_points": [
+    [
+     4500,
+     267000000.0,
+     315000000.0
+    ],
+    [
+     5600,
+     239000000.0,
+     308000000.0
+    ],
+    [
+     6850,
+     204000000.0,
+     304000000.0
+    ],
+    [
+     8250,
+     158000000.0,
+     297000000.0
+    ]
+   ],
+   "pseudo_stabilized": [
+    8000,
+    132000000.0,
+    315000000.0
+   ],
+   "printed_back_pressure": {
+    "exponent": 0.6,
+    "open_flow_mscf_day": 11000
+   },
+   "printed_lit": {
+    "a": 9747,
+    "b": 1.641,
+    "transient_a": 3273,
+    "open_flow_mscf_day": 11200
+   },
+   "printed_rounded_sums": {
+    "n": 4,
+    "sum_q": 25.2,
+    "sum_q2": 166.7,
+    "sum_drawdown_over_q": 54.44,
+    "sum_drawdown": 356
+   }
+  }
+ ],
+ "rejections": [
+  {
+   "id": "one-rate",
+   "function": "back_pressure",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ]
+   ],
+   "code": "too_few_points"
+  },
+  {
+   "id": "flowing-at-shut-in",
+   "function": "back_pressure",
+   "points": [
+    [
+     1000,
+     1000,
+     1000
+    ],
+    [
+     2000,
+     800,
+     1000
+    ]
+   ],
+   "code": "flowing_not_below_shut_in"
+  },
+  {
+   "id": "two-shut-ins-without-extended",
+   "function": "back_pressure",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     2000,
+     800,
+     990
+    ]
+   ],
+   "code": "shut_in_values_differ"
+  },
+  {
+   "id": "n-below-half",
+   "function": "back_pressure",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     1100,
+     600,
+     1000
+    ]
+   ],
+   "code": "exponent_outside_range"
+  },
+  {
+   "id": "n-above-one",
+   "function": "back_pressure",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     8000,
+     600,
+     1000
+    ]
+   ],
+   "code": "exponent_outside_range"
+  },
+  {
+   "id": "negative-b",
+   "function": "laminar_turbulent",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     8000,
+     600,
+     1000
+    ]
+   ],
+   "code": "negative_turbulent_coefficient"
+  },
+  {
+   "id": "negative-a",
+   "function": "laminar_turbulent",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     1100,
+     600,
+     1000
+    ]
+   ],
+   "code": "negative_laminar_coefficient"
+  },
+  {
+   "id": "same-rate",
+   "function": "laminar_turbulent",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     1000,
+     600,
+     1000
+    ]
+   ],
+   "code": "rates_not_distinct"
+  },
+  {
+   "id": "same-drawdown",
+   "function": "back_pressure",
+   "points": [
+    [
+     1000,
+     900,
+     1000
+    ],
+    [
+     2000,
+     900,
+     1000
+    ]
+   ],
+   "code": "drawdowns_not_distinct"
+  }
+ ]
+}

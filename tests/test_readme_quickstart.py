@@ -10,7 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 QUICKSTART = re.compile(
-    r"^```python\n(?P<script>.*?)^```\n\n"
+    r"^```python\n(?P<script>(?:(?!^```).)*?)^```\n\n"
     r"^```text\n(?P<output>.*?)^```[ \t]*$",
     re.DOTALL | re.MULTILINE,
 )

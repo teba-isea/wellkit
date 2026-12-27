@@ -5,26 +5,32 @@ schema = 1
 # Raise an operation's contract in src/wellkit/_registry.py when its behaviour or result shape changes.
 # begin generated operations: run python docs/render_stability.py
 [operations]
+"production.back_forecast_activity" = 1
+"production.back_forecast_horizons" = 1
+"production.score_back_forecast" = 1
 "production.compare_monthly" = 1
 "production.compare_monthly_or_persistence" = 1
 "production.forecast_monthly" = 1
+"production.forecast_monthly_with_activity" = 1
 "production.forecast_monthly_with_availability" = 1
 "production.forecast_monthly_with_fallback" = 2
 "production.monthly_volumes_from_daily" = 1
 "production.persist_monthly" = 1
 "production.project_monthly_from_recent_rates" = 1
+"production.tune_activity_weight" = 1
 "production.volume_prediction_interval" = 1
-"decline.compare_monthly_rate_curves" = 2
+"decline.compare_monthly_rate_curves" = 3
 "decline.convert_decline" = 1
 "decline.effective_to_nominal" = 1
 "decline.eur_sensitivity" = 2
 "decline.fit_cumulative_time" = 2
+"decline.fit_fetkovich" = 1
 "decline.fit_interval_rate" = 2
 "decline.fit_late" = 1
 "decline.fit_monthly" = 1
-"decline.fit_monthly_rate_window" = 2
+"decline.fit_monthly_rate_window" = 3
 "decline.fit_rate_cumulative" = 1
-"decline.fit_rate_time" = 2
+"decline.fit_rate_time" = 3
 "decline.forecast" = 1
 "decline.forecast_to_limits" = 1
 "decline.late_from_match" = 1
@@ -69,10 +75,10 @@ schema = 1
 "fluids.gas_pseudocritical_mccain" = 1
 "fluids.gas_volume_factor_from_z" = 1
 "fluids.gas_z_kareem" = 1
-"fluids.oil" = 3
+"fluids.oil" = 5
 "fluids.oil_bubblepoint" = 1
 "fluids.oil_dead_viscosity" = 1
-"fluids.sour_gas" = 1
+"fluids.sour_gas" = 2
 "fluids.water" = 1
 "fluids.water_saturated_volumetrics_mccain" = 1
 "fluids.water_solution_gas_mccain" = 1
@@ -83,6 +89,9 @@ schema = 1
 "reservoir.forecast" = 1
 "reservoir.forecast_tabulated" = 1
 "reservoir.gas_material_balance" = 1
+"reservoir.volumetric_oil_in_place" = 1
+"reservoir.volumetric_gas_in_place" = 1
+"reservoir.oil_material_balance_by_point" = 1
 "reservoir.oil_material_balance" = 1
 "reservoir.productivity" = 1
 "reservoir.radial_mean_rate" = 1
@@ -121,12 +130,17 @@ schema = 1
 "production_clock.prepare_interval_history" = 1
 "production_clock.prepare_monthly_history" = 1
 "statistical_decline.objective" = 1
+"well.static_gas_column" = 1
 "well.annulus_pressure" = 2
 "well.annulus_pressure_two_levels" = 1
 "well.calibrate_inflow" = 1
 "well.inflow_rate" = 1
 "tubing.inflow_corners" = 1
 "tubing.operating_points" = 1
+"tubing.gas_liquid_fluid" = 1
+"tubing.critical_flow_choke" = 1
+"tubing.minimum_unloading_rate" = 1
+"tubing.gas_liquid_pressure" = 1
 "tubing.tubing_pressure" = 1
 "diagnostics.chan_diagnostic" = 1
 "diagnostics.hall_plot" = 1
@@ -134,13 +148,64 @@ schema = 1
 "pcp.curve_rate" = 1
 "pcp.displacement_from_geometry" = 1
 "pcp.pump_load" = 1
+"pcp.surface_efficiency" = 1
 "pcp.volumetric_efficiency" = 1
+"pump_choice.check_pumps" = 1
+"rods.rod_torque" = 1
+"rods.rod_stress" = 1
+"rods.torque_margin" = 1
+"diluent_plan.diluent_balance" = 1
+"diluent_plan.share_diluent" = 1
 "diluent.blend_density" = 1
 "diluent.blend_viscosity" = 1
 "diluent.diluent_for_api" = 1
 "diluent.diluent_for_viscosity" = 1
+"diluent.implied_crude_api" = 1
 "diluent.net_crude" = 1
+"heavy_oil.solubility" = 1
+"heavy_oil.state" = 1
+"finite_aquifer.carter_tracy_influx" = 1
+"finite_aquifer.fetkovich_influx" = 1
+"viscosity.fit_temperature" = 1
+"viscosity.viscosity_at" = 1
+"gas_deliverability.fit_back_pressure" = 1
+"gas_deliverability.fit_laminar_turbulent" = 1
+"gas_deliverability.rate_at_pressure" = 1
+"gas_deliverability.rate_at_pseudo_pressure" = 1
+"changes.rate_state" = 1
+"changes.explain_change" = 1
+"changes.relative_errors" = 1
+"forecast_range.monthly_forecast_ranges" = 1
+"last_test.suggest_age_limits" = 1
+"last_test.learn_misses" = 1
+"last_test.rate_now" = 1
+"last_test.next_test_due" = 1
+"last_test.compare_new_test" = 1
+"pumped_test.displacement_in_force" = 1
+"pumped_test.with_pump_displacement" = 1
+"pumped_test.by_well" = 1
+"outcome.job_outcome" = 1
+"outcome.monthly_rate" = 1
+"quality.check_series" = 1
+"quality.check_tests" = 1
+"quality.find_level_shifts" = 1
+"quality.find_outliers" = 1
+"quality.find_stops" = 1
+"quality.fit_line" = 1
+"quality.repeatability" = 1
+"quality.review_series" = 1
+"relative_permeability.corey" = 1
+"relative_permeability.let" = 1
+"relative_permeability.fit_curve" = 1
+"survey.positions" = 1
+"survey.doglegs" = 1
+"survey.pump_seat" = 1
+"survey.rod_contact" = 1
 "waterflood.linear_waterflood" = 1
+"well_allocation.test_rates" = 1
+"well_allocation.theoretical_volumes" = 1
+"well_allocation.allocate_total" = 1
+"well_allocation.compare_with_reported" = 1
 # end generated operations
 
 # Defaults apply to every public export. The other tables narrow the scope.
@@ -250,11 +315,40 @@ example = "examples/daily_to_monthly.py"
 routes = ["production.monthly_volumes_from_daily"]
 contracts = ["daily-to-monthly"]
 
+[workflows.activity_forecast]
+purpose = "Forecast wells that stop and restart, and tune the mix on their own past forecasts"
+example = "examples/activity_forecast.py"
+routes = ["production.forecast_monthly_with_activity", "production.back_forecast_activity", "production.back_forecast_horizons", "production.score_back_forecast", "production.tune_activity_weight"]
+contracts = ["monthly-activity-forecast"]
+
+[workflows.forecast_range]
+purpose = "The 80 % range of a monthly forecast of each well and of their total, from past forecasts"
+example = "examples/forecast_range.py"
+routes = ["forecast_range.monthly_forecast_ranges", "production.back_forecast_activity", "production.forecast_monthly_with_activity"]
+contracts = ["forecast-range"]
+
+[workflows.well_allocation]
+purpose = "Compare well tests with booked monthly volumes, and share a total"
+example = "examples/well_allocation.py"
+routes = [
+    "well_allocation.test_rates",
+    "well_allocation.theoretical_volumes",
+    "well_allocation.compare_with_reported",
+    "well_allocation.allocate_total",
+]
+contracts = ["well-allocation"]
+
 [workflows.historical_rate_window]
 purpose = "Fit monthly oil rates with a declared historical window, weights and solver starts"
 example = "examples/historical_rate_window.py"
 routes = ["decline.fit_monthly_rate_window"]
 contracts = ["historical-rate-window"]
+
+[workflows.non-arps-rate-fits]
+purpose = "Fit Duong, SEPD and PLE to dated and monthly rates and compare on reserved months"
+example = "examples/non_arps_rate_fits.py"
+routes = ["decline.fit_rate_time", "decline.fit_monthly_rate_window", "decline.compare_monthly_rate_curves"]
+contracts = ["non-arps-rate-fits"]
 
 [workflows.interval_rate]
 purpose = "Prepare declared reporting periods and fit Arps to their midpoint active rates"
@@ -359,8 +453,11 @@ routes = [
     "decline.fit_late",
     "decline.late_from_match",
     "decline.LateBDF",
+    "decline.fit_fetkovich",
+    "decline.FetkovichStem",
 ]
 contracts = [
+    "fetkovich-type-curves",
     "pvt-vertical-pss",
     "pvt-vertical-rectangle",
     "pvt-vertical-coverage",
@@ -410,20 +507,50 @@ contracts = ["pvt-aquifer-influx"]
 [workflows.oil_material_balance]
 purpose = "Oil originally in place and drive shares from pressures and production"
 example = "examples/oil_material_balance.py"
-routes = ["reservoir.oil_material_balance", "reservoir.MaterialBalancePoint", "reservoir.KnownInflux", "reservoir.ScaledInflux"]
+routes = ["reservoir.oil_material_balance", "reservoir.oil_material_balance_by_point", "reservoir.MaterialBalancePoint", "reservoir.KnownInflux", "reservoir.ScaledInflux"]
 contracts = ["oil-material-balance"]
 
 [workflows.diluent]
 purpose = "Crude mixed with diluent, and the net crude of a well that receives it"
 example = "examples/diluted_well.py"
-routes = ["diluent.blend_density", "diluent.blend_viscosity", "diluent.diluent_for_api", "diluent.diluent_for_viscosity", "diluent.net_crude"]
+routes = ["diluent.blend_density", "diluent.blend_viscosity", "diluent.diluent_for_api", "diluent.diluent_for_viscosity", "diluent.net_crude", "diluent.implied_crude_api"]
 contracts = ["diluent"]
+
+[workflows.gas_deliverability]
+purpose = "Open flow and rate at a sandface pressure from a multi-rate gas well test"
+example = "examples/gas_deliverability.py"
+routes = ["gas_deliverability.FlowPoint", "gas_deliverability.PseudoPressurePoint", "gas_deliverability.fit_back_pressure", "gas_deliverability.fit_laminar_turbulent", "gas_deliverability.rate_at_pressure", "gas_deliverability.rate_at_pseudo_pressure"]
+contracts = ["gas-deliverability"]
+
+[workflows.heavy-oil]
+purpose = "Heavy oil with gas from a measured dead viscosity and gas-oil ratio"
+example = "examples/heavy_oil_measured.py"
+routes = ["heavy_oil.solubility", "heavy_oil.state"]
+contracts = ["heavy-oil"]
+
+[workflows.finite_aquifer]
+purpose = "Water influx from a finite radial aquifer by Fetkovich and Carter-Tracy"
+example = "examples/finite_aquifer.py"
+routes = ["finite_aquifer.FiniteRadialAquifer", "finite_aquifer.fetkovich_influx", "finite_aquifer.carter_tracy_influx"]
+contracts = ["finite-aquifer"]
+
+[workflows.viscosity]
+purpose = "Dead oil viscosity at another temperature from two or more measurements"
+example = "examples/viscosity.py"
+routes = ["viscosity.ViscosityPoint", "viscosity.fit_temperature", "viscosity.viscosity_at"]
+contracts = ["viscosity"]
+
+[workflows.changes]
+purpose = "Split the change in net crude between two tests into factors, and rank wells by it"
+example = "examples/changes.py"
+routes = ["changes.relative_errors", "changes.rate_state", "changes.RateState", "changes.explain_change"]
+contracts = ["changes"]
 
 [workflows.well_inflow]
 purpose = "Pressure of a pumping well from a fluid level, and its inflow from tests"
 example = "examples/well_inflow.py"
-routes = ["well.FluidLevel", "well.AnnulusGas", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
-contracts = ["well-inflow"]
+routes = ["well.FluidLevel", "well.AnnulusGas", "well.annulus_pressure", "well.annulus_pressure_two_levels", "well.static_gas_column", "well.WellTest", "well.calibrate_inflow", "well.inflow_rate"]
+contracts = ["well-inflow", "static-gas-column"]
 
 [workflows.tubing_operating_point]
 purpose = "Pressure along the production tubing, and where the well and its pump balance it"
@@ -431,17 +558,77 @@ example = "examples/tubing_operating_point.py"
 routes = ["tubing.Station", "tubing.TubingSection", "tubing.FluidPoint", "tubing.tubing_pressure", "tubing.OutflowPoint", "tubing.PumpPoint", "tubing.inflow_corners", "tubing.operating_points"]
 contracts = ["tubing-flow"]
 
+[workflows.gas_liquid_tubing]
+purpose = "Pressure at a pump discharge or tubing shoe from the wellhead pressure, with free gas"
+example = "examples/gas_liquid_tubing.py"
+routes = ["tubing.Station", "tubing.TubingSection", "tubing.gas_liquid_fluid", "tubing.GasLiquidPoint", "tubing.gas_liquid_pressure"]
+contracts = ["gas-liquid-tubing"]
+
+[workflows.choke_and_unloading]
+purpose = "Liquid rate or wellhead pressure through a choke, and the least gas rate that lifts liquids"
+example = "examples/choke_and_unloading.py"
+routes = ["tubing.critical_flow_choke", "tubing.minimum_unloading_rate"]
+contracts = ["choke-and-unloading"]
+
+[workflows.volumetrics]
+purpose = "Oil and gas originally in place from rock volume, with the range of its inputs"
+example = "examples/volumetrics.py"
+routes = ["reservoir.volumetric_oil_in_place", "reservoir.volumetric_gas_in_place"]
+contracts = ["volumetric-in-place"]
+
 [workflows.water_diagnostics]
 purpose = "Water-oil ratio and Hall pressure integral series from prepared histories"
 example = "examples/water_diagnostics.py"
 routes = ["diagnostics.chan_diagnostic", "diagnostics.hall_plot", "diagnostics.hall_slope"]
 contracts = ["chan-water-oil-ratio", "hall-plot"]
 
+[workflows.last_test_range]
+purpose = "The rate of a pumped well now with a range learned from past tests, and when to test again"
+example = "examples/last_test_range.py"
+routes = ["last_test.suggest_age_limits", "last_test.learn_misses", "last_test.rate_now", "last_test.next_test_due", "last_test.compare_new_test"]
+contracts = ["last-test-range"]
+
+[workflows.data_quality]
+purpose = "Flag wrong or odd values of well tests and series, tell them from events, and fit a line"
+example = "examples/data_quality.py"
+routes = ["pumped_test.PumpedWellTest", "pumped_test.by_well", "pumped_test.PumpInstallation", "pumped_test.displacement_in_force", "pumped_test.with_pump_displacement", "quality.check_tests", "quality.check_series", "quality.find_outliers", "quality.find_stops", "quality.find_level_shifts", "quality.review_series", "quality.fit_line", "quality.repeatability"]
+contracts = ["quality", "pumped-test"]
+
 [workflows.pcp_performance]
 purpose = "How a progressing cavity pump performs against its displacement and curve"
 example = "examples/pcp_performance.py"
-routes = ["pcp.displacement_from_geometry", "pcp.volumetric_efficiency", "pcp.IntakeFluid", "pcp.CurvePoint", "pcp.PumpCurve", "pcp.curve_rate", "pcp.pump_load"]
+routes = ["pcp.displacement_from_geometry", "pcp.volumetric_efficiency", "pcp.surface_efficiency", "pcp.IntakeFluid", "pcp.CurvePoint", "pcp.PumpCurve", "pcp.curve_rate", "pcp.pump_load"]
 contracts = ["pcp-performance"]
+
+[workflows.rods]
+purpose = "Torque and stress in the rod string of a progressing cavity pump"
+example = "examples/rods.py"
+routes = ["rods.RodSection", "rods.rod_torque", "rods.rod_stress", "rods.torque_margin"]
+contracts = ["rods"]
+
+[workflows.survey]
+purpose = "Depths, dogleg and rod contact in a deviated or horizontal well"
+example = "examples/survey.py"
+routes = ["survey.SurveyStation", "survey.Survey", "survey.positions", "survey.doglegs", "survey.pump_seat", "survey.RodOnTubing", "survey.rod_contact"]
+contracts = ["survey"]
+
+[workflows.diluent-plan]
+purpose = "Diluent each well of a group needs for a target gravity, against its injection"
+example = "examples/diluent_plan.py"
+routes = ["diluent_plan.WellDiluent", "diluent_plan.diluent_balance", "diluent_plan.share_diluent"]
+contracts = ["diluent-plan"]
+
+[workflows.pump-choice]
+purpose = "Which of your progressing cavity pumps can lift a rate, and what stops the others"
+example = "examples/pump_choice.py"
+routes = ["pump_choice.PumpOption", "pump_choice.check_pumps"]
+contracts = ["pump-choice"]
+
+[workflows.relative-permeability]
+purpose = "Corey and LET relative permeability curves, from parameters or fitted to measured rows"
+example = "examples/relative_permeability.py"
+routes = ["relative_permeability.LetShape", "relative_permeability.corey", "relative_permeability.let", "relative_permeability.fit_curve"]
+contracts = ["relative-permeability"]
 
 [workflows.linear-waterflood]
 purpose = "Front, breakthrough, recovery and water cut of a linear waterflood"
@@ -504,7 +691,7 @@ purpose = "Black-oil Pb, Rs, Bo, compressibility and viscosity from correlations
 example = "examples/black_oil.py"
 routes = ["fluids.oil", "fluids.oil_bubblepoint"]
 contracts = [
-    "pvt-oil-checked-state",
+    "pvt-oil-checked-state", "pvt-oil-density",
     "pvt-oil-equilibrium",
     "pvt-oil-transport",
     "pvt-oil-reference-checks",
@@ -543,7 +730,7 @@ contracts = [
     "pvt-oil-equilibrium",
     "pvt-oil-transport",
     "pvt-oil-reference-checks",
-    "pvt-oil-checked-state",
+    "pvt-oil-checked-state", "pvt-oil-density",
     "pvt-water",
     "pvt-water-equilibrium",
     "pvt-water-effective-state",
@@ -699,3 +886,35 @@ routes = [
     "decline.forecast",
 ]
 contracts = ["arps-profiles"]
+
+[workflows.field-questions]
+purpose = "Answer six questions about a whole field from tables: rates now, rate changes, forecast, diluent need, suspect tests and job outcomes"
+example = "examples/field_questions.py"
+routes = [
+    "field.rates_now",
+    "field.rate_changes",
+    "field.forecast",
+    "field.diluent_need",
+    "field.suspect_tests",
+    "field.job_outcomes",
+]
+contracts = ["field"]
+
+[workflows.job-outcome]
+purpose = "Measure the gain after a job on a well against a baseline fixed at the job date, without a verdict"
+example = "examples/job_outcome.py"
+routes = ["outcome.JobRate", "outcome.JobEvent", "outcome.monthly_rate", "outcome.job_outcome"]
+contracts = ["job-outcome"]
+
+[workflows.clean-tables]
+purpose = "Turn a spreadsheet or a data export into standard tables, with every row and changed cell accounted for"
+example = "examples/clean_workbook.py"
+routes = [
+    "tables.read_raw",
+    "tables.match_columns",
+    "tables.clean",
+    "tables.match_wells",
+    "tables.join_nearest",
+    "tables.regular_steps",
+]
+contracts = ["tables"]

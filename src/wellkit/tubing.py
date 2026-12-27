@@ -1,7 +1,7 @@
 """Flow up the production tubing in field units, and where it meets the inflow of the well.
 
 ``tubing_pressure`` integrates the pressure from the wellhead down to the end of the tubing for
-liquid. ``operating_points`` crosses the inflow of ``wellkit.well`` with an outflow curve, with or
+liquid and ``gas_liquid_pressure`` for gas and liquid. ``operating_points`` crosses the inflow of ``wellkit.well`` with an outflow curve, with or
 without a pump. You declare every
 fluid property, including the viscosity of an emulsion and the temperature along the well. Nothing
 here designs a lift system or recommends a change.
@@ -13,6 +13,12 @@ from itertools import product
 from math import ceil, exp, inf, isfinite, log
 from typing import Literal
 
+from . import fluids, heavy_oil
+from ._errors import WellkitError
+from ._kernels.pvt.gas_state import gas_state_from_gravity
+from ._kernels.pvt.gas_transport import (HIGHEST_MOLAR_MASS, LOWEST_MOLAR_MASS, VISCOSITY_DOMAIN,
+                                        viscosity_lee1966)
+from ._kernels.gas_liquid import gas_liquid_gradient, superficial_velocity
 from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradient,
                               bisect, concave_top,
                               inflow_pressure_psia, liquid_gradient, velocity_ft_per_s)
@@ -26,6 +32,10 @@ __stability__ = "stable"
 
 __all__ = [
     "Station", "TubingSection", "FluidPoint", "ProfilePoint", "TubingPressure", "tubing_pressure",
+    "gas_liquid_fluid", "GasLiquidFluid", "CorrelationSpread",
+    "GasLiquidPoint", "GasLiquidProfilePoint", "GasLiquidPressure", "gas_liquid_pressure",
+    "critical_flow_choke", "ChokeFlow", "ChokeAlternative",
+    "minimum_unloading_rate", "UnloadingRate",
     "OutflowPoint", "PumpPoint", "inflow_corners",
     "Crossing", "OperatingRange", "OperatingPoints", "operating_points",
 ]
@@ -180,7 +190,9 @@ class _FluidGrid:
         if not axis[0] <= value <= axis[-1]:
             raise _rejection("fluid_outside_grid", field,
                              f"the well reaches {value:.6g} {unit}, outside the {axis[0]:g} to "
-                             f"{axis[-1]:g} {unit} of fluid; the grid is not extrapolated",
+                             f"{axis[-1]:g} {unit} of fluid; the grid is not extrapolated. Next: add "
+                             f"points to fluid that reach {value:.6g} {unit} (one for every pair "
+                             "of its temperatures and pressures) and call again",
                              value=value, unit=unit,
                              limit=axis[0] if value < axis[0] else axis[-1])
         above = next(i for i, node in enumerate(axis) if node >= value)
@@ -426,6 +438,545 @@ def tubing_pressure(stations: Iterable[Station], sections: Iterable[TubingSectio
         diagnostics=tuple(sorted(run.notes)))
 
 
+# The window of gas_liquid_pressure: what the measured wells of its check cover.
+_GL_DIAMETER_IN = (1.99, 4.3)
+_GL_RATE_STB_DAY = (40.0, 7000.0)
+_GL_MAXIMUM_RATIO = 2800.0
+_GL_MINIMUM_WELLHEAD_PSIA = 20.0
+_GL_MAXIMUM_PRESSURE_PSIA = 5200.0
+_GL_MAXIMUM_TVD_FT = 12500.0
+# No shallower well is among them: a shallower one is named, not refused.
+_GL_SHALLOWEST_MEASURED_TVD_FT = 3890.0
+_GL_GAS_GRAVITY = (0.57, 1.71)
+# Wider than any natural gas and any gas-liquid tension here: they catch another unit or quantity.
+_GL_Z_FACTOR = (0.2, 1.6)
+_GL_TENSION_DYN_CM = (1.0, 75.0)
+# Above this liquid viscosity the wells hold no case with much free gas.
+_GL_VISCOUS_CP = 50.0
+_GL_VISCOUS_GAS_SHARE = 0.25
+_GL_MAXIMUM_KINETIC_SHARE = 0.6
+_PSIA_STANDARD, _RANKINE_STANDARD = 14.65, 519.67
+_GAS_CONSTANT, _AIR_MOLAR_MASS = 10.7316, 28.964
+
+
+@dataclass(frozen=True)
+class GasLiquidPoint:
+    """Liquid and free gas at one temperature and pressure, from your laboratory or PVT model.
+
+    ``liquid`` is oil with its dissolved gas, diluent and water together, per stock-tank barrel of
+    that mixture. ``solution_gas_liquid_ratio_scf_stb`` is the gas that stays dissolved in it, per
+    stock-tank barrel of liquid: at and above the bubblepoint give the produced ratio. The gas
+    values are read only where gas is free, and every point must still hold them.
+
+    Where the table dissolves more gas than the well produces, :func:`gas_liquid_pressure` reads
+    the liquid at its bubblepoint, the pressure at which the two are equal.
+    """
+
+    temperature_degf: float
+    pressure_psia: float
+    solution_gas_liquid_ratio_scf_stb: float
+    liquid_volume_factor_bbl_per_stb: float
+    liquid_density_lb_per_ft3: float
+    liquid_viscosity_cp: float
+    surface_tension_dyn_cm: float
+    gas_z_factor: float
+    gas_viscosity_cp: float
+
+    def __post_init__(self):
+        _check_liquid(self)
+        _number(self.solution_gas_liquid_ratio_scf_stb, "invalid_fluid",
+                "solution_gas_liquid_ratio_scf_stb", "scf/STB", minimum=0)
+        for name, unit, (low, high) in (("surface_tension_dyn_cm", "dyn/cm", _GL_TENSION_DYN_CM),
+                                        ("gas_z_factor", "", _GL_Z_FACTOR)):
+            _number(getattr(self, name), "invalid_fluid", name, unit, minimum=low, maximum=high)
+        _number(self.gas_viscosity_cp, "invalid_fluid", "gas_viscosity_cp", "cP", above=0)
+
+
+@dataclass(frozen=True)
+class CorrelationSpread:
+    """How far another published correlation lies from the one used, over the table.
+
+    ``relative_difference`` is (other - used) / used where its size is largest.
+    """
+
+    quantity: Literal["formation_volume_factor", "oil_viscosity", "bubblepoint_pressure"]
+    other_correlation: str
+    relative_difference: float
+    temperature_degf: float
+    pressure_psia: float
+
+
+@dataclass(frozen=True)
+class GasLiquidFluid:
+    """The fluid table of :func:`gas_liquid_pressure`, built from named correlations.
+
+    Pass ``points`` as its ``fluid`` and ``produced_gas_liquid_ratio_scf_stb`` as its
+    ``gas_liquid_ratio_scf_stb``. ``bubblepoint_pressures_psia`` follows ``temperatures_degf``.
+    ``spread`` compares correlations; it is not the error against your oil.
+    """
+
+    points: tuple[GasLiquidPoint, ...]
+    produced_gas_liquid_ratio_scf_stb: float
+    gas_specific_gravity: float
+    temperatures_degf: tuple[float, ...]
+    bubblepoint_pressures_psia: tuple[float, ...]
+    correlations: tuple[str, ...]
+    spread: tuple[CorrelationSpread, ...]
+    diagnostics: tuple[str, ...]
+
+
+_DEAD_OIL = ("ng_egbogah_1983", "beggs_robinson_1975")
+_VOLUME_FACTORS = ("standing_1947", "al_marhoun_1992", "mccain_hill_1995")
+_SOLUBILITY = ("valko_mccain_2003", "coates_2005_methane_bitumen")
+_MOST_TEMPERATURES, _MOST_PRESSURES = 10, 100
+_COARSE_STEP_PSI = 500.0
+
+
+def _axis(values, field: str, unit: str, most: int) -> tuple[float, ...]:
+    numbers = tuple(_number(value, "invalid_fluid", field, unit, above=0)
+                    for value in _iterable(values, field, code="invalid_fluid"))
+    if not 0 < len(numbers) <= most or any(b <= a for a, b in zip(numbers, numbers[1:])):
+        raise _rejection("invalid_fluid", field,
+                         f"give 1 to {most} {field}, each higher than the one before")
+    return numbers
+
+
+def _per_temperature(values, field: str, unit: str, count: int) -> tuple[float, ...]:
+    numbers = tuple(_number(value, "invalid_fluid", field, unit, above=0)
+                    for value in _iterable(values, field, code="invalid_fluid"))
+    if len(numbers) != count:
+        raise _rejection("invalid_fluid", field,
+                         f"give one value of {field} for each of the {count} temperatures_degf",
+                         value=len(numbers), limit=count)
+    return numbers
+
+
+def _unused(reason: str, **options) -> None:
+    for field, value in options.items():
+        if value is not None:
+            raise _rejection("invalid_option", field, f"{field} is not used {reason}: leave it out")
+
+
+def _gas_values(gravity: float, pressure: float, temperature: float) -> tuple[float, float, bool]:
+    """Z, Lee viscosity and whether the viscosity was held at the edge of the Lee data."""
+    z = gas_state_from_gravity(
+        gas_specific_gravity_air=gravity, air_molar_mass_g_mol=28.9647, pressure_psia=pressure,
+        temperature_rankine=temperature + 459.67, standard_pressure_psia=_PSIA_STANDARD,
+        standard_temperature_rankine=_RANKINE_STANDARD, standard_z_factor=1.0,
+        dry_sweet_hydrocarbon_gas=True).z_factor
+    given = pressure, temperature + 459.67, gravity * 28.9647
+    limits = [VISCOSITY_DOMAIN[name] for name in
+              ("pressure_psia", "temperature_rankine", "molar_mass_g_mol")]
+    p, t, mass = (min(max(value, low), high) for value, (low, high) in zip(given, limits))
+    density = p * mass / (z * _GAS_CONSTANT * t) * 0.45359237 / 0.3048**3 / 1000
+    viscosity = viscosity_lee1966(pressure_psia=p, temperature_rankine=t, molar_mass_g_mol=mass,
+                                  density_g_cm3=density, dry_sweet_hydrocarbon_gas=True)
+    return z, viscosity, (p, t, mass) != given
+
+
+def gas_liquid_fluid(*, oil_model: str, stock_tank_api: float, gas_specific_gravity: float,
+                     gas_oil_ratio_scf_stb: float, water_fraction: float,
+                     temperatures_degf: Iterable[float], pressures_psia: Iterable[float],
+                     surface_tension_dyn_cm: float,
+                     volume_factor_correlation: str | None = None,
+                     dead_oil_correlation: str | None = None,
+                     dead_oil_viscosities_cp: Iterable[float] | None = None,
+                     bubblepoint_pressures_psia: Iterable[float] | None = None,
+                     solubility_correlation: str | None = None,
+                     water_volume_factor_bbl_per_stb: float | None = None,
+                     water_density_lb_per_ft3: float | None = None,
+                     water_viscosity_cp: float | None = None) -> GasLiquidFluid:
+    """The fluid table of :func:`gas_liquid_pressure` from the oil, its gas and temperatures.
+
+    ``temperatures_degf`` should hold the wellhead and bottom temperatures and
+    ``pressures_psia`` run from the wellhead pressure to beyond the pressure at the bottom;
+    steps of about 200 psi serve. ``gas_oil_ratio_scf_stb`` is all the produced gas per barrel of
+    stock-tank oil; it is taken as dissolved at the bubblepoint. Gas pumped down the casing or
+    vented is yours to add or remove.
+
+    ``oil_model="black_oil"`` (16.5-57 degAPI, 100-325 degF, 130-7000 psia) is
+    :func:`wellkit.fluids.oil`: name ``volume_factor_correlation`` and either
+    ``dead_oil_correlation`` or one measured ``dead_oil_viscosities_cp`` per temperature.
+    ``oil_model="heavy_oil"`` is :func:`wellkit.heavy_oil.state`: a measured dead oil viscosity
+    per temperature, no water, and ``bubblepoint_pressures_psia`` (one per temperature) or
+    ``solubility_correlation``. Gas left below the bubblepoint was measured only up to
+    11.1 degAPI.
+
+    Surface tension is yours: none of these correlations gives it. Water is yours too; its
+    viscosity is averaged with the oil by volume in the well, which ignores emulsion.
+    """
+    if oil_model not in ("black_oil", "heavy_oil"):
+        raise _rejection("invalid_option", "oil_model", "oil_model must be black_oil or heavy_oil")
+    api = _number(stock_tank_api, "invalid_fluid", "stock_tank_api", "degAPI", above=0)
+    gravity = _number(gas_specific_gravity, "invalid_fluid", "gas_specific_gravity", "", above=0)
+    ratio = _number(gas_oil_ratio_scf_stb, "invalid_fluid", "gas_oil_ratio_scf_stb", "scf/STB",
+                    minimum=0)
+    water = _number(water_fraction, "invalid_fluid", "water_fraction", "", minimum=0,
+                    maximum=0.99)
+    tension = _number(surface_tension_dyn_cm, "invalid_fluid", "surface_tension_dyn_cm",
+                      "dyn/cm", minimum=_GL_TENSION_DYN_CM[0], maximum=_GL_TENSION_DYN_CM[1])
+    temperatures = _axis(temperatures_degf, "temperatures_degf", "degF", _MOST_TEMPERATURES)
+    pressures = _axis(pressures_psia, "pressures_psia", "psia", _MOST_PRESSURES)
+    count = len(temperatures)
+    dead = None if dead_oil_viscosities_cp is None else _per_temperature(
+        dead_oil_viscosities_cp, "dead_oil_viscosities_cp", "cP", count)
+    bubblepoints = None if bubblepoint_pressures_psia is None else _per_temperature(
+        bubblepoint_pressures_psia, "bubblepoint_pressures_psia", "psia", count)
+
+    brine = dict(water_volume_factor_bbl_per_stb=water_volume_factor_bbl_per_stb,
+                 water_density_lb_per_ft3=water_density_lb_per_ft3,
+                 water_viscosity_cp=water_viscosity_cp)
+    if water:
+        brine = {name: _number(value, "invalid_fluid", name, "", above=0)
+                 for name, value in brine.items()}
+    else:
+        _unused("without water", **brine)
+
+    spread: dict = {}
+
+    def compare(quantity, other, used, value, temperature, pressure):
+        difference = value / used - 1.0
+        kept = spread.get((quantity, other))
+        if kept is None or abs(difference) > abs(kept.relative_difference):
+            spread[quantity, other] = CorrelationSpread(quantity, other, difference,
+                                                        temperature, pressure)
+
+    used: list[str] = []
+    notes: set[str] = set()
+    oils = []
+    saturation = []
+    if oil_model == "black_oil":
+        _unused("by black_oil", solubility_correlation=solubility_correlation)
+        if volume_factor_correlation not in _VOLUME_FACTORS:
+            raise _rejection("invalid_option", "volume_factor_correlation",
+                             "name one of " + ", ".join(_VOLUME_FACTORS))
+        if (dead is None) == (dead_oil_correlation is None):
+            raise _rejection("invalid_option", "dead_oil_correlation",
+                             "give dead_oil_correlation or dead_oil_viscosities_cp, one of them")
+        if dead_oil_correlation is not None and dead_oil_correlation not in _DEAD_OIL:
+            raise _rejection("invalid_option", "dead_oil_correlation",
+                             "name one of " + ", ".join(_DEAD_OIL))
+        for index, temperature in enumerate(temperatures):
+            fluid = fluids.BlackOil(
+                temperature_f=temperature, stock_tank_api=api, gas_specific_gravity=gravity,
+                solution_gor_at_bubblepoint_scf_stb=ratio)
+            keywords = dict(
+                volume_factor_correlation=volume_factor_correlation,
+                bubblepoint_pressure_psia=None if bubblepoints is None else bubblepoints[index])
+            if dead is not None:
+                keywords["dead_oil_viscosity_cp"] = dead[index]
+            elif dead_oil_correlation == "beggs_robinson_1975":
+                keywords["dead_oil_viscosity_cp"] = fluids.oil_dead_viscosity(
+                    stock_tank_api=api, temperature_f=temperature,
+                    correlation=dead_oil_correlation)
+            for pressure in pressures:
+                state = fluids.oil(fluid, pressure_psia=pressure, **keywords)
+                if state.viscosity_cp is None:
+                    raise _rejection("invalid_fluid", "oil_viscosity",
+                                     state.viscosity_unavailable_reason)
+                oils.append((temperature, pressure, state.solution_gor_scf_stb,
+                             state.formation_volume_factor_rb_stb, state.density_lbm_ft3,
+                             state.viscosity_cp))
+                notes.update(state.diagnostics or ())
+                if state.outside_data_reasons:
+                    notes.add("outside_correlation_data")
+                for other in _VOLUME_FACTORS:
+                    if other == volume_factor_correlation:
+                        continue
+                    try:
+                        value = fluids.oil(fluid, pressure_psia=pressure, **dict(
+                            keywords, volume_factor_correlation=other))
+                    except WellkitError:
+                        continue
+                    compare("formation_volume_factor", other,
+                            state.formation_volume_factor_rb_stb,
+                            value.formation_volume_factor_rb_stb, temperature, pressure)
+                for other in _DEAD_OIL if dead is None else ():
+                    if other == dead_oil_correlation:
+                        continue
+                    try:
+                        keywords_other = dict(keywords)
+                        keywords_other.pop("dead_oil_viscosity_cp", None)
+                        if other == "beggs_robinson_1975":
+                            keywords_other["dead_oil_viscosity_cp"] = fluids.oil_dead_viscosity(
+                                stock_tank_api=api, temperature_f=temperature, correlation=other)
+                        value = fluids.oil(fluid, pressure_psia=pressure, **keywords_other)
+                    except WellkitError:
+                        continue
+                    if value.viscosity_cp is not None:
+                        compare("oil_viscosity", other, state.viscosity_cp, value.viscosity_cp,
+                                temperature, pressure)
+            saturation.append(state.bubblepoint_pressure_psia)
+        used += ["standing_1947", volume_factor_correlation,
+                 state.viscosity_model,
+                 dead_oil_correlation or "measured_dead_oil_viscosity"]
+    else:
+        _unused("by heavy_oil", volume_factor_correlation=volume_factor_correlation,
+                dead_oil_correlation=dead_oil_correlation)
+        if water:
+            raise _rejection("invalid_option", "water_fraction",
+                             "a heavy oil with water forms emulsions that no correlation here "
+                             "gives: build the points from your own measurements",
+                             value=water, limit=0.0)
+        if dead is None:
+            raise _rejection("invalid_fluid", "dead_oil_viscosities_cp",
+                             "heavy oil viscosity is not predicted from gravity: give a measured "
+                             "dead oil viscosity for each temperature")
+        if (bubblepoints is None) == (solubility_correlation is None):
+            raise _rejection("invalid_option", "solubility_correlation",
+                             "give bubblepoint_pressures_psia or solubility_correlation, one of "
+                             "them")
+        for index, temperature in enumerate(temperatures):
+            oil = dict(stock_tank_api=api, temperature_f=temperature,
+                       dead_oil_viscosity_cp=dead[index], gas_specific_gravity=gravity,
+                       solution_gor_scf_stb=ratio)
+            if bubblepoints is None:
+                bubblepoint = heavy_oil.state(
+                    **oil, solubility_correlation=solubility_correlation
+                ).bubblepoint_pressure_psia
+                for other in _SOLUBILITY:
+                    if other == solubility_correlation:
+                        continue
+                    try:
+                        value = heavy_oil.state(**oil, solubility_correlation=other)
+                    except WellkitError:
+                        continue
+                    compare("bubblepoint_pressure", other, bubblepoint,
+                            value.bubblepoint_pressure_psia, temperature,
+                            value.bubblepoint_pressure_psia)
+            else:
+                bubblepoint = bubblepoints[index]
+            saturation.append(bubblepoint)
+            for pressure in pressures:
+                state = heavy_oil.state(**oil, pressure_psia=pressure,
+                                        bubblepoint_pressure_psia=bubblepoint)
+                if state.formation_volume_factor_rb_stb is None:
+                    raise _rejection("invalid_fluid", "formation_volume_factor",
+                                     "no open measurement of volume factor for this oil at "
+                                     f"{temperature:g} degF and {pressure:g} psia")
+                oils.append((temperature, pressure, state.solution_gor_scf_stb,
+                             state.formation_volume_factor_rb_stb, state.density_lbm_ft3,
+                             state.viscosity_cp))
+        used += list(state.correlations) + ["measured_dead_oil_viscosity"]
+        if solubility_correlation is not None:
+            used.insert(0, solubility_correlation)
+            notes.add("bubblepoint_from_correlation")
+
+    points = []
+    for temperature, pressure, dissolved, factor, density, viscosity in oils:
+        z, gas_viscosity, held = _gas_values(gravity, pressure, temperature)
+        if held:
+            notes.add("gas_viscosity_held_at_edge_of_lee_data")
+        if water:
+            oil_part = (1.0 - water) * factor
+            water_part = water * brine["water_volume_factor_bbl_per_stb"]
+            factor = oil_part + water_part
+            density = (oil_part * density + water_part * brine["water_density_lb_per_ft3"]) / factor
+            viscosity = (oil_part * viscosity + water_part * brine["water_viscosity_cp"]) / factor
+            notes.add("water_viscosity_averaged_by_volume")
+        points.append(GasLiquidPoint(
+            temperature_degf=temperature, pressure_psia=pressure,
+            solution_gas_liquid_ratio_scf_stb=dissolved * (1.0 - water),
+            liquid_volume_factor_bbl_per_stb=factor, liquid_density_lb_per_ft3=density,
+            liquid_viscosity_cp=viscosity, surface_tension_dyn_cm=tension, gas_z_factor=z,
+            gas_viscosity_cp=gas_viscosity))
+    if any(high - low > _COARSE_STEP_PSI for low, high in zip(pressures, pressures[1:])):
+        notes.add("coarse_pressure_grid")
+    used += ["sutton_mccain_pseudocriticals", "kareem_2016_z", "lee_gonzalez_eakin_1966"]
+    return GasLiquidFluid(
+        points=tuple(points), produced_gas_liquid_ratio_scf_stb=ratio * (1.0 - water),
+        gas_specific_gravity=gravity, temperatures_degf=temperatures,
+        bubblepoint_pressures_psia=tuple(saturation), correlations=tuple(dict.fromkeys(used)),
+        spread=tuple(spread.values()), diagnostics=tuple(sorted(notes)))
+
+
+@dataclass(frozen=True)
+class GasLiquidProfilePoint:
+    """State of the flow at one depth."""
+
+    md_ft: float
+    tvd_ft: float
+    temperature_degf: float
+    pressure_psia: float
+    liquid_holdup: float
+    flow_pattern: Literal["liquid", "segregated", "transition", "intermittent", "distributed"]
+
+
+@dataclass(frozen=True)
+class GasLiquidPressure:
+    """Pressure at the lower end of the tubing and what makes it up.
+
+    ``bottom_pressure_psia`` and ``bottom_pressure_low_psia`` differ only as in
+    :class:`TubingPressure`. ``gas_length_ft`` is the length of pipe with free gas, and
+    ``flow_pattern`` is the horizontal pattern from which the correlation reads its holdup, not an
+    observation of the well. docs/python-api/tubing.md gives the error measured on published
+    wells; it is not an error bar of this result.
+    """
+
+    liquid_rate_stb_day: float
+    gas_liquid_ratio_scf_stb: float
+    gas_specific_gravity: float
+    wellhead_pressure_psia: float
+    bottom_pressure_psia: float
+    bottom_pressure_low_psia: float
+    gravity_psi: float
+    friction_psi: float
+    acceleration_psi: float
+    gas_length_ft: float
+    step_ft: float
+    step_error_psi: float
+    profile: tuple[GasLiquidProfilePoint, ...]
+    diagnostics: tuple[str, ...]
+
+
+def _window(value: float, low: float, high: float, field: str, unit: str,
+            roundoff: float = 0.0) -> None:
+    if not low * (1 - roundoff) <= value <= high * (1 + roundoff):
+        raise _rejection("outside_measured_range", field,
+                         f"{field} of {value:.6g} {unit} is outside the {low:g} to {high:g} {unit} "
+                         "of the measured wells behind this method", value=value, unit=unit,
+                         limit=low if value < low else high)
+
+
+class _GasLiquidGrid(_FluidGrid):
+    def bubblepoint(self, temperature: float, ratio: float) -> float:
+        """The lowest pressure of the grid at which the liquid holds ``ratio`` of gas."""
+        below = None
+        for pressure in self.pressures:
+            dissolved = self.at(temperature, pressure)[0]
+            if dissolved >= ratio:
+                if below is None:
+                    if dissolved == ratio:
+                        return pressure
+                    break
+                low, held = below
+                return low + (pressure - low) * (ratio - held) / (dissolved - held)
+            below = pressure, dissolved
+        raise _rejection(
+            "fluid_outside_grid", "solution_gas_liquid_ratio_scf_stb",
+            f"at {temperature:.6g} degF fluid already dissolves more than the produced "
+            f"{ratio:g} scf/STB at its lowest pressure, {self.pressures[0]:g} psia: add points "
+            "down to the bubblepoint of this liquid",
+            value=self.at(temperature, self.pressures[0])[0], unit="scf/STB", limit=ratio)
+
+    def at(self, temperature: float, pressure: float):
+        cells = self._cells(temperature, pressure)
+
+        def read(name):
+            return sum(w * getattr(p, name) for p, w in cells)
+
+        return (read("solution_gas_liquid_ratio_scf_stb"), read("liquid_volume_factor_bbl_per_stb"),
+                read("liquid_density_lb_per_ft3"),
+                exp(sum(w * log(p.liquid_viscosity_cp) for p, w in cells)),
+                read("surface_tension_dyn_cm"), read("gas_z_factor"), read("gas_viscosity_cp"),
+                (bisect_right(self.temperatures, temperature),
+                 bisect_right(self.pressures, pressure)))
+
+
+class _GasLiquidMarch(_March):
+    def __init__(self, intervals, grid, rate, wellhead, ratio, gravity):
+        super().__init__(intervals, grid, rate, wellhead)
+        self.ratio, self.specific_gravity = ratio, gravity
+
+    def gradient(self, interval, md, pressure, laminar_limit):
+        _window(pressure, _GL_MINIMUM_WELLHEAD_PSIA, _GL_MAXIMUM_PRESSURE_PSIA,
+                "pressure_psia", "psia")
+        temperature = interval.temperature(md)
+        fluid = self.grid.at(temperature, pressure)
+        # More dissolved gas than the well produces: the liquid is above its bubblepoint.
+        capped = fluid[0] > self.ratio * (1 + 1e-9)
+        if capped:
+            fluid = self.grid.at(temperature, self.grid.bubblepoint(temperature, self.ratio))
+        dissolved, factor, density, viscosity, tension, z, gas_viscosity, cell = fluid
+        rankine = temperature + 459.67
+        size = interval.section
+        diameter = size.inner_diameter_in / 12.0
+        gas_volume = (self.rate * max(self.ratio - dissolved, 0.0) * z
+                      * _PSIA_STANDARD / pressure * rankine / _RANKINE_STANDARD)
+        state = gas_liquid_gradient(
+            liquid_velocity=superficial_velocity(self.rate * factor * FT3_PER_BBL, diameter),
+            gas_velocity=superficial_velocity(gas_volume, diameter), liquid_density=density,
+            gas_density=_AIR_MOLAR_MASS * self.specific_gravity * pressure
+            / (z * _GAS_CONSTANT * rankine),
+            liquid_viscosity_cp=viscosity, gas_viscosity_cp=gas_viscosity,
+            surface_tension_dyn_cm=tension, pressure_psia=pressure, diameter_ft=diameter,
+            relative_roughness=size.roughness_in / size.inner_diameter_in,
+            rise=min(1.0, interval.rise), laminar_limit=laminar_limit)
+        doubts = {"dissolved_gas_capped_at_ratio"} if capped else set()
+        if state.pattern != "liquid" and viscosity > _GL_VISCOUS_CP:
+            share = 1.0 - state.liquid_holdup
+            if share > _GL_VISCOUS_GAS_SHARE:
+                raise _rejection(
+                    "outside_measured_range", "liquid_viscosity_cp",
+                    f"at {md:.6g} ft the liquid has {viscosity:.4g} cP and gas fills "
+                    f"{share:.0%} of the pipe: above {_GL_VISCOUS_CP:g} cP the measured wells "
+                    f"reach {_GL_VISCOUS_GAS_SHARE:.0%}", value=viscosity, unit="cP",
+                    limit=_GL_VISCOUS_CP)
+            doubts.add("viscous_liquid_with_free_gas")
+        total = sum(state[:3])
+        if not 0 < total < inf or state.acceleration > _GL_MAXIMUM_KINETIC_SHARE * total:
+            raise _rejection("outside_measured_range", "acceleration_psi",
+                             f"at {md:.6g} ft the flow accelerates too fast for this method",
+                             value=pressure, unit="psia")
+        return state, frozenset(doubts), (cell, capped, state.branch)
+
+
+def gas_liquid_pressure(stations: Iterable[Station], sections: Iterable[TubingSection],
+                        fluid: Iterable[GasLiquidPoint], *, liquid_rate_stb_day: float,
+                        gas_liquid_ratio_scf_stb: float, gas_specific_gravity: float,
+                        wellhead_pressure_psia: float,
+                        step_tolerance_psi: float) -> GasLiquidPressure:
+    """Flowing pressure of gas and liquid at the end of the tubing, from the wellhead down.
+
+    Beggs and Brill (1973) holdup and friction for flow upward. ``gas_liquid_ratio_scf_stb`` is
+    all the gas that goes up this tubing, per stock-tank barrel of liquid, at 14.65 psia and
+    60 degF. For a well with a pump the end of the tubing is the pump discharge, and gas vented up
+    the casing is not part of the ratio.
+
+    It is refused outside the range of the measured wells it was checked on, with a rod string, and
+    for viscous liquid with much free gas. Declare the temperature along the well in ``stations``.
+    """
+    intervals = _intervals(stations, sections)
+    grid = _GasLiquidGrid(_records(fluid, GasLiquidPoint, "fluid", "invalid_fluid", 1))
+    rate, wellhead, tolerance = _boundary(
+        liquid_rate_stb_day, wellhead_pressure_psia, step_tolerance_psi)
+    ratio = _number(gas_liquid_ratio_scf_stb, "invalid_rate", "gas_liquid_ratio_scf_stb",
+                    "scf/STB", minimum=0)
+    gravity = _number(gas_specific_gravity, "invalid_fluid", "gas_specific_gravity", "", above=0)
+    _window(gravity, *_GL_GAS_GRAVITY, "gas_specific_gravity", "(air = 1)")
+    _window(rate, *_GL_RATE_STB_DAY, "liquid_rate_stb_day", "STB/d")
+    _window(ratio, 0.0, _GL_MAXIMUM_RATIO, "gas_liquid_ratio_scf_stb", "scf/STB")
+    _window(intervals[-1].bottom.tvd_ft, 0.0, _GL_MAXIMUM_TVD_FT, "tvd_ft", "ft")
+    for interval in intervals:
+        _window(interval.section.inner_diameter_in, *_GL_DIAMETER_IN, "inner_diameter_in", "in")
+        if interval.section.rod_diameter_in:
+            raise _rejection("outside_measured_range", "rod_diameter_in",
+                             "no measured well behind this method has a rod string",
+                             value=interval.section.rod_diameter_in, unit="in", limit=0.0)
+        if interval.rise <= 0:
+            raise _rejection("invalid_station", "stations",
+                             f"from {interval.top.md_ft:g} to {interval.bottom.md_ft:g} ft the "
+                             "well does not go down: only flow upward is covered",
+                             value=interval.rise)
+    march = _GasLiquidMarch(intervals, grid, rate, wellhead, ratio, gravity)
+    run, low, step, error = march.solve(tolerance)
+    notes = set(run.notes)
+    if any(interval.rise < 0.999 for interval in intervals):
+        notes.add("deviated_not_checked")
+    if intervals[-1].bottom.tvd_ft < _GL_SHALLOWEST_MEASURED_TVD_FT:
+        notes.add("shallower_than_measured_wells")
+    return GasLiquidPressure(
+        liquid_rate_stb_day=rate, gas_liquid_ratio_scf_stb=ratio, gas_specific_gravity=gravity,
+        wellhead_pressure_psia=wellhead, bottom_pressure_psia=run.pressure,
+        bottom_pressure_low_psia=low, gravity_psi=run.parts[0], friction_psi=run.parts[1],
+        acceleration_psi=run.parts[2], gas_length_ft=run.gas_length, step_ft=step,
+        step_error_psi=error,
+        profile=tuple(GasLiquidProfilePoint(
+            **_place(station, pressure), liquid_holdup=state.liquid_holdup,
+            flow_pattern=state.pattern) for station, pressure, state in run.profile),
+        diagnostics=tuple(sorted(notes)))
+
+
 _END_NAMES = {
     "pressure_psia": ("pressure_low_psia", "pressure_high_psia"),
     "liquid_rate_stb_day": ("liquid_rate_low_stb_day", "liquid_rate_high_stb_day"),
@@ -444,6 +995,203 @@ def _check_ends(record, name: str, unit: str, code: str) -> None:
                          f"give both ends of {name} or neither", unit=unit)
     _number(low, code, low_name, unit, minimum=0, maximum=value)
     _number(high, code, high_name, unit, minimum=value)
+
+
+# Pwh[psig] = C R^n q / S^m, with R in scf/STB, q in STB/d and S in 64ths of an inch: C, n, m and
+# the errors on the 485 distinct tests of specs/choke-and-unloading.md (mean absolute, 9 in 10
+# within, median with sign; fractions of the measured rate).
+_CHOKES = {
+    "gilbert_1954": (10.0, 0.546, 1.89, 0.234, 0.358, -0.182),
+    "ros_1960": (17.4, 0.5, 2.0, 0.211, 0.475, -0.019),
+    "baxendell_1958": (9.56, 0.546, 1.93, 0.2, 0.446, 0.002),
+    "achong_1961": (3.82, 0.65, 1.88, 0.201, 0.491, 0.053),
+}
+_CHOKE_SIZE_64THS = (16.0, 80.0)
+_CHOKE_PRESSURE_PSIA = (50.0, 4045.0)
+_CHOKE_GLR_SCF_STB = (36.0, 5707.0)
+_CHOKE_RATE_STB_DAY = (205.0, 25878.0)
+_CRITICAL_PRESSURE_RATIO = 0.588
+# A rate or pressure solved from the other returns to a limit only to within roundoff.
+_ROUNDOFF = 1e-9
+
+
+@dataclass(frozen=True)
+class ChokeAlternative:
+    """The same choke by another correlation."""
+
+    correlation: str
+    liquid_rate_stb_day: float
+    wellhead_pressure_psia: float
+
+
+@dataclass(frozen=True)
+class ChokeFlow:
+    """Critical gas and liquid flow through a wellhead choke.
+
+    One of the rate and the wellhead pressure is the one given; the other is the correlation's.
+    The three errors are of the rate on published tests, as fractions of the measured rate; they
+    are not an error bar of your well. Under 1000 STB/d they are None: the 14 tests there read
+    43 to 92 % high.
+    """
+
+    liquid_rate_stb_day: float
+    wellhead_pressure_psia: float
+    choke_size_64ths: float
+    gas_liquid_ratio_scf_stb: float
+    correlation: str
+    mean_absolute_error_fraction: float | None
+    nine_in_ten_error_fraction: float | None
+    median_error_fraction: float | None
+    alternatives: tuple[ChokeAlternative, ...]
+    diagnostics: tuple[str, ...]
+
+
+def critical_flow_choke(*, correlation: str, choke_size_64ths: float,
+                        gas_liquid_ratio_scf_stb: float,
+                        wellhead_pressure_psia: float | None = None,
+                        liquid_rate_stb_day: float | None = None,
+                        downstream_pressure_psia: float | None = None) -> ChokeFlow:
+    """Liquid rate from the wellhead pressure through a choke, or the pressure for a rate.
+
+    Give one of ``wellhead_pressure_psia`` and ``liquid_rate_stb_day`` (all liquid, oil and
+    water). Name ``correlation``: ``gilbert_1954``, ``ros_1960``, ``baxendell_1958`` or
+    ``achong_1961``. They hold for critical flow only: with ``downstream_pressure_psia`` it
+    refuses above 0.588 of the wellhead pressure, both absolute; without it nothing checks
+    that. On 485 published tests the mean error of the rate was 20-23 %, and Gilbert read low by
+    18 % in the middle. Choke 16-80 64ths, 50-4045 psia, 36-5707 scf/STB, 205-25878 STB/d.
+    """
+    if correlation not in _CHOKES:
+        raise _rejection("invalid_option", "correlation", "name one of " + ", ".join(_CHOKES))
+    size = _number(choke_size_64ths, "invalid_number", "choke_size_64ths", "64ths in", above=0)
+    ratio = _number(gas_liquid_ratio_scf_stb, "invalid_number", "gas_liquid_ratio_scf_stb",
+                    "scf/STB", above=0)
+    _window(size, *_CHOKE_SIZE_64THS, "choke_size_64ths", "64ths in")
+    _window(ratio, *_CHOKE_GLR_SCF_STB, "gas_liquid_ratio_scf_stb", "scf/STB")
+    if (wellhead_pressure_psia is None) == (liquid_rate_stb_day is None):
+        raise _rejection("invalid_option", "liquid_rate_stb_day",
+                         "give wellhead_pressure_psia or liquid_rate_stb_day, one of them")
+    pressure = rate = None
+    if wellhead_pressure_psia is not None:
+        pressure = _number(wellhead_pressure_psia, "invalid_pressure", "wellhead_pressure_psia",
+                           "psia", above=0)
+        _window(pressure, *_CHOKE_PRESSURE_PSIA, "wellhead_pressure_psia", "psia")
+    else:
+        rate = _number(liquid_rate_stb_day, "invalid_rate", "liquid_rate_stb_day", "STB/d",
+                       above=0)
+
+    def solve(name: str) -> tuple[float, float]:
+        constant, exponent, power = _CHOKES[name][:3]
+        per_psig = size**power / (constant * ratio**exponent)
+        if rate is None:
+            return (pressure - _PSIA_STANDARD) * per_psig, pressure
+        return rate, rate / per_psig + _PSIA_STANDARD
+
+    flow, wellhead = solve(correlation)
+    _window(flow, *_CHOKE_RATE_STB_DAY, "liquid_rate_stb_day", "STB/d", _ROUNDOFF)
+    _window(wellhead, *_CHOKE_PRESSURE_PSIA, "wellhead_pressure_psia", "psia", _ROUNDOFF)
+    notes = set()
+    if downstream_pressure_psia is None:
+        notes.add("critical_flow_not_checked")
+    else:
+        downstream = _number(downstream_pressure_psia, "invalid_pressure",
+                             "downstream_pressure_psia", "psia", above=0)
+        if downstream > _CRITICAL_PRESSURE_RATIO * wellhead * (1 + _ROUNDOFF):
+            raise _rejection("outside_measured_range", "downstream_pressure_psia",
+                             f"flow is not critical: {downstream:.6g} psia downstream is above "
+                             f"{_CRITICAL_PRESSURE_RATIO:g} of {wellhead:.6g} psia at the "
+                             "wellhead", value=downstream, unit="psia",
+                             limit=_CRITICAL_PRESSURE_RATIO * wellhead)
+    errors = _CHOKES[correlation][3:]
+    if flow < 1000 * (1 - _ROUNDOFF):
+        # The few tests under 1000 STB/d read far higher than the figures of all of them.
+        notes.add("low_rate_tests_read_much_higher")
+        errors = (None, None, None)
+    alternatives = tuple(ChokeAlternative(name, *solve(name))
+                         for name in _CHOKES if name != correlation)
+    low, high = _CHOKE_RATE_STB_DAY
+    if any(not low * (1 - _ROUNDOFF) <= other.liquid_rate_stb_day <= high * (1 + _ROUNDOFF)
+           for other in alternatives):
+        notes.add("alternative_outside_tested_rates")
+    return ChokeFlow(flow, wellhead, size, ratio, correlation, *errors,
+                     alternatives=alternatives, diagnostics=tuple(sorted(notes)))
+
+
+# v = K sigma^0.25 (rho_liquid - rho_gas)^0.25 / rho_gas^0.5, ft/s, sigma in dyn/cm. K follows
+# from the settling of a drop with Weber number 30 and drag coefficient 0.44; Turner raised it 20 %.
+_UNLOADING_DIAMETER_IN = (0.5, 13.0)
+_DROP_VELOCITY = {"turner_1969": 1.2 * 1.593, "coleman_1991": 1.593}
+
+
+@dataclass(frozen=True)
+class UnloadingRate:
+    """Least gas rate that carries drops of liquid up, at the conditions given.
+
+    ``other_gas_rate_mscf_day`` is that of ``other_model``. Neither error was measured here.
+    """
+
+    gas_rate_mscf_day: float
+    critical_velocity_ft_per_s: float
+    model: str
+    other_model: str
+    other_gas_rate_mscf_day: float
+    pressure_psia: float
+    temperature_degf: float
+    z_factor: float
+    gas_density_lb_per_ft3: float
+
+
+def minimum_unloading_rate(*, model: str, pressure_psia: float, temperature_degf: float,
+                           gas_specific_gravity: float, inner_diameter_in: float,
+                           liquid_density_lb_per_ft3: float,
+                           surface_tension_dyn_cm: float) -> UnloadingRate:
+    """Minimum gas rate to lift liquids out of a gas well, Turner or Coleman droplet model.
+
+    Name ``model``: ``turner_1969`` or ``coleman_1991`` (Turner without the 20 % added, proposed
+    for low wellhead pressures). Pressure and temperature are usually the wellhead's and the
+    diameter that of the tubing where they are (0.5 to 13 in). The liquid's density and surface tension are
+    yours: Turner's usual values are 67 lbm/ft3 and 60 dyn/cm for water, 45 and 20 for
+    condensate. Z is Kareem's with Sutton's pseudocriticals: dry sweet gas. The rate is
+    Mscf/d at 14.65 psia and 60 degF. For vertical or nearly vertical tubing.
+    """
+    if model not in _DROP_VELOCITY:
+        raise _rejection("invalid_option", "model",
+                         "name one of " + ", ".join(_DROP_VELOCITY))
+    pressure = _number(pressure_psia, "invalid_pressure", "pressure_psia", "psia", above=0)
+    temperature = _number(temperature_degf, "invalid_temperature", "temperature_degf", "degF",
+                          above=-459.67)
+    gravity = _number(gas_specific_gravity, "invalid_fluid", "gas_specific_gravity", "", above=0)
+    diameter = _number(inner_diameter_in, "invalid_number", "inner_diameter_in", "in", above=0)
+    low, high = _UNLOADING_DIAMETER_IN
+    if not low <= diameter <= high:
+        millimetres = (f"; {diameter:g} looks like millimetres, that is {diameter / 25.4:.3f} in"
+                       if low <= diameter / 25.4 <= high else "")
+        raise _rejection("outside_measured_range", "inner_diameter_in",
+                         f"inner_diameter_in of {diameter:g} in is outside the {low:g} to {high:g} "
+                         f"in of tubing and casing{millimetres}", value=diameter, unit="in",
+                         limit=low if diameter < low else high)
+    liquid = _number(liquid_density_lb_per_ft3, "invalid_fluid", "liquid_density_lb_per_ft3",
+                     "lbm/ft3", minimum=30, maximum=80)
+    tension = _number(surface_tension_dyn_cm, "invalid_fluid", "surface_tension_dyn_cm", "dyn/cm",
+                      minimum=_GL_TENSION_DYN_CM[0], maximum=_GL_TENSION_DYN_CM[1])
+    z = fluids.gas_from_gravity(gas_specific_gravity=gravity, pressure_psia=pressure,
+                                temperature_f=temperature).z_factor
+    rankine = temperature + 459.67
+    density = _AIR_MOLAR_MASS * gravity * pressure / (z * _GAS_CONSTANT * rankine)
+    if density >= liquid:
+        raise _rejection("invalid_fluid", "liquid_density_lb_per_ft3",
+                         "the liquid must be denser than the gas", value=liquid, unit="lbm/ft3")
+    other = next(name for name in _DROP_VELOCITY if name != model)
+    area = 3.141592653589793 * (diameter / 12.0) ** 2 / 4.0
+
+    def rates(name):
+        velocity = (_DROP_VELOCITY[name] * (tension * (liquid - density)) ** 0.25
+                    / density**0.5)
+        return velocity, (velocity * area * 86400.0 * pressure / z / rankine
+                          * _RANKINE_STANDARD / _PSIA_STANDARD / 1000.0)
+
+    velocity, rate = rates(model)
+    return UnloadingRate(rate, velocity, model, other, rates(other)[1], pressure, temperature, z,
+                         density)
 
 
 @dataclass(frozen=True)
@@ -498,6 +1246,13 @@ def inflow_corners(tests: Iterable[WellTest], *, reservoir_pressure_psia: float,
     bubblepoint and the choice of curve are not covered.
     """
     rows = _records(tests, WellTest, "tests", "invalid_test", 1)
+    for field, value in (
+            ("reservoir_pressure_uncertainty_psi", reservoir_pressure_uncertainty_psi),
+            ("bottomhole_pressure_uncertainty_psi", bottomhole_pressure_uncertainty_psi),
+            ("rate_uncertainty_fraction", rate_uncertainty_fraction)):
+        if value is None:
+            raise _rejection("invalid_uncertainty", field,
+                             f"{field} must be a number: the corners need the three errors")
     declared = calibrate_inflow(
         rows, reservoir_pressure_psia=reservoir_pressure_psia,
         bubblepoint_pressure_psia=bubblepoint_pressure_psia,

@@ -4,6 +4,10 @@ Every function and record is stable in Python and through [`wellkit.call`](seria
 
 Units are in the names. Volumes and API gravities are at 60 °F. Viscosities and densities of the viscosity functions are at the temperature you give.
 
+
+## implied_crude_api
+
+`implied_crude_api(blend_api=, diluent_api=, crude_stb_d=, diluent_stb_d=)` gives the gravity of the crude without diluent that a blend reading implies, with its sensitivity to each input. It is a rearrangement of the balance, not a measurement, and checks nothing.
 ## Gravity of the blend
 
 `blend_density(crude_api=, diluent_api=, diluent_fraction=, fraction_basis=, volume_method=)` returns `BlendDensity`: API gravity, specific gravity, both diluent fractions and the shrinkage. It balances mass and never averages API gravities.

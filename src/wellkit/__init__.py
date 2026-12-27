@@ -21,8 +21,9 @@ _LAZY_MODULES = {"decline", "production", "series", "serialize", "typewell"}
 
 def __getattr__(name):
     if name == "ExperimentalWarning":
-        raise ImportError("wellkit.ExperimentalWarning was removed: nothing in Wellkit is "
-                          "experimental. Remove the filter or the import that names it", name=__name__)
+        raise ImportError("wellkit.ExperimentalWarning was removed: Wellkit does not warn about "
+                          "maturity, and docs/stability.md lists what is experimental. Remove the "
+                          "filter or the import that names it", name=__name__)
     if name in _LAZY_MODULES:
         value = _import_module(f".{name}", __name__)
     elif name == "call":

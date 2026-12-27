@@ -92,6 +92,26 @@ class GasColumn:
         return temperature < 1.395 + 0.098 * log(
             min(pressure_psia / self.pseudocritical_psia, 1.0))
 
+    def static_bottom(self, surface_psia: float, depth_ft: float) -> tuple[float, bool]:
+        """``bottom`` without the casing gas limits: the caller holds the column in its own.
+
+        The pressure returned is infinite once a step passes the highest reduced pressure of Z.
+        """
+        highest = HIGHEST_REDUCED_PRESSURE * self.pseudocritical_psia
+        pressure, step = surface_psia, depth_ft / _STEPS
+        condenses = self.may_condense(pressure, 0.0)
+        for index in range(_STEPS):
+            top, middle, bottom = (depth_ft * (index + part) / _STEPS for part in (0.0, 0.5, 1.0))
+            first = self.gradient_psi_per_ft(pressure, top)
+            second = self.gradient_psi_per_ft(pressure + step * first / 2, middle)
+            third = self.gradient_psi_per_ft(pressure + step * second / 2, middle)
+            fourth = self.gradient_psi_per_ft(pressure + step * third, bottom)
+            pressure += step * (first + 2 * (second + third) + fourth) / 6
+            if pressure > highest:
+                return float("inf"), condenses
+            condenses = condenses or self.may_condense(pressure, bottom)
+        return pressure, condenses
+
     def bottom(self, surface_psia: float, depth_ft: float) -> tuple[float, float, bool]:
         """Pressure and gradient at ``depth_ft``, and whether the gas may condense on the way.
 

@@ -456,7 +456,7 @@ def test_volume_factor_option_through_call():
     request = {"fluid": json.loads(dumps(OIL)), "pressure_psia": 4000,
                "volume_factor_correlation": "al_marhoun_1992"}
     reply = json.loads(json.dumps(call("fluids.oil", request)))
-    assert reply["ok"] and reply["operation"]["contract"] == 3
+    assert reply["ok"] and reply["operation"]["contract"] == 5
     state = from_dict(reply["result"])
     assert state == fluids.oil(OIL, pressure_psia=4000, volume_factor_correlation="al_marhoun_1992")
     assert loads(dumps(state)) == state

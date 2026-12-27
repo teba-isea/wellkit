@@ -85,6 +85,10 @@ Without shrinkage these are C = G (1 - f) - D and C = (G - D) (1 - f). The sign 
 
 **Error.** The three standard deviations are taken as independent and carried to first order through the derivatives of the solved equation. `diagnostics` holds `not_distinguishable_from_zero` when the crude is at most twice its error. That limit is Wellkit's.
 
+### Implied crude gravity
+
+`implied_crude_api` solves the ideal-volume mass balance for the crude: ρ_c = ρ_b + R (ρ_b − ρ_d), R = V_d/V_c, with ρ = 141.5 ρ_w / (131.5 + API). Derivatives: ∂API_c/∂API_b = (1 + R)(ρ_b/ρ_c)², ∂API_c/∂API_d = −R (ρ_d/ρ_c)², and per 1 % of R, −0.01 R (ρ_b − ρ_d) 141.5 ρ_w/ρ_c². The diluent must be lighter than the blend (`diluent_not_lighter`); a crude below −10 degAPI is refused (`inconsistent_blend`), a Wellkit bound. Ignoring shrinkage makes the implied gravity tend low. The result does not check itself: it returns the blend read by construction. The test builds blends with `blend_density` and recovers the crude.
+
 ## Outputs
 
 Each function returns a frozen record with units in the names. `BlendViscosity` and `DiluentForViscosity` have both rules, with a reason where one cannot be used, and `outside_evaluated`, the inputs beyond the measured blends below. `NetCrude` has volume, rate, error, the part of each input, the share of the gross liquid, the diluent fraction of the oil, water, shrinkage and `diagnostics`.

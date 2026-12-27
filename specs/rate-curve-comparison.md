@@ -2,15 +2,13 @@
 
 ## Status and scope
 
-`wellkit.decline.compare_monthly_rate_curves` fits declared decline curves on earlier months and reports each one's errors on later months. It is stable in Python and through `wellkit.call` with `ArpsRateCandidate`. It returns errors and does not rank curves or choose one. One test period is a single trial. It does not estimate general forecast skill or parameter uncertainty.
+`wellkit.decline.compare_monthly_rate_curves` fits declared decline curves on earlier months and reports each one's errors on later months. It is stable in Python and through `wellkit.call` with `ArpsRateCandidate` and `DeclineRateCandidate`. It returns errors and does not rank curves or choose one. One test period is a single trial. It does not estimate general forecast skill or parameter uncertainty.
 
 ## Inputs and release boundaries
 
-Supply first-of-month dates `history_start < test_start < test_stop`, monthly reports and at least one candidate with a unique nonempty label. An `ArpsRateCandidate` is one request of [`fit_monthly_rate_window`](historical-rate-window.md#public-form): `options` (`RateTimeOptions` on rates or [`TransformedRateOptions`](transformed-monthly-rate.md) on transformed rates) with `b` or `b_bounds`. A `DuongRateCandidate` is one request of [`fit_monthly_rate_duong`](../preview/docs/duong-rate-fit.md). Requested fixed `b = 0` denotes exponential, fixed `b = 1` harmonic, other Arps requests hyperbolic, and Duong requests duong.
+Supply first-of-month dates `history_start < test_start < test_stop`, monthly reports and at least one candidate with a unique nonempty label. An `ArpsRateCandidate` takes `RateTimeOptions` on rates or [`TransformedRateOptions`](transformed-monthly-rate.md) on transformed rates, with `b` or `b_bounds` as in [`fit_monthly_rate_window`](historical-rate-window.md#public-form). Requested fixed `b = 0` denotes exponential, fixed `b = 1` harmonic, and other Arps requests hyperbolic. A `DeclineRateCandidate` takes [Duong, SEPD or PLE fit options](non-arps-rate-fits.md) and its family is `duong`, `sepd` or `ple`. The list of unrequested families reflects all six supported names.
 
 Every candidate is fitted with `cutoff = test_start` and the same `start` and `weights`, so all see the same history months, releases, ages, active rates and weights. `weights` are (month, weight) pairs, one per usable month from `start`, and apply to the fits. The fits use only months before `test_start` and report versions available by that date, inclusively. The test months run from `test_start` up to but excluding `test_stop` and use versions available by `test_stop`, inclusively. No test value reaches a fit. A complete report released 30 days after month-end leaves the last month at each boundary missing if it is still unreleased. Later versions and months at or beyond `test_stop` cannot change the comparison. An optional `as_of`, on or after `test_stop`, replaces both release limits. Then the fits can use versions released after `test_start`, and the errors are not those of a forecast made on that date. The caller must choose bounds, origin, scales and grid without consulting the test months. The API cannot detect choices informed by later observations.
-
-`DuongRateCandidate` and its comparison are in `wellkit-preview`; the comparison of Wellkit takes `ArpsRateCandidate`.
 
 ## Errors
 
@@ -35,6 +33,10 @@ A hand-worked case checks the measures. A constant 100 bbl/d history with the de
 Outcomes keep the request order, and a failed candidate gets no predictions or errors. An individual `insufficient_data`, `fit_failed`, `numeric_range` or `invalid_origin` fit remains visible with its stage, code, message and canonical JSON context. A free-b fit that rests on a bound or cannot be identified has no model: the outcome keeps the fit and its failure code is the fit status, `bound_limited` or `b_unidentified`. Any rejected, negative or nonfinite test prediction gives `prediction_out_of_range` with the affected months. Bad requests and missing dependencies raise for the whole call. A successful candidate using a different history sample or weights indicates a programming error.
 
 A declared `b` on transformed rates can give a curve far below the history rates; the fit reports it in `diagnostics`, as described in the [transformed fit contract](transformed-monthly-rate.md). Read the fits beside the errors.
+
+Duong, SEPD and PLE return their fitted curve even when the parameter estimate
+has a warning. The comparison keeps the warning in the fit and evaluates the
+curve on the same test months.
 
 ## Sources and synthetic acceptance
 

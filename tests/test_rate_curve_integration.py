@@ -47,7 +47,7 @@ def candidates():
 
 def test_three_families_share_the_real_history(reports, candidates):
     result = _compare(reports, candidates)
-    assert result.families_not_requested == ("duong",)
+    assert result.families_not_requested == ("duong", "sepd", "ple")
     assert result.scored_months == 6
     assert tuple(o.family for o in result.outcomes) == ("hyperbolic", "harmonic", "exponential")
     assert tuple(o.label for o in result.outcomes) == tuple(c.label for c in candidates)

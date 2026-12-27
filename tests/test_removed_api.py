@@ -255,6 +255,14 @@ def test_the_refusals_are_not_names_of_the_public_modules():
     assert names == []
 
 
+def test_field_speed_change_says_that_it_has_no_replacement():
+    said = "field.speed_change was removed and has no replacement"
+    with pytest.raises(ImportError, match=said):
+        from wellkit.field import speed_change  # noqa: F401
+    reply = call("field.speed_change", {})
+    assert reply["error"]["code"] == "removed_api" and said in reply["error"]["message"]
+
+
 def test_the_interval_fit_refuses_transformed_rates_by_name():
     options = decline.TransformedRateOptions(**BOUNDS, method="soft_l1", transform_scale=0.1, loss_scale_bbl_day=5)
     reply = call("decline.fit_interval_rate", {

@@ -15,7 +15,9 @@ PUBLIC = (
     "production", "decline", "typewell", "series", "spatial", "patterns", "sweep",
     "fluids", "reservoir", "multiphase", "ratio_fit", "production_clock", "statistical_decline",
     "well", "tubing", "pcp", "diagnostics", "diluent",
-    "waterflood",
+    "waterflood", "rods", "viscosity", "changes", "diluent_plan", "well_allocation", "gas_deliverability",
+    "quality", "heavy_oil", "pump_choice", "relative_permeability", "finite_aquifer", "last_test", "pumped_test",
+    "forecast_range", "survey", "outcome", "field", "tables",
 )
 
 # Kernel functions no public module calls, with the reason they remain.

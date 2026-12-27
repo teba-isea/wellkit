@@ -23,6 +23,7 @@ __stability__ = "stable"
 __all__ = [
     "FluidLevel", "AnnulusGas", "AnnulusPressure", "annulus_pressure",
     "TwoLevelPressure", "annulus_pressure_two_levels",
+    "StaticGasColumn", "static_gas_column",
     "WellTest", "FittedTest", "Inflow", "calibrate_inflow",
     "InflowRate", "inflow_rate",
 ]
@@ -232,6 +233,68 @@ def _depths(level: FluidLevel, depth_tvd_ft, intake_tvd_ft, below) -> tuple[floa
                          "the column is not the annular oil: declare its gradient",
                          unit="psi/ft")
     return depth, intake, (depth - intake) * below
+
+
+# Where the dry sweet column was compared with an equation of state: specs/static-gas-column.md.
+_STATIC_GRAVITY = (0.553, 0.81)
+_STATIC_SURFACE_PSIA = 5000.0
+_STATIC_TEMPERATURE_F = (60.0, 300.0)
+_STATIC_DEPTH_FT = 12000.0
+
+
+@dataclass(frozen=True)
+class StaticGasColumn:
+    """Pressure under a column of dry sweet gas at rest."""
+
+    surface_pressure_psia: float
+    bottom_pressure_psia: float
+    gas_column_psi: float
+    depth_tvd_ft: float
+    surface_temperature_degf: float
+    bottom_temperature_degf: float
+    gas_specific_gravity: float
+    diagnostics: tuple[str, ...]
+
+
+def static_gas_column(*, surface_pressure_psia: float, gas_specific_gravity: float,
+                      surface_temperature_degf: float, bottom_temperature_degf: float,
+                      depth_tvd_ft: float) -> StaticGasColumn:
+    """Bottom pressure of a shut-in gas well or of dry gas in an annulus, at any casing pressure.
+
+    Dry sweet gas only (no CO2, H2S or N2 to speak of), at rest, temperature linear in vertical
+    depth, no liquid anywhere in the column. Integrates the real gas weight with Sutton's
+    pseudocriticals and Kareem's Z. Gravity 0.553-0.81, surface pressure up to 5000 psia,
+    60-300 degF, to 12000 ft. On a grid of states compared with an equation of state the largest
+    error of the bottom pressure was 0.5 % up to gravity 0.6, 2.1 % at 0.69 and 2.9 % at 0.81
+    without ``may_condense``, and with it 2.8 % at 0.69 and 7.5 % at 0.81 (low). With liquid in the annulus use
+    :func:`annulus_pressure`. ``may_condense`` in ``diagnostics`` means liquid may drop out, which
+    makes the column heavier than computed.
+    """
+    pressure = _number(surface_pressure_psia, "invalid_pressure", "surface_pressure_psia", "psia",
+                       above=0, maximum=_STATIC_SURFACE_PSIA)
+    gravity = _number(gas_specific_gravity, "invalid_gas", "gas_specific_gravity", "",
+                      minimum=_STATIC_GRAVITY[0], maximum=_STATIC_GRAVITY[1])
+    surface, deep = (_number(value, "invalid_temperature", name, "degF",
+                             minimum=_STATIC_TEMPERATURE_F[0], maximum=_STATIC_TEMPERATURE_F[1])
+                     for value, name in ((surface_temperature_degf, "surface_temperature_degf"),
+                                         (bottom_temperature_degf, "bottom_temperature_degf")))
+    depth = _number(depth_tvd_ft, "invalid_depth", "depth_tvd_ft", "ft", above=0,
+                    maximum=_STATIC_DEPTH_FT)
+    column = gas_column(gravity, surface, deep, depth)
+    low, high = REDUCED_TEMPERATURES
+    for value, name in ((surface, "surface_temperature_degf"), (deep, "bottom_temperature_degf")):
+        if not low <= (value + FAHRENHEIT_ZERO_R) / column.pseudocritical_r <= high:
+            raise _rejection("invalid_temperature", name,
+                             f"{value:g} degF is outside the reduced temperature {low:g} to "
+                             f"{high:g} of the Z correlation for gravity {gravity:g}",
+                             value=value, unit="degF")
+    bottom, condenses = column.static_bottom(pressure, depth)
+    if not isfinite(bottom):
+        raise _rejection("invalid_pressure", "surface_pressure_psia",
+                         "the column passes reduced pressure 15, the end of the Z correlation",
+                         value=pressure, unit="psia")
+    return StaticGasColumn(pressure, bottom, bottom - pressure, depth, surface, deep, gravity,
+                           ("may_condense",) if condenses else ())
 
 
 @dataclass(frozen=True)
@@ -469,9 +532,9 @@ class Inflow:
 
 def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: float,
                      bubblepoint_pressure_psia: float,
-                     reservoir_pressure_uncertainty_psi: float,
-                     bottomhole_pressure_uncertainty_psi: float,
-                     rate_uncertainty_fraction: float) -> Inflow:
+                     reservoir_pressure_uncertainty_psi: float | None = None,
+                     bottomhole_pressure_uncertainty_psi: float | None = None,
+                     rate_uncertainty_fraction: float | None = None) -> Inflow:
     """Productivity index and maximum rate from one or more tests at one reservoir pressure.
 
     Straight line above the bubblepoint, Vogel below, joined at the bubblepoint. A reservoir
@@ -485,6 +548,9 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
     here by applying the curve to the total liquid at the tested water cut, a later extension that
     its sources report up to a water cut of 97 %: a test above it adds a code to ``diagnostics``.
     The water cut is not predicted at other pressures.
+
+    Give the three uncertainties or none of them. Without them the answer is the plain calculation: no range is given, the
+    low, middle and high values are equal and ``diagnostics`` holds ``no_declared_uncertainty``.
 
     A test whose drawdown does not exceed the two pressure uncertainties together is rejected: it
     places no upper bound on the rate.
@@ -500,6 +566,11 @@ def calibrate_inflow(tests: tuple[WellTest, ...], *, reservoir_pressure_psia: fl
                         "psia", above=0)
     bubblepoint = _number(bubblepoint_pressure_psia, "invalid_pressure",
                           "bubblepoint_pressure_psia", "psia", minimum=0)
+    uncertainties = (reservoir_pressure_uncertainty_psi, bottomhole_pressure_uncertainty_psi,
+                     rate_uncertainty_fraction)
+    if uncertainties == (None, None, None):
+        reservoir_pressure_uncertainty_psi = bottomhole_pressure_uncertainty_psi = 0.0
+        rate_uncertainty_fraction = 0.0
     reservoir_error = _number(reservoir_pressure_uncertainty_psi, "invalid_uncertainty",
                               "reservoir_pressure_uncertainty_psi", "psi", minimum=0)
     pressure_error = _number(bottomhole_pressure_uncertainty_psi, "invalid_uncertainty",

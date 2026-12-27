@@ -31,10 +31,11 @@ class KareemZTests(unittest.TestCase):
                 self.assertEqual(error.exception.field,case['expected_field'])
 
     def test_domain_extremes_and_adjacent_floats(self):
-        for field,low,high in (('pressure_reduced',.2,15.),('temperature_reduced',1.15,3.)):
+        for field,low,high in (('pressure_reduced',5e-3,15.),('temperature_reduced',1.15,3.)):
             for value in (low,high):
                 self.assertGreater(z_kareem(**dict(self.inputs,**{field:value})),0)
-            for value in (math.nextafter(low,-math.inf),math.nextafter(high,math.inf)):
+            below=0. if field=='pressure_reduced' else math.nextafter(low,-math.inf)
+            for value in (below,math.nextafter(high,math.inf)):
                 with self.assertRaises(GasZInputError) as error:
                     z_kareem(**dict(self.inputs,**{field:value}))
                 self.assertEqual(error.exception.code,'invalid_domain')
@@ -97,9 +98,9 @@ class KareemZTests(unittest.TestCase):
         # The standard state is outside this correlation, so Zsc remains imposed.
         standard=pseudoreduced_mccain(gas_specific_gravity_air=.75,dry_hydrocarbon_gas=True,
                                      pressure_psia=14.65,temperature_rankine=519.67)
-        with self.assertRaises(GasZInputError):
-            z_kareem(pressure_reduced=standard.pressure_reduced,
-                     temperature_reduced=standard.temperature_reduced,dry_hydrocarbon_gas=True)
+        self.assertAlmostEqual(z_kareem(pressure_reduced=standard.pressure_reduced,
+                     temperature_reduced=standard.temperature_reduced,dry_hydrocarbon_gas=True),
+                     1,delta=.01)
         with self.assertRaises(TypeError):
             bg_from_z(pressure_psia=2500,temperature_rankine=640,z_factor=z,
                       standard_pressure_psia=14.65,standard_temperature_rankine=519.67,

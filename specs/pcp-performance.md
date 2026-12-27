@@ -66,13 +66,17 @@ unexplained = q_bench - q_intake
 
 This takes free gas as displacing bench liquid barrel for barrel. The status is `agrees_with_curve` when the range of unexplained over the viscosity neighbours holds 0, which needs two viscosities around the one asked for; else `closed_by_one_reading_error` when one declared error alone brings it to 0; else `closed_by_reading_errors_together` when a combination of the four does; else `open_after_reading_errors`. None of them identifies a cause: one measured volume cannot separate slip, free gas and a wrong rate. The values a rate or a gas fraction would need to close the balance are q_bench / q_intake - 1 and 1 - q_liquid / q_bench.
 
+## Surface efficiency
+
+`surface_efficiency` takes all the measured liquid, the diluent in it, the pump constant, the speed and where the diluent enters. Pumped liquid is the measured liquid, less the diluent when it enters above the pump. Efficiency is pumped liquid over constant times speed, the ratio of actual to displaced volume of the sources below. Volumes are added as measured, without shrinkage, volume factors or free gas; Wellkit defines this convention. It needs no intake pressure or fluid properties. Liquid above 0, diluent from 0 to the liquid; an efficiency above 1 is returned with `above_displacement`. The expected values are worked by hand in the case file.
+
 ## Outputs
 
 Frozen records. `displacement_from_geometry` returns the volume per turn and the pump constant. `volumetric_efficiency` returns each intake volume, the gas fraction and the surface, intake liquid and intake efficiencies as fractions. `curve_rate` returns low and high rate and slip and the viscosities read. `pump_load` returns the differential pressure, `hydraulic_torque_not_shaft_lbf_ft` and its diagnostics. `operating_check` returns the efficiency, the margins to the declared minimum intake pressure and maximum gas fraction as read and at the worst single error, the effect of each error and, with a curve, the balance.
 
 ## Rejections
 
-`incomplete_curve_inputs`, `invalid_curve`, `invalid_displacement`, `invalid_fluid`, `invalid_geometry`, `invalid_limit`, `invalid_pressure`, `invalid_rate`, `invalid_speed`, `invalid_uncertainty`, `invalid_viscosity`, `numeric_range`, `pressure_outside_curve`, `pressure_outside_fluid_table`, `speed_outside_curve`, `viscosity_outside_curve`. Each carries the field, and the value, unit and limit where they apply. An error range that leaves the curve or the fluid table is refused too, not cut.
+`incomplete_curve_inputs`, `invalid_curve`, `invalid_displacement`, `invalid_fluid`, `invalid_geometry`, `invalid_option`, `invalid_limit`, `invalid_pressure`, `invalid_rate`, `invalid_speed`, `invalid_uncertainty`, `invalid_viscosity`, `numeric_range`, `pressure_outside_curve`, `pressure_outside_fluid_table`, `speed_outside_curve`, `viscosity_outside_curve`. Each carries the field, and the value, unit and limit where they apply. An error range that leaves the curve or the fluid table is refused too, not cut.
 
 ## Cases and acceptance
 

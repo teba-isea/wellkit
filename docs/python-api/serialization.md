@@ -83,6 +83,30 @@ record arguments. To distinguish a date from a literal string in an argument
 that accepts both, such as a Pearson key, send `to_dict(my_date)`. Omitted
 optional keys use the Python defaults.
 
+Functions that take tables are not operations: `call` answers their names with
+`table_function`.
+
+A record inside a request may leave out a field that has a Python default, and
+takes that default, when its envelope is stamped `0.9` or later. This applies to
+`call` only: `from_dict` and `loads` read stored files and still require every
+field, as does `call` for an envelope stamped with an earlier release.
+
+A request that lacks arguments or record fields without a default is refused and
+`error.context.missing` lists all of them, each with `name` (the path, such as
+`fluid.free_gas_bbl_per_stb_oil`), `type` and `unit`; the message lists them too.
+The code is `invalid_request` when an argument is missing and `invalid_envelope`,
+with the argument in `field`, when only record fields are. A unit is the one the
+name or the documentation states, `dimensionless`, `count`, `as supplied` (your
+own data's unit), `not stated`, or null for a value that is not a number. Only
+absent names are listed: a null is judged by the operation. A request that also
+has a name that is not an argument is refused for that, without the list.
+
+```python
+reply = call("series.shift_date", {})
+assert reply["error"]["code"] == "invalid_request"
+assert [item["name"] for item in reply["error"]["context"]["missing"]] == ["at", "month_end"]
+```
+
 The JSON operation `decline.fit_monthly` also accepts the optional boolean
 `diagnostics` key. Set it to `true` to request the
 [monthly decision audit](decline.md#monthly-decisions-in-json).

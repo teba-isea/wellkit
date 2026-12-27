@@ -1,0 +1,174 @@
+{
+ "oracle": "speed = q/(V E) and torque V dP/2 pi from the exact unit definitions in 40-digit Decimal arithmetic",
+ "tolerance_relative": 1e-09,
+ "synthetic": {
+  "duty": {
+   "intake_rate_with_diluent_bbl_day": 600,
+   "intake_pressure_psia": 300,
+   "discharge_pressure_psia": 1500,
+   "efficiency_range": [
+    0.5,
+    0.8
+   ],
+   "friction_share_of_rated_torque": 0.25
+  },
+  "pumps": [
+   {
+    "option": {
+     "name": "small",
+     "displacement_bbl_day_per_rpm": 2,
+     "rated_differential_pressure_psi": 1000,
+     "maximum_speed_rpm": 250,
+     "torque_limit_lbf_ft": 100
+    },
+    "expected": {
+     "speed_low_rpm": 375.0,
+     "speed_high_rpm": 600.0,
+     "pressure_margin_psi": -200,
+     "speed_margin_rpm": -350.0,
+     "hydraulic_torque_lbf_ft": 214.46128581632897,
+     "pump_friction_torque_lbf_ft": 44.67943454506853,
+     "pump_torque_lbf_ft": 259.1407203613975,
+     "pump_torque_margin_lbf_ft": -159.14072036139748,
+     "violates": [
+      "rated_differential_pressure",
+      "maximum_speed",
+      "pump_torque_limit"
+     ],
+     "violates_in_part": [],
+     "unknown": [
+      "surface_torque_limit"
+     ]
+    }
+   },
+   {
+    "option": {
+     "name": "medium",
+     "displacement_bbl_day_per_rpm": 4,
+     "rated_differential_pressure_psi": 2000,
+     "maximum_speed_rpm": 250,
+     "torque_limit_lbf_ft": 400
+    },
+    "expected": {
+     "speed_low_rpm": 187.5,
+     "speed_high_rpm": 300.0,
+     "pressure_margin_psi": 800,
+     "speed_margin_rpm": -50.0,
+     "hydraulic_torque_lbf_ft": 428.92257163265793,
+     "pump_friction_torque_lbf_ft": 178.71773818027413,
+     "pump_torque_lbf_ft": 607.6403098129321,
+     "pump_torque_margin_lbf_ft": -207.64030981293203,
+     "violates": [
+      "pump_torque_limit"
+     ],
+     "violates_in_part": [
+      "maximum_speed"
+     ],
+     "unknown": [
+      "surface_torque_limit"
+     ]
+    }
+   },
+   {
+    "option": {
+     "name": "large",
+     "displacement_bbl_day_per_rpm": 8,
+     "rated_differential_pressure_psi": 1500,
+     "maximum_speed_rpm": 400,
+     "torque_limit_lbf_ft": null
+    },
+    "expected": {
+     "speed_low_rpm": 93.75,
+     "speed_high_rpm": 150.0,
+     "pressure_margin_psi": 300,
+     "speed_margin_rpm": 250.0,
+     "hydraulic_torque_lbf_ft": 857.8451432653159,
+     "pump_friction_torque_lbf_ft": 268.0766072704112,
+     "pump_torque_lbf_ft": 1125.921750535727,
+     "pump_torque_margin_lbf_ft": null,
+     "violates": [],
+     "violates_in_part": [],
+     "unknown": [
+      "pump_torque_limit",
+      "surface_torque_limit"
+     ]
+    }
+   }
+  ]
+ },
+ "handbook": {
+  "source": "Petroleum Engineering Handbook, chapter Progressing Cavity Pumping Systems, design example, as published by PetroWiki, https://petrowiki.spe.org/PEH:Progressing_Cavity_Pumping_Systems , read in the Internet Archive copy of 2025-01-15",
+  "note": "SI values as printed. Pumps A and B are dropped for speed, only C and D are rated above the differential pressure, E is rated below it. Torques are printed for C, D and E only. The printed constant 0.111 is rounded; exact units give totals within 0.5 %.",
+  "rate_m3_per_d": 100,
+  "maximum_speed_rpm": 350,
+  "efficiency": 0.85,
+  "friction_share": 0.2,
+  "intake_pressure_kpa": 3963,
+  "discharge_pressure_kpa": 17237,
+  "differential_pressure_kpa": 13274,
+  "flowline_pressure_kpa": 1500,
+  "liquid_column_kpa": 9673,
+  "flow_loss_kpa": 6064,
+  "viscosity_cp": 1000,
+  "density_kg_per_m3": 984,
+  "tubing_inner_diameter_mm": 76.0,
+  "rod_diameter_mm": 25.4,
+  "coupling_diameter_mm": 55.6,
+  "rod_body_length_m": 988.7,
+  "coupling_length_m": 13.3,
+  "pumps": [
+   {
+    "pump": "A",
+    "displacement_m3_per_d_per_rpm": 0.15,
+    "rated_pressure_kpa": 12000
+   },
+   {
+    "pump": "B",
+    "displacement_m3_per_d_per_rpm": 0.3,
+    "rated_pressure_kpa": 12000
+   },
+   {
+    "pump": "C",
+    "displacement_m3_per_d_per_rpm": 0.45,
+    "rated_pressure_kpa": 18000,
+    "friction_torque_nm": 180,
+    "hydraulic_torque_nm": 663,
+    "rod_drag_torque_nm": 69.4,
+    "total_torque_nm": 912
+   },
+   {
+    "pump": "D",
+    "displacement_m3_per_d_per_rpm": 0.7,
+    "rated_pressure_kpa": 15000,
+    "friction_torque_nm": 233,
+    "hydraulic_torque_nm": 1026,
+    "rod_drag_torque_nm": 44.4,
+    "total_torque_nm": 1304
+   },
+   {
+    "pump": "E",
+    "displacement_m3_per_d_per_rpm": 1.0,
+    "rated_pressure_kpa": 12000,
+    "friction_torque_nm": 266,
+    "hydraulic_torque_nm": 1470,
+    "rod_drag_torque_nm": 31.2,
+    "total_torque_nm": 1768
+   }
+  ],
+  "expected_violates": {
+   "A": [
+    "rated_differential_pressure",
+    "maximum_speed"
+   ],
+   "B": [
+    "rated_differential_pressure",
+    "maximum_speed"
+   ],
+   "C": [],
+   "D": [],
+   "E": [
+    "rated_differential_pressure"
+   ]
+  }
+ }
+}

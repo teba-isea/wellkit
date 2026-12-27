@@ -15,6 +15,11 @@ printed copies of each equation. Bubblepoint pressure and volume factor were com
 measured oils ([errors](#measured-error)), and viscosity with gas with 128 laboratory
 samples, from their measured dead oil ([errors](pvt-dead-oil-viscosity.md#measured-error)). No
 other property was compared with a field or laboratory sample.
+Contract 4 adds the McCain–Hill volume factor, a second viscosity with gas and
+tuning to a measured bubblepoint or volume factor, in
+[oil density and tuning](pvt-oil-density.md). The sections below describe the
+result without those options, which did not change.
+
 The lower contracts [equilibrium](pvt-oil-equilibrium.md) and
 [transport](pvt-oil-transport.md) and their
 [synthetic references](pvt-oil-reference-checks.md) are unchanged.
@@ -232,6 +237,24 @@ contract of `fluids.oil` in `wellkit.call` became 2 with this field.
 Assumptions: black oil; Rsb includes stock-tank gas; one gas gravity is used in
 every equation. Vazquez and Beggs expect a gravity corrected to a 100 psig
 separator (El-Banbi); no correction is applied.
+### Viscosity far above the bubblepoint
+
+`above_bubblepoint_viscosity_correlation="bergman_2004"` replaces Vazquez-Beggs above Pb. The default is unchanged. Bergman (2004), as printed in El-Banbi, Alzahabi and El-Maraghi (2018); the original was not opened. With x = ln of the viscosity at Pb in cP and pressures in psi:
+
+    mu = mu_pb exp(alpha (p - pb)^beta)
+    alpha = 6.5698e-7 x^2 - 1.48211e-5 x + 2.27877e-4
+    beta = 2.24623e-2 x + 0.873204
+
+Mean absolute percent on 61 measured heavy oils of 6 to 21.3 degAPI (De Ghetto rows of [the heavy-oil cases](cases/heavy-oil.json)), each from its measured viscosity at Pb. Seven equations were compared; this one was chosen on one half of the rows and reported on the other:
+
+| p - Pb | Half | Oils | Vazquez-Beggs | Bergman |
+| --- | --- | --- | --- | --- |
+| above 2000 psi | choosing | 19 | 23.1 | 4.8 |
+| above 2000 psi | reporting | 17 | 38.2 | 9.8 |
+| up to 2000 psi | choosing | 12 | 5.5 | 4.4 |
+| up to 2000 psi | reporting | 13 | 2.8 | 2.0 |
+
+The option is answered from 16.5 to 22.3 degAPI and a viscosity at Pb of 2.1 to 64 cP, where these oils overlap the window of this state; elsewhere the viscosity is `None` with the reason. No light oil was measured. With the default, more than 2000 psi above Pb and up to 22.3 degAPI, `diagnostics` holds `undersaturated_viscosity_may_read_high`. `evaluate_heavy_oil.py undersaturated` reproduces the table.
 
 ## Window, data and uncertainty
 

@@ -1,0 +1,60 @@
+{
+ "contract": "gas-liquid-tubing/v1",
+ "note": "Expected gradients from fluids 1.3.1 (MIT), fluids.two_phase.Beggs_Brill without its acceleration term, divided by 1 - Ek of the 1973 paper. None was calculated by Wellkit.",
+ "fluid": {
+  "temperature_degf": 150.0,
+  "inner_diameter_in": 2.441,
+  "roughness_in": 0.0006,
+  "gas_specific_gravity": 0.75,
+  "liquid_volume_factor_bbl_per_stb": 1.1,
+  "liquid_density_lb_per_ft3": 55.0,
+  "liquid_viscosity_cp": 2.0,
+  "surface_tension_dyn_cm": 30.0,
+  "gas_z_factor": 0.9,
+  "gas_viscosity_cp": 0.015
+ },
+ "tolerance_fraction": 0.003,
+ "tolerance_reason": "The well of each case is 1 ft long, so the calculated mean gradient is that at its pressure; gravity and the unit constants of the two programs differ by less than 0.1 %.",
+ "cases": [
+  {
+   "id": "segregated",
+   "liquid_rate_stb_day": 50,
+   "gas_liquid_ratio_scf_stb": 150,
+   "pressure_psia": 100,
+   "angle_from_horizontal_deg": 90,
+   "gradient_psi_per_ft": 0.3171814
+  },
+  {
+   "id": "transition",
+   "liquid_rate_stb_day": 60,
+   "gas_liquid_ratio_scf_stb": 150,
+   "pressure_psia": 100,
+   "angle_from_horizontal_deg": 90,
+   "gradient_psi_per_ft": 0.3080043
+  },
+  {
+   "id": "intermittent",
+   "liquid_rate_stb_day": 1500,
+   "gas_liquid_ratio_scf_stb": 500,
+   "pressure_psia": 800,
+   "angle_from_horizontal_deg": 90,
+   "gradient_psi_per_ft": 0.2277471
+  },
+  {
+   "id": "distributed",
+   "liquid_rate_stb_day": 6000,
+   "gas_liquid_ratio_scf_stb": 150,
+   "pressure_psia": 1500,
+   "angle_from_horizontal_deg": 90,
+   "gradient_psi_per_ft": 0.4842118
+  },
+  {
+   "id": "deviated_45",
+   "liquid_rate_stb_day": 1500,
+   "gas_liquid_ratio_scf_stb": 500,
+   "pressure_psia": 800,
+   "angle_from_horizontal_deg": 45,
+   "gradient_psi_per_ft": 0.1722686
+  }
+ ]
+}

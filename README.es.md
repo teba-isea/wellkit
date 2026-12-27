@@ -4,6 +4,36 @@
 
 Biblioteca de Python para pronosticar producción, calcular propiedades de fluidos y estudiar yacimientos. Cada ejemplo declara sus supuestos y usa datos sintéticos.
 
+**¿Operas pozos de crudo pesado con bombeo?** [Empieza aquí: de tu libro de datos a siete respuestas](https://github.com/teba-isea/wellkit/blob/main/docs/getting-started.es.md).
+
+## De un libro de campo a preguntas sobre cada pozo
+
+`wellkit[tables]` **todavía no está en PyPI**: la 0.9.0 publicada no tiene `tables` ni `field`. Instala desde una copia de este repositorio:
+
+```sh
+git clone https://github.com/teba-isea/wellkit
+cd wellkit
+python -m pip install ".[tables]"
+```
+
+```python
+from datetime import date
+from wellkit import field, tables
+
+raw = tables.read_raw("field.xlsx", sheet="Pruebas", header_rows=3)
+print(tables.match_columns(raw, "tests"))  # cómo se entendió cada encabezado; las dudas se listan, no se adivinan
+tests = tables.clean(raw, "tests", columns={"Bruta (BPD)": "liquid_with_diluent_stb_day"},
+                     constants={"water_cut_basis": "with_diluent", "diluent_injection": "below_pump"})
+print(tests)                               # filas aceptadas, filas apartadas con su motivo, celdas cambiadas
+today = date(2025, 1, 10)
+print(field.rates_now(tests.rows, as_of=today, compute_missing_rates=True))     # petróleo hoy, intervalo del 80 %
+print(field.rate_changes(tests.rows, as_of=today, compute_missing_rates=True))  # quién perdió petróleo y por qué
+```
+
+Cambia el archivo, la hoja, la fila de encabezados, la columna y las constantes por lo que diga tu libro. Cuando un encabezado, una fecha o un número pueden significar dos cosas, la biblioteca se detiene y nombra el argumento que lo resuelve. ¿Tienes una tabla de pandas con los nombres de columna estándar? Pásala directamente a `field`.
+
+Consulta [cómo limpiar un libro](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/tables.md), [las seis preguntas](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/field.md) y [la guía paso a paso](https://github.com/teba-isea/wellkit/blob/main/docs/getting-started.es.md).
+
 ## Primer pronóstico: ¿cuánto petróleo podría producir este pozo el próximo mes?
 
 Necesitas Python 3.11 o posterior.
@@ -42,7 +72,17 @@ print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d al cierre")
 
 Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supone que la tasa cae en la misma proporción durante intervalos iguales. Falta el reporte de marzo, así que el calendario avanza sin añadir una observación. El ajuste usa datos hasta el 31 de mayo y la proyección comienza el 1 de junio. [Adapta `forecast.py` a tus datos mensuales de petróleo](docs/arps-monthly.md) en inglés.
 
-`decline.compare_monthly_rate_curves` compara curvas exponenciales, armónicas e hiperbólicas en los mismos meses reservados; el ajuste de Duong está en el paquete aparte `wellkit-preview`. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](examples/compare_rate_curves.py).
+`decline.compare_monthly_rate_curves` compara curvas Arps, Duong, SEPD y PLE ajustadas, en los mismos meses reservados. El ejemplo muestra el error de ajuste, los errores en los meses reservados y los fallos de ajuste, sin ordenar las curvas. [Ejemplo con datos sintéticos](https://github.com/teba-isea/wellkit/blob/main/examples/non_arps_rate_fits.py).
+
+## Publicado y sin publicar
+
+`pip install wellkit` instala la 0.9.0. Esta página y las demás de la rama `main` describen también trabajo
+**sin publicar**: los módulos `changes`, `diluent_plan`, `field`, `finite_aquifer`, `forecast_range`,
+`gas_deliverability`, `heavy_oil`, `last_test`, `outcome`, `pump_choice`, `pumped_test`, `quality`,
+`relative_permeability`, `rods`, `survey`, `tables`, `viscosity` y `well_allocation`, los ajustes de tasa
+Duong, SEPD y PLE, el ajuste de curvas tipo de Fetkovich y otras funciones y opciones nuevas. El
+[registro de cambios](https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md), en inglés, los lista
+bajo Unreleased.
 
 ## Novedades de la 0.9.0
 
@@ -52,9 +92,11 @@ Estos volúmenes sintéticos siguen una declinación exponencial. El modelo supo
 
 ## Estabilidad de la API
 
-Todo lo que Wellkit exporta es estable: los nombres reciben al menos una versión menor de aviso
-de obsolescencia. Los métodos sin evidencia suficiente están en un paquete aparte,
+Todo lo que Wellkit exporta es estable, salvo lo que la política de estabilidad lista como **experimental**
+(en prueba, sin validar contra mediciones, solo en `main`): los nombres estables reciben al menos una versión
+menor de aviso de obsolescencia. Los métodos sin evidencia suficiente están en un paquete aparte,
 [`wellkit-preview`](preview/README.md), que no está publicado.
+Los cálculos experimentales son la excepción: están en Wellkit y todavía no cumplen la regla siguiente.
 
 Una función entra en Wellkit junto con sus tipos de entrada y resultado. La promoción exige que la API esté lista y
 que la evidencia corresponda al método. Usa la fuente original, una revisión

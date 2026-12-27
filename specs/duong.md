@@ -8,7 +8,8 @@ The date methods follow the calendar rules below.
 
 Completes «Duong forecast.» in the declared scope: base Duong model, additive
 term q∞=0, instantaneous rate and analytic integral and monthly projection.
-The separate [Duong rate-fit specification](../preview/docs/duong-rate-fit.md) covers fitting.
+The [rate-fit specification](non-arps-rate-fits.md) covers estimating these
+parameters from dated rates or monthly production.
 This forecast uses declared parameters and a zero additive rate. Its scope
 ends at the instantaneous rate, integral and monthly projection.
 

@@ -1,0 +1,544 @@
+{
+ "oracle": "Ranks counted by hand (n = 30, level 0.8: the 3rd smallest and 3rd largest); exponentials in 40-digit Decimal arithmetic.",
+ "relative_tolerance": 1e-12,
+ "learn": {
+  "wells": 10,
+  "history": [
+   {
+    "date": "2025-01-01",
+    "speed_rpm": 100,
+    "liquid_without_diluent_stb_day": 200
+   },
+   {
+    "date": "2025-01-11",
+    "speed_rpm": 120,
+    "liquid_without_diluent_stb_day": 228
+   },
+   {
+    "date": "2025-01-21",
+    "speed_rpm": 120,
+    "liquid_without_diluent_stb_day": 500,
+    "valid": false
+   },
+   {
+    "date": "2025-01-31",
+    "speed_rpm": 120,
+    "liquid_without_diluent_stb_day": 456
+   },
+   {
+    "date": "2025-02-05",
+    "liquid_without_diluent_stb_day": 999
+   },
+   {
+    "date": "2025-02-20",
+    "speed_rpm": 100,
+    "liquid_without_diluent_stb_day": 400
+   },
+   {
+    "date": "2025-10-28",
+    "speed_rpm": 100,
+    "liquid_without_diluent_stb_day": 400
+   }
+  ],
+  "quantity": "liquid_without_diluent",
+  "age_limits_days": [
+   30,
+   90
+  ],
+  "misses_per_well": [
+   {
+    "date": "2025-01-11",
+    "age_days": 10,
+    "log_miss": -0.051293294387550536
+   },
+   {
+    "date": "2025-01-31",
+    "age_days": 20,
+    "log_miss": -0.09211528890780567
+   },
+   {
+    "date": "2025-02-20",
+    "age_days": 20,
+    "log_miss": 0.051293294387550536
+   }
+  ]
+ },
+ "query": {
+  "misses": {
+   "quantity": "liquid_without_diluent",
+   "age_limits_days": [
+    30,
+    90
+   ],
+   "misses": [
+    {
+     "well": "w0",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.14
+    },
+    {
+     "well": "w1",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.13
+    },
+    {
+     "well": "w2",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.12
+    },
+    {
+     "well": "w3",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.11
+    },
+    {
+     "well": "w4",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.1
+    },
+    {
+     "well": "w5",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.09
+    },
+    {
+     "well": "w6",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.08
+    },
+    {
+     "well": "w7",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.07
+    },
+    {
+     "well": "w8",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.06
+    },
+    {
+     "well": "w9",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.05
+    },
+    {
+     "well": "w0",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.04
+    },
+    {
+     "well": "w1",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.03
+    },
+    {
+     "well": "w2",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.02
+    },
+    {
+     "well": "w3",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": -0.01
+    },
+    {
+     "well": "w4",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.0
+    },
+    {
+     "well": "w5",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.01
+    },
+    {
+     "well": "w6",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.02
+    },
+    {
+     "well": "w7",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.03
+    },
+    {
+     "well": "w8",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.04
+    },
+    {
+     "well": "w9",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.05
+    },
+    {
+     "well": "w0",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.06
+    },
+    {
+     "well": "w1",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.07
+    },
+    {
+     "well": "w2",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.08
+    },
+    {
+     "well": "w3",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.09
+    },
+    {
+     "well": "w4",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.1
+    },
+    {
+     "well": "w5",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.11
+    },
+    {
+     "well": "w6",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.12
+    },
+    {
+     "well": "w7",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.13
+    },
+    {
+     "well": "w8",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.14
+    },
+    {
+     "well": "w9",
+     "date": "2024-06-01",
+     "age_days": 20,
+     "log_miss": 0.15
+    },
+    {
+     "well": "w0",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.42
+    },
+    {
+     "well": "w1",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.39
+    },
+    {
+     "well": "w2",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.36
+    },
+    {
+     "well": "w3",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.33
+    },
+    {
+     "well": "w4",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.3
+    },
+    {
+     "well": "w5",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.27
+    },
+    {
+     "well": "w6",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.24
+    },
+    {
+     "well": "w7",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.21
+    },
+    {
+     "well": "w8",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.18
+    },
+    {
+     "well": "w9",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.15
+    },
+    {
+     "well": "w0",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.12
+    },
+    {
+     "well": "w1",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.09
+    },
+    {
+     "well": "w2",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.06
+    },
+    {
+     "well": "w3",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": -0.03
+    },
+    {
+     "well": "w4",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.0
+    },
+    {
+     "well": "w5",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.03
+    },
+    {
+     "well": "w6",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.06
+    },
+    {
+     "well": "w7",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.09
+    },
+    {
+     "well": "w8",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.12
+    },
+    {
+     "well": "w9",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.15
+    },
+    {
+     "well": "w0",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.18
+    },
+    {
+     "well": "w1",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.21
+    },
+    {
+     "well": "w2",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.24
+    },
+    {
+     "well": "w3",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.27
+    },
+    {
+     "well": "w4",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.3
+    },
+    {
+     "well": "w5",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.33
+    },
+    {
+     "well": "w6",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.36
+    },
+    {
+     "well": "w7",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.39
+    },
+    {
+     "well": "w8",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.42
+    },
+    {
+     "well": "w9",
+     "date": "2024-06-01",
+     "age_days": 60,
+     "log_miss": 0.45
+    }
+   ]
+  },
+  "tests": [
+   {
+    "date": "2025-01-01",
+    "speed_rpm": 100,
+    "liquid_without_diluent_stb_day": 200
+   }
+  ],
+  "well": "new",
+  "as_of": "2025-01-21",
+  "speed_rpm": 150,
+  "level": 0.8,
+  "rate_now": {
+   "value": 300.0,
+   "low": 266.07613101514727,
+   "high": 341.64851499738654,
+   "past_misses": 30,
+   "past_wells": 10,
+   "age_days": 20,
+   "valid_age_days": 20
+  },
+  "next_test_due": {
+   "max_relative_width": 0.5,
+   "after_days": 31,
+   "due_date": "2025-02-01",
+   "relative_widths": [
+    0.2519079466074643,
+    0.7793044678116116
+   ]
+  },
+  "new_tests": [
+   {
+    "liquid_without_diluent_stb_day": 366.42082744805094,
+    "p_value": 0.06451612903225806,
+    "outside_range": true
+   },
+   {
+    "liquid_without_diluent_stb_day": 300.0,
+    "p_value": 1.0,
+    "outside_range": false
+   },
+   {
+    "liquid_without_diluent_stb_day": 262.11477350641036,
+    "p_value": 0.12903225806451613,
+    "outside_range": true
+   },
+   {
+    "liquid_without_diluent_stb_day": 267.4098431720494,
+    "p_value": 0.25806451612903225,
+    "outside_range": false
+   },
+   {
+    "liquid_without_diluent_stb_day": 259.5066879332224,
+    "p_value": 0.06451612903225806,
+    "outside_range": true
+   }
+  ]
+ },
+ "rejections": [
+  {
+   "id": "no_speed",
+   "change": {
+    "speed_rpm": null
+   },
+   "code": "invalid_speed"
+  },
+  {
+   "id": "stale",
+   "change": {
+    "as_of": "2025-04-02"
+   },
+   "code": "stale_test"
+  },
+  {
+   "id": "future_test",
+   "change": {
+    "as_of": "2024-12-31"
+   },
+   "code": "test_after_as_of"
+  },
+  {
+   "id": "level_needs_more_misses",
+   "change": {
+    "level": 0.99
+   },
+   "code": "too_few_misses"
+  },
+  {
+   "id": "level_one",
+   "change": {
+    "level": 1
+   },
+   "code": "invalid_level"
+  },
+  {
+   "id": "no_well",
+   "change": {
+    "well": ""
+   },
+   "code": "invalid_well"
+  },
+  {
+   "id": "no_tests",
+   "change": {
+    "tests": []
+   },
+   "code": "no_test"
+  }
+ ]
+}

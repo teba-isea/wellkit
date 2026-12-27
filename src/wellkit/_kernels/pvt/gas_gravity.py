@@ -34,6 +34,9 @@ def _number(value, field):
     return value
 
 
+LOWEST_GAS_GRAVITY = 0.553
+
+
 def _sutton(gravity):
     return PseudocriticalProperties(
         756.8 - 131.0*gravity - 3.6*gravity**2,
@@ -42,11 +45,12 @@ def _sutton(gravity):
 
 
 def _pseudocritical(gravity, dry_hydrocarbon_gas):
-    # Sutton's data range as reprinted by Blasingame (1988), p. A-6.
-    if not 0.57 <= gravity <= 1.68:
+    # Sutton's data range as reprinted by Blasingame (1988), p. A-6, is 0.57-1.68. The floor
+    # reaches pure methane (0.554), checked against a reference equation of state.
+    if not LOWEST_GAS_GRAVITY <= gravity <= 1.68:
         raise GasGravityInputError(
             "invalid_domain", "gas_specific_gravity_air", gravity,
-            'from 0.57 to 1.68, inclusive',
+            'from 0.553 to 1.68, inclusive',
         )
     if dry_hydrocarbon_gas is not True:
         raise GasGravityInputError("unsupported_gas", "dry_hydrocarbon_gas", dry_hydrocarbon_gas, 'True')
@@ -57,7 +61,7 @@ def pseudocritical_mccain(*, gas_specific_gravity_air: float,
                          dry_hydrocarbon_gas: bool) -> PseudocriticalProperties:
     """Return Ppc [psia], Tpc [°R] using McCain's printed Sutton correlations.
 
-    Gravity is relative to air=1; the admitted subset is 0.57–1.68 inclusive.
+    Gravity is relative to air=1; the admitted subset is 0.553–1.68 inclusive.
     Requires a dry hydrocarbon gas, without nonhydrocarbon corrections.
     No physical critical point, Z, phase state or standard volume is predicted.
     """
