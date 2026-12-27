@@ -19,6 +19,12 @@ _RATES = frozenset(item.name for item in fields(Rates)) - {"filled"}
 SMALLEST, LARGEST = 1e-9, 1e9
 
 
+def usable_speed(test: PumpedWellTest) -> float | None:
+    """The speed of a test, or None when a rate cannot be divided by it."""
+    speed = test.speed_rpm
+    return float(speed) if speed is not None and SMALLEST <= speed <= LARGEST else None
+
+
 class ChosenTest:
     """The test of one date that answers the question.
 

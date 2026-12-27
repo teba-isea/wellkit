@@ -17,7 +17,7 @@ from ._boundary import public as _public
 from ._errors import WellkitError
 from ._validation import _date, _number, _rejection, shown
 from .pumped_test import PumpedWellTest, _tests, _wells
-from ._kernels.chosen_test import LARGEST, SMALLEST, ChosenTest, WellTests
+from ._kernels.chosen_test import LARGEST, SMALLEST, ChosenTest, WellTests, usable_speed
 
 __stability__ = "stable"
 
@@ -76,9 +76,8 @@ class RateNow:
 
     ``value``, ``low``, ``high`` and ``test_value`` are in STB/d for rates and psi for intake
     pressure. The central value comes from the last valid test, of ``test_date``, ``age_days`` old,
-    and the range is that of its age; ``valid_age_days`` is the same number. ``past_misses`` and
-    ``past_wells`` are what the range was made of; ``own_well_misses`` of them come from this
-    well. ``diagnostics`` holds
+    and the range is that of its age. ``past_misses`` and ``past_wells`` are what the range was
+    made of; ``own_well_misses`` of them come from this well. ``diagnostics`` holds
     ``later_test_skipped`` (a newer valid test has no usable value or speed),
     ``speed_changed`` (10 % or more since the test), ``own_well_in_range`` and
     ``own_misses_left_out`` (misses of this well that the question could not have known).
@@ -99,7 +98,6 @@ class RateNow:
     level: float
     test_date: date
     age_days: int
-    valid_age_days: int
     test_value: float
     past_misses: int
     past_wells: int
@@ -195,11 +193,6 @@ def _positive(value, code: str, field: str, unit: str) -> float:
     return _number(value, code, field, unit, minimum=SMALLEST, maximum=LARGEST)
 
 
-def _speed(test: PumpedWellTest) -> float | None:
-    speed = test.speed_rpm
-    return float(speed) if speed is not None and SMALLEST <= speed <= LARGEST else None
-
-
 def _read(tests, quantity: str, compute_missing_rates: bool, field: str = "tests",
           as_of: date | None = None) -> WellTests:
     """The valid tests of one well as ``quantity`` reads them, in order and up to ``as_of``."""
@@ -216,7 +209,7 @@ def _read(tests, quantity: str, compute_missing_rates: bool, field: str = "tests
         raise _rejection("test_after_as_of", "tests", "tests must not be dated after the date asked")
     return WellTests(rows, (name, "speed_rpm") if by_speed else (name,), ratios=True,
                      compute_missing_rates=compute_missing_rates, field=field,
-                     uses=None if by_speed else lambda t: (_speed(t), t.pressure_basis))
+                     uses=None if by_speed else lambda t: (usable_speed(t), t.pressure_basis))
 
 
 def _basis(tests: Sequence[ChosenTest], quantity: str, known: str | None, field: str) -> str | None:
@@ -468,7 +461,7 @@ def _estimate(read: WellTests, misses, well: str, as_of: date, speed_rpm, level:
     _basis(read.answering, misses.quantity, misses.pressure_basis, "tests")
     used = _latest(read, misses.quantity)
     by_speed = _spec(misses.quantity)[1]
-    test_value, test_speed = used.values[0], used.values[1] if by_speed else _speed(used.test)
+    test_value, test_speed = used.values[0], used.values[1] if by_speed else usable_speed(used.test)
     if speed_rpm is not None:
         speed_rpm = _positive(speed_rpm, "invalid_speed", "speed_rpm", "rpm")
     elif by_speed:
@@ -509,7 +502,7 @@ def _estimate(read: WellTests, misses, well: str, as_of: date, speed_rpm, level:
     result = RateNow(
         quantity=misses.quantity, as_of=as_of, value=value,
         low=value * exp(values[rank - 1]), high=value * exp(values[-rank]), level=level,
-        test_date=used.date, age_days=age, valid_age_days=age,
+        test_date=used.date, age_days=age,
         test_value=test_value, past_misses=len(values),
         past_wells=wells, own_well_misses=own, diagnostics=tuple(flags),
         computed_rates=used.computed)
@@ -635,7 +628,7 @@ def _compare(earlier: WellTests, new: ChosenTest, misses, well: str, level: floa
     by_speed = _spec(misses.quantity)[1]
     _basis((new,), misses.quantity, misses.pressure_basis, "new_test")
     observed = new.values[0]
-    speed = new.values[1] if by_speed else _speed(new.test)
+    speed = new.values[1] if by_speed else usable_speed(new.test)
     expected, values = _estimate(earlier, misses, well, new.date, speed, level, before=True)
     miss = log(observed / expected.value)
     # Compare on the scale of the result, so that "outside" agrees with low and high exactly.
@@ -683,7 +676,7 @@ def _rates_now(wells: Mapping[str, Sequence[PumpedWellTest]], *, misses: PastMis
             sources[well] = None
             if speed_otherwise == "last_test" and read.answering:
                 last = read.answering[-1]
-                speed, sources[well] = None if last.differs else _speed(last.test), "last_test"
+                speed, sources[well] = None if last.differs else usable_speed(last.test), "last_test"
         result, about = _answer(read, misses, well, as_of, speed, level)
         notes[well] = "; ".join(filter(None, (
             read.why_passed(result.test_date)[1], about))) or None

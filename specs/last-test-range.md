@@ -33,7 +33,7 @@ A value or speed of 0 or below is left out and counted. Intake pressures must sh
 
 ## Outputs
 
-Frozen records `PastMisses`, `RateNow`, `NextTest` and `NewTest` (see the [API reference](../docs/python-api/last_test.md)). Rates in STB/d, pressure in psi, widths as fractions, ages in days. `RateNow.valid_age_days` equals `age_days`, since the value and the age come from one valid test. Results are deterministic. Every answer carries the number of misses and wells behind it.
+Frozen records `PastMisses`, `RateNow`, `NextTest` and `NewTest` (see the [API reference](../docs/python-api/last_test.md)). Rates in STB/d, pressure in psi, widths as fractions, ages in days. Results are deterministic. Every answer carries the number of misses and wells behind it.
 
 `PastMisses.tests_skipped_computable` counts tests left out only because the rate is not reported and could be computed. `NextTest.age_days` is the age of the last valid test, and `last_test_older_than_learned_range` marks one older than the last age class.
 
