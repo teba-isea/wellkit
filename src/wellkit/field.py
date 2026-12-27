@@ -453,7 +453,7 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
         if code == "no_test" and any((test.water_cut or 0) > 1 for test in tests):
             reason += " A water cut is above 1: give it as a fraction, not a percent."
         made = {**_failed(well, code, reason), **last_known(well, tests),
-                **without_range(well, code, tests)}
+                **({} if refusal else without_range(well, code, tests))}
         if made.get(name) is not None:
             _doubted(made, data, well, made["test_date"])
             if no_oil:

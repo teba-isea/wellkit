@@ -197,3 +197,13 @@ def test_the_reasons_to_refuse_a_well_come_in_one_order_in_every_question(more, 
                                compute_missing_rates=True))
     assert row["status"] == liquid
     assert ("no_oil" in (row["notes"] or "")) is (liquid == "ok")
+
+
+def test_an_unreadable_row_refuses_a_well_whose_tests_have_no_speed():
+    broken = {"well": "X-04", "date": date(2025, 1, 6), "oil_rate_stb_day": float("inf")}
+    table = pl.DataFrame([*({**row, "speed_rpm": None} if row["well"] == "X-04" else row
+                            for row in ROWS), broken], infer_schema_length=None)
+    row = _x04(field.rates_now(table, as_of=TODAY, compute_missing_rates=True))
+    assert row["status"] == "invalid_tests" and "2025-01-06" in row["reason"]
+    assert row["oil_rate_stb_day"] is None
+    assert row["test_date"] == X04["date"]         # its last readable test is still shown
