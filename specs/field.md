@@ -48,13 +48,18 @@ incomplete month is seen a month late.
   correct it or test again.
 - One rule chooses the test in every question (`_kernels/chosen_test.py`): the newest valid one with what
   the question needs. A rejected or impossible test gives no value, speed or last producing test. Records of one date conflict only when they differ in what it reads; then the row
-  says `conflicting_tests` and shows neither. A newer test that could not serve is said in the row.
+  says `conflicting_tests` and shows neither, also when that date is only the last producing test or the
+  last test with oil: the reason then names the date and no rate. The order of the rows of a table
+  never matters. A newer test that could not serve is said in the row.
 - The state of a well is settled before the question (`_kernels/field/state.py`), and refuses in one
   order: a row that cannot be read, stopped, no oil or oil below zero where oil is asked, an impossible
   latest measurement. `forecast` has its own states, of months; `job_outcomes` asks of a past date and
   refuses only for a row that cannot be read.
 - A reading gives the speed only when it is not older than the test used, and a later valid test that
-  reports only a speed wins over it. A reading after a stop does not lift it; the reason says the well
+  reports only a speed wins over it. When the records of the date that would give the speed disagree
+  about it, none does: a rate is refused with `conflicting_tests`, or `conflicting_readings` for two
+  readings of one time, and shows the last test as measured; the intake pressure needs no speed and
+  leaves it blank. A reading after a stop does not lift it; the reason says the well
   may have restarted.
 - `suspect_tests` chooses per well the rate compared: liquid with diluent when reported at least as
   often as oil, else oil. Tests not compared are counted with the reason.

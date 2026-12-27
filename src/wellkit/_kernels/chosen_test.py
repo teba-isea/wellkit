@@ -84,7 +84,7 @@ class WellTests:
         for day, group in groupby(dated, key=lambda t: t.date):
             records = tuple(group)
             if len(records) > 1:         # an exactly repeated record is one test
-                records = tuple(dict.fromkeys(records))
+                records = tuple(sorted(dict.fromkeys(records), key=repr))
             found = [self._read(test, needs, ratios, compute_missing_rates) for test in records]
             able = [item for item in found if item[1] is not None]
             if not able:

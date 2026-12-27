@@ -148,7 +148,13 @@ def _read_tests(tests, as_of: date | None, pumps=None, tolerance: float = 0.05) 
             result.broken[well] = (code, reason)
             result.bad_rows.append((well, None, code, reason))
     found: dict = {}
-    for index, row in enumerate(rows.iter_rows(named=True)):
+    # In an order of their own: that of the table must not choose between records of one date.
+    listed = list(enumerate(rows.iter_rows(named=True)))
+    records_on = Counter((row["well"], row["date"]) for _, row in listed)
+    listed.sort(key=lambda item: (item[1]["well"], item[1]["date"],
+                                  repr(sorted(item[1].items()))
+                                  if records_on[item[1]["well"], item[1]["date"]] > 1 else ""))
+    for index, row in listed:
         well, day = row["well"], row["date"]
         if as_of is not None and day > as_of:
             result.later += 1
@@ -164,7 +170,6 @@ def _read_tests(tests, as_of: date | None, pumps=None, tolerance: float = 0.05) 
                        "Correct or drop the row."))
             result.bad_rows.append((well, day, error.code, str(error)))
     for well, records in found.items():
-        records.sort(key=lambda test: test.date)
         if installed:
             try:
                 records = list(_pumped.with_pump_displacement(records, installed.get(well, ())))
@@ -330,7 +335,7 @@ def _learn(wells: dict, quantity: str, compute_missing_rates: bool):
 
 
 def _speed_now(speed) -> dict:
-    return {"speed_rpm": speed.rpm, "speed_date": speed.date, "speed_from": speed.source}
+    return {} if speed is None else {"speed_rpm": speed.rpm, "speed_date": speed.date, "speed_from": speed.source}
 
 
 def _rare_basis(wells: Mapping) -> str:
@@ -358,7 +363,7 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
     name, _ = _last._spec(quantity)
     value_last = "last_test_psi" if quantity == "intake_pressure" else "last_test_stb_day"
     data = _read_tests(tests, as_of)
-    read_on = {}         # well -> (day, speed) of its latest reading
+    read_on = {}         # well -> (day, speeds) of its latest reading
     if readings is not None:
         zone = frame(readings, "readings").collect_schema().get("time")
         zone = getattr(zone, "time_zone", None) or "UTC"
@@ -368,14 +373,17 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
         if "speed_rpm" in read.columns:
             read = read.drop_nulls("time").sort("time")
             days = read["time"].dt.convert_time_zone(zone).dt.date().to_list()
+            newest = {}
             for day, row in zip(days, read.iter_rows(named=True)):
                 if day <= as_of and row["speed_rpm"] is not None:
-                    read_on[row["well"]] = day, row["speed_rpm"]
+                    if newest.get(row["well"]) != row["time"]:
+                        newest[row["well"]], read_on[row["well"]] = row["time"], (day, set())
+                    read_on[row["well"]][1].add(row["speed_rpm"])
     by_speed = _last._spec(quantity)[1]
     read_as = {well: _last._read(records, quantity, compute_missing_rates)
                for well, records in data.sound.items()}
-    states = settle(data, readings=read_on, tested={
-        well: found.answering[-1] for well, found in read_as.items() if found.answering})
+    tested = {well: found.answering[-1] for well, found in read_as.items() if found.answering}
+    states = settle(data, readings=read_on, tested=tested)
     wells = {well: records for well, records in data.sound.items() if well not in data.broken}
     used = {"as_of": as_of, "quantity": quantity, "level": level,
             "compute_missing_rates": compute_missing_rates, "tests_after_as_of_ignored": data.later}
@@ -407,8 +415,8 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
         """What the last test still gives without a range; {} when it gives nothing."""
         state, columns = states[well], (name, value_last)
         try:
-            if code == "too_few_misses" and read_as.get(well) and read_as[well].answering:
-                chosen, now = read_as[well].answering[-1], state.speed
+            if code == "too_few_misses" and well in tested:
+                chosen, now = tested[well], state.speed
                 value = chosen.values[0]
                 if by_speed:
                     value = value * now.rpm / chosen.values[1]
@@ -416,7 +424,7 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
                               "no range: too few past comparisons of these wells to learn one",
                               computed=_marks(data, well, chosen), **_speed_now(now))
             if (by_speed and not state.stopped and not state.no_oil and not state.speed
-                    and all(test.speed_rpm is None for test in tests)):
+                    and not state.speed_conflict and all(test.speed_rpm is None for test in tests)):
                 found = _reported(tests, name, compute_missing_rates)
                 if found.answering:
                     return _alone(found, found.answering[-1].values[0], columns, as_of,
@@ -429,10 +437,9 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
 
     def row_of(well: str) -> dict:
         state, answer = states[well], answers.get(well)
-        refusal = state.refusal(needs_oil=quantity == "oil")
+        refusal = state.refusal(needs_oil=quantity == "oil", needs_speed=by_speed and well in tested)
         if refusal and refusal is not state.unreadable:
-            return _failed(well, refusal.code, refusal.reason,
-                           **last_known(well, (refusal.last,) if refusal.last else ()))
+            return _failed(well, refusal.code, refusal.reason, **last_known(well, refusal.last))
         no_oil = None if quantity == "intake_pressure" else state.no_oil
         if answer and (rate := answer.rate_now):
             made = _failed(well, answer.status, answer.reason, **{
@@ -871,7 +878,7 @@ def diluent_need(tests, *, as_of: date, target_api: float, crude_api: float | No
         light = _per_well("diluent_api", well, given, diluent_api)
         if refusal := state.refusal(needs_oil=True):
             records.append(_failed(well, refusal.code, refusal.reason,
-                                   test_date=refusal.last and refusal.last.date))
+                                   test_date=refusal.last[0].date if refusal.last else None))
             continue
         if not state.tests:
             records.append(_failed(well, "no_recent_test", f"no test up to {as_of}"))

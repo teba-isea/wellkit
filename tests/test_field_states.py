@@ -67,3 +67,57 @@ def test_an_impossible_test_does_not_stop_a_well_either():
     zero = {**IMPOSSIBLE, "oil_rate_stb_day": 0.0, "water_rate_stb_day": 0.0, "speed_rpm": 0.0}
     now = _now(_test(28, oil_rate_stb_day=300.0, speed_rpm=100.0), zero, PRESSURE)
     assert (now["status"], now["oil_rate_stb_day"]) == ("value_without_range", 300.0)
+
+
+def _orders(*rows):
+    return rows, tuple(reversed(rows))
+
+
+GOOD = _test(25, oil_rate_stb_day=300.0, speed_rpm=100.0)
+
+
+def test_records_of_a_date_that_disagree_about_the_speed_give_none():
+    pair = _test(5, speed_rpm=100.0), _test(5, speed_rpm=200.0)
+    first, second = (_now(*rows, readings=_readings((10, 120.0))) for rows in _orders(GOOD, *pair))
+    assert first == second
+    assert (first["status"], first["oil_rate_stb_day"], first["speed_rpm"]) == (
+        "conflicting_tests", None, None)
+    assert str(_day(5)) in first["reason"] and "speed" in first["reason"]
+    assert (first["last_test_stb_day"], first["test_date"]) == (300.0, _day(25))
+    # The pressure needs no speed; a pair that agrees gives it.
+    psi = _test(25, intake_pressure_psi=400.0, pressure_basis="gauge", speed_rpm=100.0)
+    row = _now(psi, *pair, readings=_readings((10, 120.0)), quantity="intake_pressure")
+    assert (row["intake_pressure_psi"], row["speed_rpm"], row["speed_date"]) == (400.0, None, None)
+    same = _now(GOOD, pair[1], {**pair[1], "casing_pressure_psi": 50.0, "pressure_basis": "gauge"}, readings=_readings((10, 120.0)))
+    assert (same["oil_rate_stb_day"], same["speed_rpm"]) == (600.0, 200.0)
+
+
+@pytest.mark.parametrize("speeds", [(100.0, 200.0), (0.0, 200.0)])
+def test_two_readings_of_one_time_that_disagree_give_no_speed(speeds):
+    pairs = [(5, speed) for speed in speeds]
+    first, second = (_now(GOOD, readings=_readings((10, 120.0), *order)) for order in _orders(*pairs))
+    assert first == second
+    assert (first["status"], first["oil_rate_stb_day"]) == ("conflicting_readings", None)
+    assert first["last_test_stb_day"] == 300.0
+
+
+@pytest.mark.parametrize("last, status, said", [
+    ({"speed_rpm": 0.0}, "stopped_well", f"last producing test {_day(25)}"),
+    ({"oil_rate_stb_day": 0.0, "water_rate_stb_day": 300.0}, "no_oil",
+     f"last test with oil {_day(25)} (its records disagree)")])
+def test_records_that_disagree_are_not_shown_as_the_last_producing_test(last, status, said):
+    twin = {**GOOD, "oil_rate_stb_day": 500.0}
+    first, second = (_now(*rows) for rows in _orders(GOOD, twin, _test(5, **last)))
+    assert first == second
+    assert (first["status"], first["last_test_stb_day"]) == (status, None)
+    assert first["reason"].endswith(said)
+    assert _now(GOOD, dict(GOOD, casing_pressure_psi=50.0, pressure_basis="gauge"), _test(5, **last))["last_test_stb_day"] == 300.0
+
+
+def test_the_order_of_the_rows_does_not_choose_the_words_either():
+    twins = (_test(5, water_rate_stb_day=-5.0), _test(5, water_cut=1.5),
+             _test(5, oil_rate_stb_day=200.0, computed="oil_rate_stb_day"),
+             _test(5, oil_rate_stb_day=200.0, computed="water_rate_stb_day", casing_pressure_psi=1.0,
+                   pressure_basis="gauge"))
+    first, second = (_now(*rows) for rows in _orders(GOOD, *twins))
+    assert first == second

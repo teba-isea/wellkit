@@ -84,6 +84,7 @@ it the row says `rate_computable_not_reported`.
 | `stopped_well` | The latest valid test (or a newer reading) reads a zero rate or speed, or, in `forecast`, the last month had no oil: no rate, range or forecast, and out of the total |
 | `no_oil` | The latest valid test that measured oil read none while the well gave water or liquid (or water cut 1): no oil rate, change or diluent need, out of totals. Liquid questions answer, with the note `no_oil`. `forecast` says it for a last month with water and no oil |
 | `oil_below_zero` | That test's water and diluent are more than its liquid: a contradiction, with no oil rate until it is corrected or marked `valid=False` |
+| `conflicting_tests`, `conflicting_readings` | Two records of one date, or two speed readings of one time, disagree in what the question needs, the speed included: neither is used. Keep one, or mark a test you reject `valid=False` |
 | `centre_outside_range` | `forecast`: past forecasts missed to one side, so the range does not hold the number; it stays in the total |
 | `value_without_range` | A value with no range, or `rate_changes` not tested against past noise or without causes; `range_reason` says which. A `forecast` total with no range has it too |
 | `other_interval` | `rate_changes`: no test inside `min_days` to `max_days`, so the change is from the nearest one outside, its days said |
