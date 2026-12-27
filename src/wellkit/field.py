@@ -232,7 +232,9 @@ def _read_pumps(pumps) -> tuple[dict, dict]:
 
 
 def _read_monthly(monthly, cutoff: date | None = None) -> tuple[dict, dict, list, int]:
-    """(well -> month -> row), (well -> names computed), every well, rows after ``cutoff``."""
+    """(well -> month -> row), (well -> names computed), every well, rows after ``cutoff``.
+
+    A well whose rows are all after ``cutoff`` is there with no months."""
     rows = typed(monthly, "monthly")
     _names(rows, "monthly")
     if rows["month"].null_count():
@@ -241,10 +243,10 @@ def _read_monthly(monthly, cutoff: date | None = None) -> tuple[dict, dict, list
     computed: dict = {}
     later = 0
     for row in rows.iter_rows(named=True):
+        months = found.setdefault(row["well"], {})
         if cutoff is not None and row["month"] > cutoff:
             later += 1
             continue
-        months = found.setdefault(row["well"], {})
         if row["month"] in months:
             months[row["month"]] = None   # two rows of one month: refused when the well is read
         else:
@@ -949,6 +951,9 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
     table, computed, names, later = _read_monthly(monthly, cutoff)
     histories, failed = {}, {}
     for well in names:
+        if not table[well]:
+            failed[well] = ("insufficient_data", f"no month up to {cutoff}")
+            continue
         try:
             histories[well] = _history(table[well], cutoff)
         except WellkitError as error:
