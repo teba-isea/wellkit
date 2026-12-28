@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+<a id="0100"></a>
+## [0.10.0] - 2026-12-28
+
+`wellkit.tables` and `wellkit.field` turn a workbook of well tests into answers about each well, and the new
+package `wellkit-mcp` lets you ask for them from Claude.
 
 New calculations for progressing cavity pumps, rod strings, diluent, viscosity and heavy oil,
 well tests, data quality, relative permeability, gas wells, aquifer influx, deviated wells, tubing with

@@ -2,7 +2,7 @@
 
 The 80 % range of what each well will produce in the next months, and of the total of the wells,
 learned from how past forecasts of those wells missed. **For a table of monthly volumes, use
-[`field.forecast`](field.md) instead.** In the next release: [how to install it](../status.md).
+[`field.forecast`](field.md) instead.**
 
 ```python
 from calendar import monthrange

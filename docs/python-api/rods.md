@@ -1,6 +1,6 @@
 # wellkit.rods
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 Rod string of a progressing cavity pump. Field units. Contract: [rods](../../specs/rods.md). Example: [examples/rods.py](../../examples/rods.py).
 

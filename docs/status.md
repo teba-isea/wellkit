@@ -2,23 +2,7 @@
 
 [Back to the README](../README.md)
 
-This is the only page that says how far you can rely on each part of Wellkit. It describes the next release. The rules for changing or removing a name are in [API stability](stability.md).
-
-## Install the next release
-
-The latest release on PyPI is **0.9.0**. These modules are not in it: `changes`, `diluent_plan`, `field`, `finite_aquifer`, `forecast_range`, `gas_deliverability`, `heavy_oil`, `last_test`, `outcome`, `pump_choice`, `pumped_test`, `quality`, `relative_permeability`, `rods`, `survey`, `tables`, `viscosity` and `well_allocation`.
-
-Until the next release, install them from a copy of the repository:
-
-```sh
-git clone https://github.com/teba-isea/wellkit
-cd wellkit
-python -m pip install ".[tables]"
-```
-
-`[tables]` adds Polars and the spreadsheet reader that `field` and `tables` need. Leave it out if you use neither.
-
-The other modules are in 0.9.0, some without their newest functions and options. The [changelog](../CHANGELOG.md) lists every one under Unreleased.
+This is the only page that says how far you can rely on each part of Wellkit. It describes version 0.10.0. The rules for changing or removing a name are in [API stability](stability.md).
 
 ## Three levels
 
@@ -32,7 +16,7 @@ The other modules are in 0.9.0, some without their newest functions and options.
 
 ## Experimental
 
-None of these was in 0.9.0. They stay experimental until field data support their rules.
+All of these are new in 0.10.0. They stay experimental until field data support their rules.
 
 | Experimental | What it was checked against |
 | --- | --- |

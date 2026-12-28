@@ -1,6 +1,6 @@
 # Spreadsheets into standard tables: `wellkit.tables`
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 Read a workbook or a data export and get one of seven standard tables, with every row accounted for and every changed cell logged. Contract: [tables](../../specs/tables.md). Example: [examples/clean_workbook.py](../../examples/clean_workbook.py). Python only: `wellkit.call` answers these names with `table_function`.
 

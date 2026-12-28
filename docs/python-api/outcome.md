@@ -1,6 +1,6 @@
 # wellkit.outcome
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 What was measured after a job on a well? **For a table of jobs, use [`field.job_outcomes`](field.md) instead.** Field units, oil and liquid in STB/d, liquid without diluent. Contract: [job outcome](../../specs/job-outcome.md). Example: [examples/job_outcome.py](../../examples/job_outcome.py).
 

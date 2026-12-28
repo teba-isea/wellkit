@@ -24,7 +24,7 @@ python -m pip install "wellkit[tables]"
 
 `[tables]` adds what Wellkit needs to read your spreadsheets. Leave it out if you only use the calculations on the right.
 
-**The questions about your wells are not in 0.9.0, the latest release on PyPI.** Until the next one, [install them from the repository](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#install-the-next-release). That page also says what is experimental and what has been measured.
+The questions about your wells are new and experimental. [What is experimental and what has been measured](https://github.com/teba-isea/wellkit/blob/main/docs/status.md).
 
 ## Ask it from Claude
 

@@ -1,6 +1,6 @@
 # wellkit.diluent_plan
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 Diluent of several wells, by volume. **For a table of tests, use [`field.diluent_need`](field.md) instead.** Field units at 60 °F. Contract: [diluent-plan](../../specs/diluent-plan.md). Example: [examples/diluent_plan.py](../../examples/diluent_plan.py).
 
