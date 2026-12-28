@@ -41,7 +41,7 @@ Decisions that no source makes:
 
 ## From test records
 
-For a table of tests, [`field.diluent_need`](field.md) takes each well from its latest valid test with an oil rate up to `as_of`, at most `maximum_test_age_days` old: crude from the oil rate, diluent from the diluent rate, not known when not reported. The gravities are declared. A well without such a test has `status` `no_recent_test`.
+For a table of tests, [`field.diluent_need`](field.md) takes each well from its latest sound test with an oil rate up to `as_of`, at most `maximum_test_age_days` old: crude from the oil rate, diluent from the diluent rate, not known when not reported. The gravities are declared. A well without such a test has `status` `no_recent_test`.
 
 ## Outputs
 

@@ -183,7 +183,7 @@ def _stopped(sound) -> Refusal | None:
         if "" in states:
             return None
         if zero := states.keys() - {None}:
-            return _stop(day, f"the latest valid test, {day}, {_zero(min(zero), states[min(zero)])}",
+            return _stop(day, f"the latest sound test, {day}, {_zero(min(zero), states[min(zero)])}",
                          _last(sound, _produces, day))
     return None
 
@@ -225,7 +225,7 @@ def _no_oil(sound) -> Refusal | None:
                 "its liquid, so oil is below zero; correct it or set valid=False")
         elif gave_since or any(_wet(test) for test in group if measured_oil(test) is not None):
             code, reason = "no_oil", (
-                f"no oil: the latest valid test that measured oil, {day}, reads zero oil "
+                f"no oil: the latest sound test that measured oil, {day}, reads zero oil "
                 "and the well gives water or liquid")
         else:
             return None

@@ -131,7 +131,7 @@ def test_a_reading_of_zero_older_than_a_producing_test_does_not_stop_the_well():
     assert _now(_test(20, oil_rate_stb_day=300.0), readings=zero)["status"] == "stopped_well"
     # A later test that also reads zero is the one that says it.
     row = _now(GOOD, _test(5, speed_rpm=0.0), readings=zero)
-    assert row["status"] == "stopped_well" and f"latest valid test, {_day(5)}" in row["reason"]
+    assert row["status"] == "stopped_well" and f"latest sound test, {_day(5)}" in row["reason"]
 
 
 LIQUID = {"speed_rpm": 100.0, "diluent_rate_stb_day": 0.0}

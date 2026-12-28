@@ -98,7 +98,7 @@ Runs stops; `check_series`; shifts on the running values without duplicates, sli
 
 ### Repeatability
 
-A pair is two consecutive valid tests of a well, 1 to `max_days` apart, whose speeds differ by at most `max_speed_change_fraction`. For each quantity with a positive reading in both, the estimate over the pairs is σ = 1.4826 median|ln(b/a)| / √2: 1.4826 makes the median absolute deviation, here about zero, consistent with the standard deviation of a normal law, and √2 takes the difference of two independent readings to one. With fewer than 10 pairs it is None. It includes real changes between the tests, so it tends to overstate the meter. The minimum of 10 pairs is a Wellkit choice. The hand case in `tests/test_quality.py` alternates two rates by a factor 1.1.
+A pair is two consecutive tests of a well, neither rejected, 1 to `max_days` apart, whose speeds differ by at most `max_speed_change_fraction`. For each quantity with a positive reading in both, the estimate over the pairs is σ = 1.4826 median|ln(b/a)| / √2: 1.4826 makes the median absolute deviation, here about zero, consistent with the standard deviation of a normal law, and √2 takes the difference of two independent readings to one. With fewer than 10 pairs it is None. It includes real changes between the tests, so it tends to overstate the meter. The minimum of 10 pairs is a Wellkit choice. The hand case in `tests/test_quality.py` alternates two rates by a factor 1.1.
 
 ## Cost
 

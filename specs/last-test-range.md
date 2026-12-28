@@ -4,7 +4,7 @@
 
 **Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
 
-Contract 1, implemented as `wellkit.last_test`. It answers, for one pumped well: what is its liquid rate, net oil rate or pump intake pressure now, how wide is the doubt, when is the range wider than the user can accept, and how unusual is a new test. The central value is the last valid test. The range is learned from the user's own tests of many wells. It is a range for what a test would read, not for the true rate. It does not forecast a decline, does not reject data and does not say that a test should be run for economic reasons.
+Contract 1, implemented as `wellkit.last_test`. It answers, for one pumped well: what is its liquid rate, net oil rate or pump intake pressure now, how wide is the doubt, when is the range wider than the user can accept, and how unusual is a new test. The central value is the last usable test. The range is learned from the user's own tests of many wells. It is a range for what a test would read, not for the true rate. It does not forecast a decline, does not reject data and does not say that a test should be run for economic reasons.
 
 ## Inputs
 
@@ -15,13 +15,13 @@ A test (`pumped_test.PumpedWellTest`) has a `date`, and optionally `speed_rpm`, 
 ## Rules
 
 1. The expected value of a test is the earlier test brought to the new speed, `X_hat = X_j * N_i / N_j` for rates (displacement proportional to speed) and `X_hat = X_j` for intake pressure. Test `j` is the last valid one of an earlier date that has the quantity, and the speed for a rate.
-2. The miss of a valid test `i` is `e_i = ln(X_i / X_hat)`. Its age is the days since test `j`. A test without a test `j`, or with an age above the last limit, gives no miss. A new test to judge (rule 6) may be valid or not.
+2. The miss of a usable test `i` is `e_i = ln(X_i / X_hat)`. Its age is the days since test `j`. A test without a test `j`, or with an age above the last limit, gives no miss. A new test to judge (rule 6) may be valid or not.
 3. Age classes: the first runs from 0 to the first limit, each next one from the previous limit plus one day to its own limit.
 4. With the `n` misses of a class sorted, `k = floor((n + 1) * (1 - level) / 2)`. The range is from `X_hat * exp(e_(k))` to `X_hat * exp(e_(n+1-k))`, the k-th smallest and k-th largest miss.
 5. A class gives a range only with `k >= 1`, at least 30 misses and at least 10 wells.
 6. Surprise of a new test with miss `s`: `p = min(1, 2 * (min(#{e <= s}, #{e >= s}) + 1) / (n + 1))`. The test is outside the range exactly when `p <= 1 - level`.
 7. Misses of the asked well dated after `as_of` are not used; when judging a new test, those dated on its day or later are not used either. So a test never judges itself, provided the well has the same name in both places.
-8. The relative width of a class is `exp(e_(n+1-k)) - exp(e_(k))`. The range is too wide from the first day of the first class whose width is above `max_relative_width`, counted from the last valid test. If a class without range comes first, no day is given. If no day is given and the last valid test is older than the last age limit, the question is refused (`stale_test`).
+8. The relative width of a class is `exp(e_(n+1-k)) - exp(e_(k))`. The range is too wide from the first day of the first class whose width is above `max_relative_width`, counted from the last usable test. If a class without range comes first, no day is given. If no day is given and the last usable test is older than the last age limit, the question is refused (`stale_test`).
 
 ## Classes, tables and readings without a ratio
 
@@ -35,7 +35,7 @@ A value or speed of 0 or below is left out and counted. Intake pressures must sh
 
 Frozen records `PastMisses`, `RateNow`, `NextTest` and `NewTest` (see the [API reference](../docs/python-api/last_test.md)). Rates in STB/d, pressure in psi, widths as fractions, ages in days. Results are deterministic. Every answer carries the number of misses and wells behind it.
 
-`PastMisses.tests_skipped_computable` counts tests left out only because the rate is not reported and could be computed. `NextTest.age_days` is the age of the last valid test, and `last_test_older_than_learned_range` marks one older than the last age class.
+`PastMisses.tests_skipped_computable` counts tests left out only because the rate is not reported and could be computed. `NextTest.age_days` is the age of the last usable test, and `last_test_older_than_learned_range` marks one older than the last age class.
 
 `rate_now` also compares the test behind the value with the range that the tests before it give for its date and speed, at `level`, with the rule of `compare_new_test`. `last_test_expected_low` and `last_test_expected_high` hold that range. Diagnostics: `last_test_outside_expected_range` (the well changed or the test is wrong; the value still follows the test) and `last_test_not_judged` (no comparison possible). The row `reason` of `field.rates_now` says either. A good test falls outside with a frequency near 1 - `level`, when past and future misses are exchangeable.
 
@@ -47,9 +47,9 @@ Frozen records `PastMisses`, `RateNow`, `NextTest` and `NewTest` (see the [API r
 | `invalid_date`, `unordered_tests` | A date is not a date, or tests are out of order |
 | `invalid_speed`, `invalid_rate`, `invalid_pressure` | A number that is not finite and positive, or a rate question without speed |
 | `invalid_option`, `invalid_age_limits`, `invalid_level`, `invalid_width`, `invalid_misses` | A wrong argument |
-| `no_test` | No valid test with the value, and the speed for a rate |
+| `no_test` | No usable test with the value, and the speed for a rate |
 | `test_after_as_of` | A test is dated after the date asked, or not before the new test |
-| `stale_test` | The last valid test is older than the last age limit (for `next_test_due`, only when no day would be given) |
+| `stale_test` | The last usable test is older than the last age limit (for `next_test_due`, only when no day would be given) |
 | `too_few_misses` | Fewer misses or wells than rule 5 asks |
 
 ## Assumptions and uncertainty

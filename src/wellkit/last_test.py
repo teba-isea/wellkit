@@ -40,7 +40,7 @@ _SPEED_CHANGE = 0.1
 class PastMiss:
     """How one test differed from the one before it: ``log_miss = ln(read / expected)``.
 
-    Both tests are valid ones; ``age_days`` is the days between them.
+    Neither test is a rejected one; ``age_days`` is the days between them.
     """
 
     well: str
@@ -54,7 +54,7 @@ class PastMisses:
     """The past misses of one quantity, and the age classes the user chose for them.
 
     With ``age_limits_days=(30, 90)`` the classes are 0 to 30 days and 31 to 90 days since the
-    last valid test. ``pressure_basis`` is that of the tests behind intake pressure misses.
+    last usable test. ``pressure_basis`` is that of the tests behind intake pressure misses.
     ``values_not_positive`` counts readings or speeds of 0 or below, which have no ratio and are
     left out. ``tests_skipped_computable`` counts tests left out only because the rate is not
     reported: ``compute_missing_rates=True``, or a ``water_cut_basis``, would give it.
@@ -75,10 +75,10 @@ class RateNow:
     """The last test carried to ``as_of``, with the range for a test taken then.
 
     ``value``, ``low``, ``high`` and ``test_value`` are in STB/d for rates and psi for intake
-    pressure. The central value comes from the last valid test, of ``test_date``, ``age_days`` old,
+    pressure. The central value comes from the last usable test, of ``test_date``, ``age_days`` old,
     and the range is that of its age. ``past_misses`` and ``past_wells`` are what the range was
     made of; ``own_well_misses`` of them come from this well. ``diagnostics`` holds
-    ``later_test_skipped`` (a newer valid test has no usable value or speed),
+    ``later_test_skipped`` (a newer test, not rejected, has no value or speed that can be used),
     ``speed_changed`` (10 % or more since the test), ``own_well_in_range`` and
     ``own_misses_left_out`` (misses of this well that the question could not have known).
 
@@ -123,7 +123,7 @@ class AgeRange:
 class NextTest:
     """When the range of a well becomes wider than the user's limit.
 
-    ``after_days`` counts from ``valid_test_date``, the last valid test: it is the first day of
+    ``after_days`` counts from ``valid_test_date``, the last usable test: it is the first day of
     the first age class that is too wide, so 0 means that even a test just taken is not that precise. It is None when no
     class up to ``known_through_days`` is too wide, which ``diagnostics`` explains:
     ``within_limit`` (all classes are narrow enough) or ``too_few_misses`` (a class has no range).
@@ -195,7 +195,7 @@ def _positive(value, code: str, field: str, unit: str) -> float:
 
 def _read(tests, quantity: str, compute_missing_rates: bool, field: str = "tests",
           as_of: date | None = None) -> WellTests:
-    """The valid tests of one well as ``quantity`` reads them, in order and up to ``as_of``."""
+    """The usable tests of one well as ``quantity`` reads them, in order and up to ``as_of``."""
     name, by_speed = _spec(quantity)
     rows = _tests(tests, field)
     for index, test in enumerate(rows):
@@ -240,7 +240,7 @@ def learn_misses(wells: Mapping[str, Sequence[PumpedWellTest]], *, quantity: Qua
         compute_missing_rates: bool = False) -> PastMisses:
     """Collect how past tests of many wells missed the next one.
 
-    Every valid test is compared with the last earlier-dated valid test of the same well that has
+    Every usable test is compared with the last earlier-dated usable test of the same well that has
     the value (an exactly repeated record counts once): rates as
     ``value x speed_now / speed_then``, pressure unchanged. Its age is the days between them;
     without an earlier one, or beyond the last limit, it is left out. Blank rates
@@ -449,7 +449,7 @@ def _kept(entry, well: str, as_of: date, before: bool):
 def _latest(read: WellTests, quantity: str) -> ChosenTest:
     """The test the value comes from; refuses when the records of its date disagree."""
     name, by_speed = _spec(quantity)
-    used = read.latest("no_test", f"no valid test has {name}{' and speed_rpm' if by_speed else ''}")
+    used = read.latest("no_test", f"no usable test has {name}{' and speed_rpm' if by_speed else ''}")
     used.test
     return used
 
@@ -468,7 +468,7 @@ def _estimate(read: WellTests, misses, well: str, as_of: date, speed_rpm, level:
         raise _rejection("invalid_speed", "speed_rpm", "a rate needs the current speed_rpm")
     age = (as_of - used.date).days
     if age > limits[-1]:
-        raise _rejection("stale_test", "as_of", f"the last valid test is {age} days old and the "
+        raise _rejection("stale_test", "as_of", f"the last usable test is {age} days old and the "
                          f"learned range ends at {limits[-1]}", value=age, unit="days",
                          limit=limits[-1])
     # A well never helps to judge a date with its own misses from that date (or later).
@@ -585,7 +585,7 @@ def next_test_due(tests: Sequence[PumpedWellTest], *, misses: PastMisses, well: 
                          "the first age class has too few past misses for a range at this level: "
                          f"{_described(kept, limits)}", value=ranges[0].past_misses)
     if after is None and age > limits[-1]:     # "no test due" cannot be said of an old test
-        raise _rejection("stale_test", "as_of", f"the last valid test is {age} days old and the "
+        raise _rejection("stale_test", "as_of", f"the last usable test is {age} days old and the "
                          f"learned range ends at {limits[-1]}", value=age, unit="days",
                          limit=limits[-1])
     if age > limits[-1]:
@@ -603,7 +603,7 @@ def compare_new_test(tests: Sequence[PumpedWellTest], new_test: PumpedWellTest, 
     """How unusual ``new_test`` is, given the earlier ``tests`` of the same well.
 
     All ``tests`` must be dated before it. It is judged whether it is marked valid or not; of
-    ``tests`` only the valid ones are read. Its own miss, if ``misses`` was learned with it, is
+    ``tests`` only those not rejected are read. Its own miss, if ``misses`` was learned with it, is
     left out together with any later miss of the well.
     """
     level = _level(level)

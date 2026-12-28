@@ -4,7 +4,7 @@
 
 The rate or intake pressure of a pumped well now, with a range learned from how past tests missed the next one. Contract: [last-test-range](../../specs/last-test-range.md). Example: [last_test_range.py](../../examples/last_test_range.py).
 
-The central value is the last valid test, with rates scaled by `speed_now / speed_then`. It is not a model of the well and not more accurate than the test. The range is what another test could read.
+The central value is the last usable test, with rates scaled by `speed_now / speed_then`. It is not a model of the well and not more accurate than the test. The range is what another test could read.
 
 ## Records
 
@@ -16,7 +16,7 @@ Tests are [`pumped_test.PumpedWellTest`](pumped_test.md) records; `pumped_test.b
 - `suggest_age_limits(wells, quantity=, most_classes=)` → limits that give each class 30 past misses from 10 wells, read from the ages only.
 - For every well of a table of tests, [`field.rates_now`](field.md) answers one row each, and `field.suspect_tests` compares each test with the earlier ones.
 - `rate_now(tests, *, misses, well, as_of, speed_rpm, level)` → `RateNow`: `value`, `low`, `high`, `test_date`, `age_days`, `test_value`, `past_misses`, `past_wells`, `own_well_misses`, `diagnostics`. `speed_rpm` may be `None` only for intake pressure.
-- `next_test_due(tests, *, misses, well, as_of, max_relative_width, level)` → `NextTest`: `after_days` and `due_date` counted from `valid_test_date`, and one `AgeRange` per class. `max_relative_width=0.4` is a range of 40 % of the value from end to end at unchanged speed. The answer moves in steps at your age limits. A last valid test older than the last limit is refused (`stale_test`) unless a day can still be given.
+- `next_test_due(tests, *, misses, well, as_of, max_relative_width, level)` → `NextTest`: `after_days` and `due_date` counted from `valid_test_date`, and one `AgeRange` per class. `max_relative_width=0.4` is a range of 40 % of the value from end to end at unchanged speed. The answer moves in steps at your age limits. A last usable test older than the last limit is refused (`stale_test`) unless a day can still be given.
 - `compare_new_test(tests, new_test, *, misses, well, level)` → `NewTest`: `observed`, `p_value`, `outside_range` and `expected` (a `RateNow`). An unusual test is a reason to test again, not to discard it.
 
 `well` must be the name used when learning: the well's own misses from the date asked onwards are then left out.

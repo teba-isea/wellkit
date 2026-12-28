@@ -301,7 +301,7 @@ def _well_diluents(wells: Mapping[str, Sequence[PumpedWellTest]], *, crude_api: 
                   compute_missing_rates: bool = False) -> tuple[_WellDiluentRow, ...]:
     """Each well of a table for ``diluent_balance`` or ``share_diluent``, one row each.
 
-    The crude is the oil rate and the diluent the diluent rate of the latest valid test with an
+    The crude is the oil rate and the diluent the diluent rate of the latest usable test with an
     oil rate up to ``as_of``. A test without a diluent rate gives None, not 0. The gravities
     are yours and the same for all wells; to differ by well, make the ``WellDiluent`` yourself
     or group the wells. ``pumped_test.by_well`` makes ``wells`` from a table. Blank rates are
@@ -323,7 +323,7 @@ def _well_diluents(wells: Mapping[str, Sequence[PumpedWellTest]], *, crude_api: 
         try:
             found = WellTests(_tests(wells[well], "wells"), ("oil_rate_stb_day",), uses=reads,
                               compute_missing_rates=compute_missing_rates, as_of=as_of, field="wells")
-            latest = found.latest("no_recent_test", "no valid test with an oil rate in the "
+            latest = found.latest("no_recent_test", "no usable test with an oil rate in the "
                                   f"{maximum_test_age_days} days up to {as_of}",
                                   until=as_of,
                                   ages=(0, maximum_test_age_days))
