@@ -14,12 +14,11 @@ from . import diluent as _diluent
 from ._boundary import public as _public
 from ._errors import WellkitError
 from ._kernels.diluent_plan import pool_density, proportional_shares
-from ._validation import _iterable
+from ._validation import _date, _iterable, _number, _rejection
 from .diluent import VolumeMethod
 from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
-from .well import _date, _number, _rejection
-from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
-                                   conflict_reason, one_per_date, read_rates)
+from ._kernels.chosen_test import WellTests
+from ._kernels.pumped_test import blank_reason, computable, read_rates
 
 __stability__ = "stable"
 
@@ -284,7 +283,8 @@ def share_diluent(wells: tuple[WellDiluent, ...], *, total_diluent_stb_d: float,
 
 @dataclass(frozen=True, kw_only=True)
 class _WellDiluentRow:
-    """One well made from its latest test, or why it cannot be."""
+    """One well made from its latest test, or why it cannot be. ``passed_over`` counts the later
+    dates whose tests have no oil rate."""
 
     well: str
     status: str
@@ -292,6 +292,7 @@ class _WellDiluentRow:
     test_date: date | None
     well_diluent: WellDiluent | None
     computed_rates: tuple[str, ...] = ()
+    passed_over: int = 0
 
 
 def _well_diluents(wells: Mapping[str, Sequence[PumpedWellTest]], *, crude_api: float,
@@ -310,40 +311,32 @@ def _well_diluents(wells: Mapping[str, Sequence[PumpedWellTest]], *, crude_api: 
     _date(as_of, "as_of")
     _whole_days(maximum_test_age_days, "maximum_test_age_days")
     crude, light = _gravity(crude_api, "crude_api"), _gravity(diluent_api, "diluent_api")
+
+    def reads(test):
+        """The diluent rate of a test, and its name when it is blank and could be computed."""
+        return (read_rates(test, compute_missing_rates).diluent_rate_stb_day,
+                () if compute_missing_rates else computable(test, "diluent_rate_stb_day"))
+
     rows = []
     for well in sorted(wells):
-        used, note = None, None
+        used = None
         try:
-            dated = [t for t in _tests(wells[well], "wells") if t.valid and t.date is not None
-                     and t.date <= as_of]
-            tests = [t for t in dated
-                     if read_rates(t, compute_missing_rates).oil_rate_stb_day is not None]
-            test, differs = (one_per_date(tests) or [(None, False)])[-1]
-            blank = [t.date for t in dated if (test is None or t.date > test.date)
-                     and not compute_missing_rates and computable(t, "oil_rate_stb_day")]
-            if blank:
-                note = blank_reason(f"the test of {max(blank)}", ("oil_rate_stb_day",))
-            unbased = [t.date for t in dated if (test is None or t.date > test.date)
-                       and basis_missing(t, "oil_rate_stb_day")]
-            if unbased:
-                note = basis_reason(f"the test of {max(unbased)}")
-            if test is None or (as_of - test.date).days > maximum_test_age_days:
-                if unbased:
-                    raise _rejection("unknown_water_cut_basis", "wells", note)
-                if blank:
-                    raise _rejection("rate_computable_not_reported", "wells", note)
-                raise _rejection("no_recent_test", "wells", "no valid test with an oil rate in "
-                                 f"the {maximum_test_age_days} days up to {as_of}")
-            used, rates = test.date, read_rates(test, compute_missing_rates)
-            if differs:
-                raise _rejection("conflicting_tests", "wells", conflict_reason(used))
-            if rates.diluent_rate_stb_day is None and computable(test, "diluent_rate_stb_day"):
-                raise _rejection("rate_computable_not_reported", "wells", blank_reason(f"the test of {used}",
-                                                                  ("diluent_rate_stb_day",)))
+            found = WellTests(_tests(wells[well], "wells"), ("oil_rate_stb_day",), uses=reads,
+                              compute_missing_rates=compute_missing_rates, as_of=as_of, field="wells")
+            latest = found.latest("no_recent_test", "no valid test with an oil rate in the "
+                                  f"{maximum_test_age_days} days up to {as_of}",
+                                  until=as_of,
+                                  ages=(0, maximum_test_age_days))
+            used = latest.date
+            rates = read_rates(latest.test, compute_missing_rates)
+            if blank := reads(latest.test)[1]:
+                raise _rejection("rate_computable_not_reported", "wells",
+                                 blank_reason(f"the test of {used}", blank))
             made = WellDiluent(well=well, crude_stb_d=rates.oil_rate_stb_day, crude_api=crude,
                                diluent_api=light, diluent_stb_d=rates.diluent_rate_stb_day)
             rows.append(_WellDiluentRow(
-                well=well, status="ok", reason=note, test_date=used, well_diluent=made,
+                well=well, status="ok", reason=found.why_passed(used)[1], test_date=used,
+                well_diluent=made, passed_over=found.passed_over(used),
                 computed_rates=tuple(n for n in ("oil_rate_stb_day", "diluent_rate_stb_day")
                                      if n in rates.filled)))
         except WellkitError as error:

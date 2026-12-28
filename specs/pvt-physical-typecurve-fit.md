@@ -39,46 +39,41 @@ log(q) fitted to handle zeros. Observed zero is a selectable measurement
 contributing its residual; None is absent and does not contribute.
 Negative and non-finite rates are outside the defined physical domain.
 
-Required input metadata must be exactly Pa,m3,s,m3/s,m3/Pa for pressure, volume,
-time, rate and storage. Parameter/output suffixes agree with those units.
-Geometry already requires its k/length/mu units. Conversions, phase or reference
+Every value is in SI: Pa, m3, s, m3/s and m3/Pa for pressure, volume, time, rate and
+storage, as the argument and result names say.
+Conversions, phase or reference
 condition are not inferred from history. Mislabeled numbers remain the caller's
-responsibility; labels do not certify physical suitability.
+responsibility; names do not certify physical suitability.
 
 ## Inputs
 
 ```python
-from wellkit._kernels.pvt.vertical_pss import VerticalPSS
-from wellkit._kernels.pvt.physical_typecurve_fit import RateObservation, fit_storage
+from math import exp
+from wellkit import reservoir
 
-geometry = VerticalPSS(
+well = reservoir.VerticalDisk(
     permeability_m2=1e-13, thickness_m=20, viscosity_pa_s=.002,
     well_radius_m=.2, drainage_radius_m=200, skin=.5,
-    context='closed_disk_centered_single_phase_pss',
-    permeability_unit='m2', length_unit='m', viscosity_unit='Pa*s',
 )
 # Synthetic data from the independent analytical solution q=q0*exp(-J*t/S).
-from math import exp
-j = geometry.productivity_m3_per_pa_s
-observed = [RateObservation(t, j*1e7*exp(-j*t/1e-6)) for t in (500,1000,2000,4000)]
-result = fit_storage(
-    observed, geometry=geometry, initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7,
-    bounds_m3_per_pa=(2.5e-7,4e-6), fit_start_s=400, fit_stop_s=5000,
-    pressure_unit='Pa', volume_unit='m3', time_unit='s',
-    rate_unit='m3/s', storage_unit='m3/Pa',
+j = reservoir.productivity(well).productivity_m3_per_pa_s
+observed = [reservoir.RateObservation(t, j*1e7*exp(-j*t/1e-6)) for t in (500,1000,2000,4000)]
+pressures = dict(initial_pressure_pa=2e7, bottomhole_pressure_pa=1e7)
+result = reservoir.fit(
+    observed, well=well, fit_start_s=400, fit_stop_s=5000, **pressures,
+    parameters=reservoir.FitStorage(storage_bounds_m3_per_pa=(2.5e-7,4e-6)),
 )
 assert abs(result.storage_m3_per_pa/1e-6-1) < 1e-8
 assert result.status == 'interior'
-forecast = result.forecast([0,1000,5000])
-assert forecast[0].cumulative_m3 == 0
+forecast = reservoir.forecast(result.well, [0,1000,5000],
+                              storage_m3_per_pa=result.storage_m3_per_pa, **pressures)
+assert forecast.states[0].cumulative_m3 == 0
 ```
 
-`fit_storage(observations, *, geometry, initial_pressure_pa,
-bottomhole_pressure_pa, bounds_m3_per_pa, fit_start_s, fit_stop_s, pressure_unit,
-volume_unit, time_unit, rate_unit, storage_unit)` accepts only exact-type
-`geometry` is an exact instance of one of those closures, not a subclass, callback or string
-that automatically select a family. k, radii, thickness, skin, length, context
-or pressures of supplied geometry are not changed.
+`reservoir.fit` with `RateObservation` rows and `FitStorage` takes one of the public
+well records, not a subclass, callback or string
+that automatically select a family. k, radii, thickness, skin, length
+or pressures of the supplied well are not changed.
 
 Each `RateObservation(time_s, rate_m3_per_s, selected=True)` is immutable:
 
@@ -106,8 +101,11 @@ kept; invalid pressure is not compensated by fitting S.
 
 129 uniform values in log(S) are used, including exactly both endpoints.
 All **sampled** local minima are refined by 100 golden-section steps in log(S),
+including the interval beside each bound,
 and all those candidates are compared with grid and endpoints.
-Lower cost is chosen; cost ties resolve by lower S. Internal trials exp(log(S))
+Lower cost is chosen; cost ties resolve by lower S. A candidate beside a bound and
+better only by rounding gives way to it, by the
+[rule of the monthly fit](arps-general-fit.md#answer-at-an-endpoint). Internal trials exp(log(S))
 are clamped to bounds to prevent rounding leaving them. User constraints are not
 modified. It is independent bounded search, without guarantee that a finite grid
 finds every global minimum of arbitrary noisy histories.
@@ -125,29 +123,30 @@ Cache keeps costs, not all state series of each trial.
 
 ## Diagnostics and use of the fitted model
 
-Immutable `StorageFit` is returned with fixed geometry, pressures, chosen S,
-bounds, normalized selected observations, excluded_count, modeled states,
-residuals, SSE/RMSE and evaluations. `result.forecast(times_s)` calls the same
-public physical API again with that S, without another fit or inference.
+Immutable `PhysicalFit` is returned with the well as supplied, J, chosen S, J/S,
+normalized selected observations, excluded_count, modeled states,
+residuals, SSE/RMSE and evaluations. `reservoir.forecast` with that well and S calls
+the same physical model again, without another fit or inference.
 It allows t=0 for forecast although fit observations must be positive.
 That forecast keeps original physical limitations even if the fit is numerically
 accurate.
 
 Explicit deterministic diagnostics:
 
-- at_lower_bound/at_upper_bound indicate distance <=1e-8 in log(S) to the extreme.
+- active_bounds names `S_lower` or `S_upper` at a distance <=1e-8 in log(S) from it.
   They are numeric indicators; an extremely narrow interval may activate both.
   They are not automatic widening of bounds.
-- response_span_relative is RMS of `(q_upper-q_lower)/scale` over selected times.
+- The response span is the RMS of `(q_upper-q_lower)/scale` over selected times.
   If <1e-6 the fit is labelled as a low-information diagnostic; the search is
   unchanged.
-- rms_log_storage_sensitivity uses `dq/dlog(S)=q*J*t/S`, normalized by scale.
+- relative_sensitivity_min and relative_sensitivity_max are both the RMS of
+  `dq/dlog(S)=q*J*t/S`, normalized by scale.
   It is evaluated so numerically null tails do not generate 0*inf.
 - informative is True only if span and sensitivity are both >=1e-6. It is a
   declared diagnostic rule, **not** proof of uniqueness, physical accuracy or a
   parameter identifiable against other fixed parameters.
-- status is weak_identification if informative=False; otherwise lower_bound,
-  upper_bound or interior per bound indicators, in that order.
+- status is weak_identification if informative=False; otherwise active_bounds or
+  interior.
 
 A nearly constant history at very small times, a depleted tail or zero gradient
 may not inform S although SSE is zero. The numerical value returned then must not
@@ -157,15 +156,14 @@ No confidence intervals are computed nor field decision suggested.
 
 ## Rejections
 
-`PhysicalFitError(ValueError)` exposes .code:
+`WellkitError` exposes .code:
 
 | Code | Condition |
 | --- | --- |
-| unsupported_geometry | Type other than the explicit tank closures |
-| unsupported_units | Labels do not match declared SI |
+| unsupported_well | Type other than the public well records |
 | invalid_bounds | Non-positive/coherent/finite bounds or invalid structure |
 | invalid_window | Invalid window |
-| invalid_pressure | Invalid pressure type/finiteness before model validation |
+| invalid_pressure | Invalid pressure type/finiteness, or bottomhole above initial |
 | invalid_observation | Row other than RateObservation |
 | invalid_time | Non-positive/non-finite time or invalid type |
 | duplicate_time | Repeated time, even deselected/null |
@@ -173,12 +171,12 @@ No confidence intervals are computed nor field decision suggested.
 | invalid_rate | Invalid type/finiteness or negative rate |
 | insufficient_observations | Fewer than three valid selected rows |
 | history_limit | More than 1024 selected |
+| numerical_domain | Rates or capacities at the bounds outside floating-point range |
 | metric_range | SSE non-finite or non-zero rounding to zero |
 
-Geometry, units, bounds, window, endpoint pressures/model, rows and count are
-validated in that order; then search and metrics. Public geometry/balance errors
-propagate. Broken or non-iterable iterators keep Python errors. No partial results
-nor silenced failures. History, geometry or bound lists are not modified.
+Well, window, rows and count, pressures and bounds are
+validated in that order, once; then the model at both bounds, search and metrics. No
+partial results nor silenced failures. History, well or bound lists are not modified.
 
 ## Synthetic cases and acceptance
 
@@ -189,7 +187,7 @@ average in 80-digit Decimal, S=1e-6 m3/Pa and H=1e7 Pa. Times
 Additional out-of-window, deselected and null rows test selection without filling.
 Noise uses explicit fixed factors, without randomness.
 
-`tests/test_pvt_physical_typecurve_fit.py` checks exact S recovery, forecast and
+`tests/test_tank_fit.py` checks exact S recovery, forecast and
 conservation, original SSE and selection (inclusive start, exclusive end),
 permutation, non-mutation and immutability. For noise, it derives stationary
 condition `sum((q-y)*q*J*t/S)=0` and solves it **separately** with 75-digit

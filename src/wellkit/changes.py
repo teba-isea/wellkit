@@ -14,12 +14,13 @@ from typing import Literal
 from ._boundary import public as _public
 from ._errors import WellkitError
 from ._kernels import changes as _kernel
-from ._validation import _iterable, shown
+from ._validation import _date, _iterable, _number, _rejection, shown
 from .pumped_test import PumpedWellTest, _tests, _whole_days, _wells
 from .quality import Repeatability
-from .well import _date, _number, _rejection
+from ._kernels.quality import MOST_COMPUTED_EFFICIENCY, verdict
+from ._kernels.chosen_test import WellTests
 from ._kernels.pumped_test import (basis_missing, basis_reason, blank_reason, computable,
-                                   conflict_reason, one_per_date, read_rates)
+                                   read_rates)
 
 __stability__ = "stable"
 
@@ -104,8 +105,8 @@ class RateChange:
     ``pumped_liquid`` and the efficiencies are of the liquid the pump lifts: the liquid with diluent
     less any diluent that joins above the pump.
     ``diagnostics`` holds ``within_reading_error`` when the change is at most twice its error, a
-    limit chosen by Wellkit, ``efficiency_above_one`` when a test lifted more than the pump
-    constant times the speed, and ``diluent_injection_changed`` when the two tests declare
+    limit chosen by Wellkit, ``efficiency_above_one`` when a test lifted more than 1.05 times the
+    pump constant times the speed (diluent of an unrecorded place counts as joining above it), and ``diluent_injection_changed`` when the two tests declare
     different places, ``no_pump_constant`` when a test has no pump constant, so that pump and
     efficiency are one effect, ``rate_per_revolution``, and ``diluent_injection_not_recorded``.
 
@@ -137,7 +138,9 @@ class _ChangeRow:
 
     ``_explain_latest`` sets ``diagnostics``: ``downtime_not_seen`` when neither test records
     ``uptime_fraction`` and ``uptime_in_one_test_only`` when one does. In both the change is per
-    producing day and lost running time does not appear in it.
+    producing day and lost running time does not appear in it. ``pair`` holds the two tests chosen,
+    also when their change could not be split, and ``passed_over`` counts the dates after them
+    whose tests have no oil rate.
     """
 
     well: str
@@ -148,6 +151,8 @@ class _ChangeRow:
     change: RateChange | None
     computed_rates: tuple[str, ...] = ()
     diagnostics: tuple[str, ...] = ()
+    pair: tuple[PumpedWellTest, ...] = ()
+    passed_over: int = 0
 
 
 @dataclass(frozen=True)
@@ -365,7 +370,9 @@ def explain_change(before: RateState, after: RateState, *,
     diagnostics = []
     if abs(change) <= 2.0 * sigma:
         diagnostics.append("within_reading_error")
-    if any(value is not None and value > 1.0 for split in splits for value in split[3]):
+    # The last split takes diluent of an unrecorded place as joining above the pump: the lower
+    # efficiency, as in the verdict on one test.
+    if any(value is not None and value > MOST_COMPUTED_EFFICIENCY for value in splits[-1][3]):
         diagnostics.append("efficiency_above_one")
     if None not in (before.diluent_injection, after.diluent_injection) \
             and before.diluent_injection != after.diluent_injection:
@@ -409,12 +416,15 @@ def rate_state(test: PumpedWellTest, *, balance_tolerance: float,
 
     It needs a date, a speed and the liquid with diluent, water and diluent rates, as reported;
     ``compute_missing_rates`` allows computing blank ones (see
-    ``pumped_test.PumpedWellTest.rates``). A test whose balances differ by
-    more than ``balance_tolerance`` is refused: the split would not add to the reported oil.
+    ``pumped_test.PumpedWellTest.rates``). A test whose liquid balances differ by
+    more than ``balance_tolerance`` is refused: the split would not add to the reported oil. A gas
+    ratio that does not agree is not: no gas enters the split.
     """
     if type(test) is not PumpedWellTest:
         raise _rejection("invalid_tests", "test", "test must be a pumped_test.PumpedWellTest")
-    failures = test.balance_failures(balance_tolerance)
+    test.balance_failures(balance_tolerance)      # refuses a wrong tolerance
+    failures = [check.code for check in verdict(test, balance_tolerance).impossible
+                if check.kind == "sums"]
     if failures:
         raise _rejection("unbalanced_test", "test",
                          f"the test of {test.date} fails {', '.join(failures)} by more than "
@@ -457,10 +467,12 @@ def _rows(wells, one) -> tuple[_ChangeRow, ...]:
             rows.append(_ChangeRow(well=well, status="ok", reason=notes.get("reason"),
                                   before_date=dates[0], after_date=dates[1], change=change,
                                   computed_rates=notes.get("computed_rates", ()),
-                                  diagnostics=notes.get("diagnostics", ())))
+                                  diagnostics=notes.get("diagnostics", ()),
+                                  pair=notes["pair"], passed_over=notes["passed_over"]))
         except WellkitError as error:
             rows.append(_ChangeRow(well=well, status=error.code, reason=str(error),
-                                  before_date=dates[0], after_date=dates[1], change=None))
+                                  before_date=dates[0], after_date=dates[1], change=None,
+                                  pair=notes.get("pair", ())))
     return tuple(rows)
 
 
@@ -486,51 +498,29 @@ def _explain_latest(wells: Mapping[str, Sequence[PumpedWellTest]], *, as_of: dat
     if max_days < min_days:
         raise _rejection("invalid_option", "max_days", "max_days must be at least min_days")
 
+    def reads(test):
+        """What the split takes from a test, or why it takes nothing."""
+        try:
+            return rate_state(test, balance_tolerance=balance_tolerance,
+                              compute_missing_rates=compute_missing_rates)
+        except WellkitError as error:
+            return error.code
+
     def one(tests, dates, notes):
-        dated = [t for t in _tests(tests, "wells") if t.valid and t.date is not None
-                 and t.date <= as_of]
-        usable = [t for t in dated
-                  if read_rates(t, compute_missing_rates).oil_rate_stb_day is not None]
-        resolved = one_per_date(usable)
-        usable = [test for test, _ in resolved]
-        conflicted = {test.date for test, differs in resolved if differs}
-        blank = [] if compute_missing_rates else sorted(
-            t.date for t in dated if computable(t, "oil_rate_stb_day"))
-
-        unbased = sorted(t.date for t in dated if basis_missing(t, "oil_rate_stb_day"))
-
-        def refuse_unbased(since):
-            late = [d for d in unbased if since is None or d > since]
-            if late:
-                raise _rejection("unknown_water_cut_basis", "wells",
-                                 basis_reason(f"the test of {late[-1]}"))
-
-        def passed_over(since):
-            late = [d for d in blank if since is None or d > since]
-            return late and blank_reason(f"the test of {late[-1]}", ("oil_rate_stb_day",))
-        if not usable or (as_of - usable[-1].date).days > maximum_test_age_days:
-            refuse_unbased(usable[-1].date if usable else None)
-            if note := passed_over(usable[-1].date if usable else None):
-                raise _rejection("rate_computable_not_reported", "wells", note)
-            raise _rejection("no_recent_test", "wells", "no valid test with an oil rate in the "
-                             f"{maximum_test_age_days} days up to {as_of}")
-        after = usable[-1]
+        found = WellTests(_tests(tests, "wells"), ("oil_rate_stb_day",), uses=reads, as_of=as_of,
+                          compute_missing_rates=compute_missing_rates, field="wells")
+        after = found.latest("no_recent_test", "no valid test with an oil rate in the "
+                             f"{maximum_test_age_days} days up to {as_of}",
+                             until=as_of, ages=(0, maximum_test_age_days))
         dates[1] = after.date
-        if after.date in conflicted:
-            raise _rejection("conflicting_tests", "wells", conflict_reason(after.date))
-        earlier = [t for t in usable if min_days <= (after.date - t.date).days <= max_days]
-        if not earlier:
-            refuse_unbased(None)
-            if note := passed_over(None):
-                raise _rejection("rate_computable_not_reported", "wells", note)
-            raise _rejection("no_earlier_test", "wells", "no valid test with an oil rate from "
-                             f"{min_days} to {max_days} days before {after.date}")
-        dates[0] = earlier[-1].date
-        if earlier[-1].date in conflicted:
-            raise _rejection("conflicting_tests", "wells", conflict_reason(earlier[-1].date))
-        chosen = (earlier[-1], after)
-        if note := passed_over(earlier[-1].date):
-            notes["reason"] = note
+        after.test                              # refuses when the records of its date disagree
+        before = found.latest("no_earlier_test", "no valid test with an oil rate from "
+                              f"{min_days} to {max_days} days before {after.date}",
+                              until=after.date, ages=(min_days, max_days))
+        dates[0] = before.date
+        chosen = notes["pair"] = before.test, after.test
+        notes["passed_over"] = found.passed_over(after.date)
+        notes["reason"] = found.why_passed(before.date)[1]
         errors = relative_errors
         recorded = sum(test.uptime_fraction is not None for test in chosen)
         if recorded < 2:

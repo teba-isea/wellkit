@@ -10,8 +10,7 @@ from typing import Literal
 
 from ._kernels import viscosity as _kernel
 from ._boundary import public as _public
-from ._validation import _iterable
-from .well import _number, _rejection
+from ._validation import _iterable, _number, _rejection
 
 __stability__ = "stable"
 

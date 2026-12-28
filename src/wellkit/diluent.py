@@ -11,7 +11,7 @@ from typing import Literal, NamedTuple
 
 from ._kernels import diluent as _kernel
 from ._boundary import public as _public
-from .well import _number, _rejection
+from ._validation import _number, _rejection
 
 __stability__ = "stable"
 

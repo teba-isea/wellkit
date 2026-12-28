@@ -21,9 +21,8 @@ from typing import Literal, NamedTuple
 from ._boundary import public as _public
 from .decline import MonthlyVolume
 from ._errors import WellkitError
-from ._validation import _iterable, shown
+from ._validation import _date, _iterable, _number, _rejection, shown
 from .production import forecast_monthly_with_fallback
-from .well import _date, _number, _rejection
 
 __stability__ = "stable"
 
@@ -406,6 +405,23 @@ def _volumes(known: list, base: list, uptime_before: float | None, basis: str) -
     return fsum(from_rate + from_uptime), fsum(from_rate), fsum(from_uptime)
 
 
+def _window(job_date: date, job_end_date: date | None, review_days: int) -> tuple[date, date, date]:
+    """The last day of the job, and the first and last day of the review window."""
+    _date(job_date, "job_date")
+    end = job_date if job_end_date is None else _date(job_end_date, "job_end_date")
+    if end < job_date:
+        raise _rejection("invalid_date", "job_end_date",
+                         f"job_end_date {end} is before job_date {job_date}")
+    if type(review_days) is not int or not 1 <= review_days <= 36500:
+        raise _rejection("invalid_window", "review_days",
+                         f"review_days must be a whole number of days from 1 to 36500, got {shown(review_days)}")
+    try:
+        job_date - timedelta(days=max(_EVENT_GUARD_DAYS, _HISTORY_DAYS))
+        return end, end + timedelta(days=1), end + timedelta(days=review_days)
+    except OverflowError:
+        raise _rejection("invalid_date", "job_date", "the windows fall outside the calendar") from None
+
+
 def job_outcome(rates: Sequence[JobRate], *, job_date: date, as_of: date, review_days: int,
                 job_end_date: date | None = None, rate_basis: RateBasis = "producing_day",
                 events: Sequence[JobEvent] | None = None,
@@ -437,21 +453,8 @@ def job_outcome(rates: Sequence[JobRate], *, job_date: date, as_of: date, review
     others_rates = {name: _series(values, f"cohort[{name!r}]", as_of) for name, values in (cohort or {}).items()}
     if any(values and values[0].period != period for values in others_rates.values()):
         raise _rejection("invalid_rates", "cohort", f"cohort must hold {period}s, as rates does")
-    _date(job_date, "job_date")
-    end = job_date if job_end_date is None else _date(job_end_date, "job_end_date")
-    if end < job_date:
-        raise _rejection("invalid_date", "job_end_date",
-                         f"job_end_date {end} is before job_date {job_date}")
-    if type(review_days) is not int or not 1 <= review_days <= 36500:
-        raise _rejection("invalid_window", "review_days",
-                         f"review_days must be a whole number of days from 1 to 36500, got {shown(review_days)}")
+    end, start, stop = _window(job_date, job_end_date, review_days)
     changes = None if events is None else _records(events, "events", JobEvent, "invalid_events")
-    try:
-        start, stop = end + timedelta(days=1), end + timedelta(days=review_days)
-        job_date - timedelta(days=_EVENT_GUARD_DAYS)
-        job_date - timedelta(days=_HISTORY_DAYS)
-    except OverflowError:
-        raise _rejection("invalid_date", "job_date", "the windows fall outside the calendar") from None
 
     window_of = {"job_date": job_date, "end": end, "stop": stop, "as_of": as_of, "basis": basis,
                  "period": period, "method": method}

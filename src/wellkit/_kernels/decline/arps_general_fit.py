@@ -1,9 +1,10 @@
 """Monthly-volume least squares for caller-fixed Arps b in (0, 1]."""
 from dataclasses import dataclass
 from datetime import date
-from math import fsum, isfinite, sqrt
+from math import fsum, isfinite
 
 from ..._errors import WellkitError
+from ..bounded_search import bounded_minimum
 from .arps_general import Arps
 from .arps_monthly import Prepared, _finite_number, _first_zero, _FitInputs, _next, prepare
 
@@ -92,32 +93,12 @@ def fit(data: Prepared, *, b: float, start: date | None = None,
 
     # Same bounded search resolution as the existing exponential fitter, but
     # using the general model's monthly integrals and scaling both A and V.
-    grid = sorted({0.0, upper, *(upper*(i/256) for i in range(1, 256)),
-                   *(upper*2.0**(-i) for i in range(1, 53))})
-    values = [profile(d)[0] for d in grid]
-    if max(values)-min(values) <= 1e-14*energy:
+    found = bounded_minimum(profile, {
+        0.0, upper, *(upper*(i/256) for i in range(1, 256)), *(upper*2.0**(-i) for i in range(1, 53))})
+    if max(found.sampled)-min(found.sampled) <= 1e-14*energy:
         raise FitError("unidentifiable", "D profile is numerically flat within search limits")
-    candidates = [(values[0], 0.0), (values[-1], upper)]
-    ratio = (sqrt(5)-1)/2
-    for i in range(1, len(grid)-1):
-        if (values[i] <= values[i-1] and values[i] <= values[i+1]
-                and (values[i] < values[i-1] or values[i] < values[i+1])):
-            lo, hi = grid[i-1], grid[i+1]
-            x, z = hi-ratio*(hi-lo), lo+ratio*(hi-lo)
-            fx, fz = profile(x)[0], profile(z)[0]
-            for _ in range(100):
-                if fx < fz:
-                    hi, z, fz = z, x, fx
-                    x = hi-ratio*(hi-lo)
-                    fx = profile(x)[0]
-                else:
-                    lo, x, fx = x, z, fz
-                    z = lo+ratio*(hi-lo)
-                    fz = profile(z)[0]
-            d = (lo+hi)/2
-            candidates.append((profile(d)[0], d))
-    sse, d = min(candidates)
-    if values[0] <= 1e-28 and sse <= values[0]:
+    d, at_zero = found.at, found.sampled[0]
+    if at_zero <= 1e-28 and found.solved[0] <= at_zero:
         d = 0.0
     if d >= upper*(1-1e-8):
         raise FitError("upper_boundary", "D reaches upper search limit; review or enlarge it explicitly")

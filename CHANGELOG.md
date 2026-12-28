@@ -6,7 +6,8 @@ New calculations for progressing cavity pumps, rod strings, diluent, viscosity a
 well tests, data quality, relative permeability, gas wells, aquifer influx, deviated wells, tubing with
 free gas, chokes, gas liquid loading, volumetrics and monthly forecasts, a rate-now range, and new options
 of `fluids.oil`. No name is removed,
-and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a new option.
+and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a new option, except the
+[corrected fits](#fixed-fits-near-a-limit).
 `fluids.oil` can add a diagnostic and `fluids.sour_gas` returns new fields.
 
 Several new calculations are **experimental**: not validated against measurements and not covered by the
@@ -22,6 +23,11 @@ deprecation promise. They are `last_test`, the activity forecast and its back-fo
   list of unrequested families when absent.
 - **In `wellkit.call` the contract of `fluids.oil` is 5** and that of `fluids.sour_gas` is 2. Accept
   those numbers if you check them.
+- **In `wellkit.call` the contract of seven operations is 2**, because their
+  [corrected fits](#fixed-fits-near-a-limit) can answer differently near a search limit: `decline.fit_monthly`,
+  `production.compare_monthly`, `compare_monthly_or_persistence`, `forecast_monthly` and
+  `forecast_monthly_with_availability`, `typewell.forecast_p50` and `reservoir.fit`. Accept that number if you
+  check it.
 - **A new diagnostic code of `fluids.oil`, `undersaturated_viscosity_may_read_high`,** appears by
   default more than 2000 psi above the bubblepoint for oils up to 22.3 degAPI.
 - **Some inputs that 0.9.0 refused are answered:** `fluids.gas_from_gravity` and `gas_z_kareem` below
@@ -53,8 +59,8 @@ Each new operation answers in Python and `wellkit.call`; it is stable unless lis
 
 - **`pcp.surface_efficiency`** gives the volumetric efficiency of a well test from surface liquid and diluent rates, the pump constant, the speed and where the diluent enters, without intake fluid properties. [How to use it](docs/python-api/pcp.md).
 - **Pump speed change is not in Wellkit:** its accuracy is not validated, so it is in the unpublished [wellkit-preview](preview/docs/speed-change.md) package.
-- **What those results warn about:** `rate_now` says when the test it uses is outside its expected range, `check_tests` flags an efficiency far below the well's own past (on by default), `explain_latest` uses the uptime of a test record and water cut gives oil and water when computed rates are allowed. Two records of one well and date that disagree are never chosen by list order: they answer `conflicting_tests` or the date is left out.
-- **`wellkit.last_test`** gives the liquid rate, net oil rate or intake pressure of a pumped well now, as its last test (rates scaled with pump speed), with a range learned from how past tests of your wells missed the next one, the day a new test is worth it and how unusual a new test is. Coverage holds on average for exchangeable errors only, which field tests are not. [How to use it](docs/python-api/last_test.md).
+- **What those results warn about:** `rate_now` says when the test it uses is outside its expected range, `check_tests` flags an efficiency far below the well's own past (on by default) and one above 1.05 from the pump constant, reported or not, `explain_latest` uses the uptime of a test record and water cut gives oil and water when computed rates are allowed. Two records of one well and date that disagree in what a question reads are never chosen by list order: they answer `conflicting_tests` or the date is left out; two speed readings of one time that disagree answer `conflicting_readings`. A test that cannot be true never lifts a stop: the reason names it.
+- **`wellkit.last_test`** gives the liquid rate, net oil rate or intake pressure of a pumped well now, as its last valid test (rates scaled with pump speed; a test marked `valid=False` is never used), with a range learned from how past tests of your wells missed the next one, the day a new test is worth it and how unusual a new test is. Coverage holds on average for exchangeable errors only, which field tests are not. [How to use it](docs/python-api/last_test.md).
 - **`wellkit.pumped_test`**: `PumpedWellTest` is one record of a pumped-well test for the operations that read tests, with `PumpInstallation` and `displacement_in_force` for the pump in the well on a date. [How to use it](docs/python-api/pumped_test.md).
 - **Calls over many wells** answer with a row per item, with its status and reason: `well_allocation.test_rates` and `theoretical_volumes`.
 - **Rates computed from other readings are opt-in.** Operations on test records use reported rates only; `compute_missing_rates=True` allows computed ones, and result rows name them in `computed_rates`. Records you pass on to another operation do not carry that mark.
@@ -86,6 +92,25 @@ Each new operation answers in Python and `wellkit.call`; it is stable unless lis
 A refusal of `wellkit.call` for missing input now lists every missing name with its type and unit in
 `error.context.missing`, and every numeric field of every operation states its unit or says
 that it is not stated.
+
+<a id="fixed-fits-near-a-limit"></a>
+### Fixed
+
+Bounded fits missed an optimum lying between a search limit and the nearest point they sampled.
+Fits whose answer is away from the limits keep their numbers; `FreeB` can change in the ninth digit.
+
+- **`decline.fit_monthly` with `Exponential` and `Hyperbolic`** refused with `upper_boundary` a decline up to
+  about 0.2 % below `max_decline_per_day`, and `production.compare_monthly_or_persistence` then returned
+  `PersistenceOnly`. Both now give the fit. `upper_boundary` again means a decline at the limit or above it;
+  `Exponential` still gives it just below a limit steeper than about 0.8 per day, where rounding hides the difference.
+- **`decline.fit_monthly` with `FreeB`** returned slightly wrong parameters near a bound of D or b. With true
+  D = 0.00995 and b = 0.5 under a bound of 0.01 it gave 0.00992 and 0.4975.
+- **`decline.fit_monthly` for production that does not decline** could return a decline near 1e-18 per day
+  with `at_zero_boundary=False`. It now returns zero with the flag, also with `WeightedExponential`.
+- **`reservoir.fit`** returned the bound, with `active_bounds`, for a storage or productivity close to it: up to
+  2 % away on rates with `FitStorage` and bounds a factor of 100 apart, less for the other fits.
+- **`reservoir.fit` of rates with `FitProductivityAndStorage`** and bounds of equal ratio for J and S could stop at
+  the J/S where two corners of the bounds meet, up to 0.5 % away in S, reported as `interior`.
 
 <a id="090"></a>
 ## [0.9.0] - 2026-12-25

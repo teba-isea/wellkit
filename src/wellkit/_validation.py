@@ -1,6 +1,8 @@
 """Shape checks for inputs accepted by the public API."""
 
 from collections import Counter
+from datetime import date
+from math import isfinite
 
 from ._errors import WellkitError
 
@@ -57,3 +59,41 @@ def shown(value):
     except ValueError:
         return "an integer too large to display"
     return text if len(text) <= 60 else f"{text[:57]}..."
+
+
+def _rejection(code: str, field: str, message: str, *, value=None, unit: str = "",
+               limit: float | None = None, **details) -> WellkitError:
+    context: dict[str, object] = {"value": value, "unit": unit, **details}
+    if limit is not None:
+        context["limit"] = limit
+    return WellkitError(f"{code}: {message}", code=code, field=field, context=context)
+
+
+def _number(value, code: str, field: str, unit: str, *, above: float | None = None,
+            minimum: float | None = None, maximum: float | None = None) -> float:
+    """A finite float inside the stated bounds; ``above`` is an excluded lower bound."""
+    result = None
+    if type(value) in (int, float):
+        try:
+            result = float(value)
+        except OverflowError:
+            pass
+    if result is None or not isfinite(result):
+        kind = shown(value)
+        raise _rejection(code, field, f"{field} must be a finite number in {unit}, got {kind}",
+                         unit=unit)
+    for bound, broken, word in (
+            (above, above is not None and result <= above, "above"),
+            (minimum, minimum is not None and result < minimum, "at least"),
+            (maximum, maximum is not None and result > maximum, "at most")):
+        if broken:
+            raise _rejection(code, field, f"{field} must be {word} {bound:g} {unit}, "
+                             f"got {result!r}", value=result, unit=unit, limit=float(bound))
+    return result
+
+
+def _date(value, field: str) -> date:
+    if type(value) is not date:
+        raise _rejection("invalid_date", field,
+                         f"{field} must be a datetime.date, got {shown(value)}")
+    return value

@@ -382,3 +382,59 @@ def test_the_table_and_the_json_call_say_which_records_lack_hours():
     data = reply["result"]["data"]
     assert (data["records_without_hours_before"], data["records_without_hours_after"]) == (5, 1)
     assert "1 without them" in data["reason"] and "hours_on_after_job" in str(data["missing"])
+
+
+def _table_row(rates_of, **options):
+    """The answer of ``field.job_outcomes`` for one well whose tests are ``history()``."""
+    pl = pytest.importorskip("polars")
+    from wellkit import field
+
+    tests = pl.DataFrame([{"well": "A", "date": row.date, "uptime_fraction": 1.0, **rates_of(row)}
+                          for row in history()], infer_schema_length=None)
+    return field.job_outcomes(pl.DataFrame({"well": ["A"], "job_date": [JOB]}), tests=tests,
+                              as_of=JOB + timedelta(30), review_days=14, **options).rows.to_dicts()[0]
+
+
+def _without_oil(row):
+    return {"water_rate_stb_day": 20.0,
+            "liquid_without_diluent_stb_day": row.oil_rate_stb_day + 20.0}
+
+
+def test_table_computes_blank_rates_only_when_asked():
+    reported = _table_row(lambda row: {"oil_rate_stb_day": row.oil_rate_stb_day})
+    blank = _table_row(_without_oil)
+    assert blank["status"] == "rate_computable_not_reported"
+    assert "compute_missing_rates=True" in blank["reason"] and "oil_rate_stb_day" in blank["reason"]
+    assert blank["gain_oil_rate_stb_day"] is None
+    computed = _table_row(_without_oil, compute_missing_rates=True)
+    assert computed["status"] == "value_without_range"
+    assert computed["gain_oil_rate_stb_day"] == pytest.approx(reported["gain_oil_rate_stb_day"])
+    assert computed["computed"] == "oil_rate_stb_day" and reported["computed"] is None
+
+
+def test_table_names_a_blank_rate_beside_a_gain_that_is_known_without_it():
+    last = history()[-1].date
+    row = _table_row(lambda row: _without_oil(row) if row.date == last
+                     else {"oil_rate_stb_day": row.oil_rate_stb_day})
+    assert row["status"] == "value_without_range" and row["gain_oil_rate_stb_day"] is not None
+    assert f"the test of {last} does not report oil_rate_stb_day" in row["reason"]
+
+
+@pytest.mark.parametrize("computing", [False, True])
+def test_table_computes_the_liquid_only_when_asked(computing):
+    row = _table_row(lambda row: {"oil_rate_stb_day": row.oil_rate_stb_day,
+                                  "water_rate_stb_day": 20.0}, compute_missing_rates=computing)
+    assert ("liquid_gain_not_known" in row["notes"]) is not computing
+
+
+def test_table_takes_records_of_a_date_that_agree_in_the_rates_as_one():
+    pl = pytest.importorskip("polars")
+    from wellkit import field
+
+    rows = [{"well": "A", "date": row.date, "oil_rate_stb_day": row.oil_rate_stb_day,
+             "uptime_fraction": 1.0, "speed_rpm": 100.0} for row in history()]
+    jobs = pl.DataFrame({"well": ["A"], "job_date": [JOB]})
+    ask = lambda *more: field.job_outcomes(jobs, tests=pl.DataFrame([*rows, *more]),
+                                           as_of=JOB + timedelta(30), review_days=14).rows.to_dicts()[0]
+    assert ask({**rows[0], "speed_rpm": 120.0}) == ask()
+    assert ask({**rows[0], "oil_rate_stb_day": 1.0})["status"] == "conflicting_tests"

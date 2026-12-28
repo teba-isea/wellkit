@@ -32,7 +32,7 @@ tests = pumped_test.with_pump_displacement(all_tests, installations)
 
 ## Two records of one date
 
-When a well has two records on one date, a valid one stands over one with `valid=False`. If those left still disagree, nothing picks by list order. `last_test.rate_now` and the `field` functions answer `conflicting_tests` when they would need that date. `last_test` compares only the value and speed it reads. `learn_misses` leaves an older such date out and counts it in `dates_conflicting`; `quality.repeatability` leaves it out; `wellkit_preview.pcp.pair_speed_changes` excludes it as `same_date`; `well_allocation.theoretical_volumes` answers `duplicate_date`.
+When a well has two records on one date, a valid one stands over one with `valid=False`. If those left still disagree, nothing picks by list order. `last_test.rate_now` and the `field` functions answer `conflicting_tests` when they would need that date. Records disagree only in what the question reads: a different casing pressure is no conflict for a rate, and a different speed is one for `rates_now` and `rate_changes` but not for `diluent_need`. `learn_misses` leaves an older such date out and counts it in `dates_conflicting`; `quality.repeatability` leaves it out; `wellkit_preview.pcp.pair_speed_changes` excludes it as `same_date`; `well_allocation.theoretical_volumes` answers `duplicate_date`.
 
 ## Computed rates
 

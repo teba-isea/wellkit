@@ -11,10 +11,9 @@ from typing import Literal
 
 from ._kernels.pcp import (TORQUE_FACTOR, bbl_per_d_per_rpm, interpolate,
                            single_lobe_volume_mm3)
-from ._validation import _iterable
+from ._validation import _iterable, _number, _rejection
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._boundary import public as _public
-from .well import _number, _rejection
 
 __stability__ = "stable"
 

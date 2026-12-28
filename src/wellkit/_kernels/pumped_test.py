@@ -213,27 +213,6 @@ def computable(test, *names: str) -> tuple[str, ...]:
     return tuple(name for name in names if name in filled)
 
 
-def one_per_date(records, key=lambda record: record) -> list:
-    """(record, conflicted) for each date of one well's records, in date order.
-
-    Valid records of a date stand over rejected ones. ``conflicted`` says that those left still
-    differ in ``key``. The record chosen does not depend on the order given.
-    """
-    days: dict = {}
-    for record in records:
-        days.setdefault(record.date, []).append(record)
-    found = []
-    for day in sorted(days):
-        kept = [r for r in days[day] if r.valid] or days[day]
-        found.append((min(kept, key=repr), len({key(r) for r in kept}) > 1))
-    return found
-
-
-def conflict_reason(day) -> str:
-    return (f"two different records of this well are dated {day}; keep one, or mark the one you "
-            "reject valid=False")
-
-
 def basis_missing(test, *names: str) -> bool:
     """Whether one of ``names`` is blank only because the basis of the water cut is not recorded."""
     if test.water_cut_basis is not None:

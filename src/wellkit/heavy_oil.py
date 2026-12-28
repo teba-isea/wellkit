@@ -16,7 +16,7 @@ from ._kernels import heavy_oil as _kernel
 from ._kernels.pvt.oil_density import mccain_hill_density
 from ._kernels.pvt.oil_transport import _undersaturated_viscosity
 from ._boundary import public as _public
-from .well import _number, _rejection
+from ._validation import _number, _rejection
 
 __stability__ = "stable"
 

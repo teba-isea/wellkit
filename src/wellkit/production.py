@@ -1274,8 +1274,9 @@ def _past_horizon(record: PastActivityForecast, as_of: date) -> int:
     if not isinstance(record.well, str) or not record.well:
         raise WellkitError(f"well must be a non-empty string, got {shown(record.well)}",
                            code="invalid_well")
+    rivals = (record.last_rate_bbl, record.three_month_bbl)
     for volume in (record.curve_bbl, record.path_bbl, record.observed_bbl,
-                   *(() if record.last_rate_bbl is None else (record.last_rate_bbl,))):
+                   *(rival for rival in rivals if rival is not None)):
         if not (_finite_number(volume) and volume >= 0):
             raise WellkitError(f"expected a finite nonnegative volume, got {shown(volume)}",
                                code="invalid_volume")

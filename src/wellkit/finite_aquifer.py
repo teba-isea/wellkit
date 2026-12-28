@@ -11,8 +11,7 @@ from math import isfinite, pi
 
 from ._boundary import public as _public
 from ._kernels import finite_aquifer as _kernel
-from ._validation import _iterable
-from .well import _number, _rejection
+from ._validation import _iterable, _number, _rejection
 
 __stability__ = "stable"
 

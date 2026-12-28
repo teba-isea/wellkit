@@ -99,8 +99,8 @@ checked = field.suspect_tests(tests, compute_missing_rates=True)
 print(checked)
 
 # You checked the field sheets. X-02 and X-03 are real: their pumps are wearing.
-# The X-05 test, on the first row, was typed in the wrong unit. A rejected test (valid=False)
-# can still be used as today's rate, so leave the wrong one out completely.
+# The X-05 test, on the first row, was typed in the wrong unit. Leave it out: drop its row, as
+# here, or keep it with valid=False, which no question takes a value from.
 wrong = checked.rows.row(0, named=True)
 tests = tests.filter((pl.col("well") != wrong["well"]) | (pl.col("date") != wrong["date"]))
 ```

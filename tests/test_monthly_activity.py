@@ -1,4 +1,5 @@
 import calendar
+import dataclasses
 import statistics
 import wellkit
 import json
@@ -281,3 +282,15 @@ def test_persistence_rivals_and_scores():
     assert loads(dumps(score)) == score
     with pytest.raises(wellkit.WellkitError):
         production.score_back_forecast([r for r in records if r.well == "w0"], as_of=as_of)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -500.0, "70", True])
+@pytest.mark.parametrize("name", ["last_rate_bbl", "three_month_bbl"])
+def test_a_past_forecast_with_an_impossible_rival_is_refused(name, bad):
+    histories, as_of = several_wells(), date(2023, 12, 31)
+    records = production.back_forecast_activity(histories, as_of=as_of, months=6).records
+    wrong = (dataclasses.replace(records[0], **{name: bad}), *records[1:])
+    with pytest.raises(wellkit.WellkitError) as refused:
+        production.score_back_forecast(wrong, as_of=as_of)
+    assert refused.value.code == "invalid_volume"
+    assert "past[0]" in str(refused.value)

@@ -141,7 +141,8 @@ package version identifies the Wellkit release. The operation version
 identifies the contract of the named function within that release.
 
 An opt-in addition that leaves existing requests and their responses unchanged
-keeps the same contract version, so `decline.fit_monthly` stays at version 1.
+keeps the same contract version: the `diagnostics` flag of `decline.fit_monthly`
+did not raise its number. A correction that changes a result does raise it.
 The audit reports its own version in `schema_version`.
 
 `production.forecast_monthly_with_fallback` takes `method` as `"recommended"`, the default,

@@ -23,10 +23,10 @@ from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradi
                               bisect, concave_top,
                               inflow_pressure_psia, liquid_gradient, velocity_ft_per_s)
 from ._kernels.well import drawdown_shape_psi
-from ._validation import _iterable
+from ._validation import _iterable, _number, _rejection
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
 from ._boundary import public as _public
-from .well import Inflow, WellTest, _number, _rejection, calibrate_inflow
+from .well import Inflow, WellTest, calibrate_inflow
 
 __stability__ = "stable"
 

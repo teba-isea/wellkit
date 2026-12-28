@@ -11,11 +11,11 @@ REPEATED = ("computed", "rate_basis", "speed_from", "checks")
 # The codes of ``notes``, in words. A code without an entry is printed as it is.
 NOTES = {
     "gas_ratio_mismatch": "gas, oil and GOR of the test used do not agree",
+    "negative_value": "a value of the test used, not a rate or its water cut, is below zero",
     "pressure_order": "a pressure of the test used is above one it cannot exceed",
     "impossible_test_left_out": "an impossible test was left out; suspect_tests says why",
     "last_test_outside_expected_range": "the test used does not fit the earlier ones: test again",
     "last_test_not_judged": "the test used could not be compared with earlier ones",
-    "last_test_not_valid": "the test used is marked valid=False",
     "later_test_skipped": "a newer test has no usable value or speed (blank, or 0 or below)",
     "newer_test_left_out": "a newer test could not serve: the answer starts from an older one",
     "no_oil": "the latest test that measured oil read none: see the reason",
@@ -25,6 +25,7 @@ NOTES = {
     "own_well_in_range": "the range includes earlier misses of this well",
     "own_misses_left_out": "misses of this well from the date asked on were left out",
     "within_reading_error": "the change is at most twice its error: it may be noise",
+    "oil_below_zero_left_out": "a test whose oil is below zero was left out: correct it",
     "efficiency_above_one": "a test lifted more than pump constant x speed: check the constant",
     "no_pump_constant": "no pump constant: pump and efficiency are one cause, rate_per_revolution",
     "diluent_injection_changed": "the two tests place the diluent differently",
@@ -50,10 +51,10 @@ NOTES = {
 
 
 # Notes that say "do not take this row at face value"; the rest describe how it was made.
-WARNINGS = {"last_test_outside_expected_range", "last_test_not_judged", "last_test_not_valid",
+WARNINGS = {"last_test_outside_expected_range", "last_test_not_judged",
             "later_test_skipped", "newer_test_left_out", "efficiency_above_one", "within_reading_error",
-            "no_oil", "oil_below_zero",
-            "gas_ratio_mismatch", "pressure_order", "impossible_test_left_out"}
+            "no_oil", "oil_below_zero", "oil_below_zero_left_out",
+            "gas_ratio_mismatch", "pressure_order", "negative_value", "impossible_test_left_out"}
 
 
 def _number(value) -> str:

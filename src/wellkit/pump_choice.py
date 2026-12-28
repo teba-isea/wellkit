@@ -13,10 +13,9 @@ from math import isfinite
 from ._boundary import public as _public
 from ._errors import WellkitError
 from ._kernels.pump_choice import speed_rpm
-from ._validation import _iterable
+from ._validation import _iterable, _number, _rejection
 from .pcp import pump_load
 from .rods import RodSection, rod_torque
-from .well import _number, _rejection
 
 __stability__ = "stable"
 

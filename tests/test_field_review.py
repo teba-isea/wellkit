@@ -211,10 +211,15 @@ def test_a_name_that_matches_no_well_is_under_the_header():
     assert "N 01" in str(_diluent(ROWS, wells=wells)).splitlines()[2]
 
 
-def test_a_well_with_only_later_months_is_not_in_the_answer():
+def test_a_well_with_only_later_months_has_a_row_and_is_left_out_of_the_total():
     later = {"well": "NEW", "month": date(2025, 2, 1), "oil_stb": 5.0, "water_stb": 0.0}
+    plain = field.forecast(_table(_monthly()), as_of=TODAY, months=3)
     answer = field.forecast(_table([*_monthly(), later]), as_of=TODAY, months=3)
-    assert "NEW" not in answer.rows["well"].to_list()
+    row = _row(answer, "NEW")
+    assert (row["status"], row["oil_stb"]) == ("insufficient_data", None)
+    assert "no month up to 2024-12-31" in row["reason"]
+    before, after = plain.total.to_dicts()[0], answer.total.to_dicts()[0]
+    assert after == {**before, "wells_left_out": before["wells_left_out"] + 1}
 
 
 def test_zero_speed_with_a_rate_says_that_one_of_them_is_wrong():
