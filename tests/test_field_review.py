@@ -184,7 +184,7 @@ def test_an_answer_from_an_older_test_says_so():
     changed = field.rate_changes(_table(rows), as_of=TODAY, compute_missing_rates=True)
     for answer in (changed, _diluent(rows)):
         row = _row(answer)
-        assert "newer_test_left_out" in row["notes"] and "1 newer valid test" in row["reason"]
+        assert "newer_test_left_out" in row["notes"] and "1 newer sound test" in row["reason"]
 
 
 def _reading(day, speed):

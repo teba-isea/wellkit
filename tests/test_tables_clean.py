@@ -83,12 +83,13 @@ def field_workbook(path):
     ], sheet="Pruebas")
 
 
-def test_the_page_runs_as_written(tmp_path, monkeypatch, capsys):
-    page = (Path(__file__).parent.parent / "docs" / "index.md").read_text(encoding="utf-8")
-    lines = page.split("```python\n", 1)[1].split("```", 1)[0]
+def test_the_usual_order_of_the_page_runs_on_a_messy_workbook(tmp_path, monkeypatch, capsys):
+    page = (Path(__file__).parent.parent / "docs" / "python-api" / "tables.md").read_text(encoding="utf-8")
+    lines = page.split("## The usual order", 1)[1].split("```python\n", 1)[1].split("```", 1)[0]
+    lines = lines.replace('"Tests"', '"Pruebas"').replace("Gross (BPD)", "Bruta (BPD)")
     field_workbook(tmp_path / "field.xlsx")
     monkeypatch.chdir(tmp_path)
-    exec(compile(lines, "docs/index.md", "exec"), {})
+    exec(compile(lines, "docs/python-api/tables.md", "exec"), {})
     shown = capsys.readouterr().out
     assert "6 rows read: 3 accepted, 3 set aside" in shown
 
@@ -774,3 +775,17 @@ def test_stop_row_ends_the_table_and_later_rows_take_part_in_no_check(tmp_path):
         with pytest.raises(WellkitError) as refused:
             tables.clean(raw, "monthly", stop_row=wrong)
         assert refused.value.code == "invalid_options"
+
+
+def test_a_sheet_with_plain_english_headers_is_understood():
+    raw = pl.DataFrame({"Well": ["A"], "Date": ["25/01/2025"], "Oil (BPD)": ["100"], "RPM": ["150"]}).lazy()
+    matched = tables.match_columns(raw, "tests")
+    assert matched["column"].to_list() == ["well", "date", "oil_rate_stb_day", "speed_rpm"]
+    assert set(matched["status"]) == {"ok"}
+
+
+def test_a_job_or_an_event_needs_only_its_required_columns(tmp_path):
+    jobs = run(tmp_path, "Well;Job date\nA;25/01/2025\n", "jobs")
+    assert values(jobs, "job_date") == [date(2025, 1, 25)]
+    events = run(tmp_path, "Well;Date;Event;End date\nA;25/01/2025;workover;\n", "events")
+    assert values(events, "kind") == ["workover"]

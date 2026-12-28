@@ -483,8 +483,8 @@ def _explain_latest(wells: Mapping[str, Sequence[PumpedWellTest]], *, as_of: dat
                    compute_missing_rates: bool = False) -> tuple[_ChangeRow, ...]:
     """The change behind the latest test of each well, one row per well.
 
-    ``after`` is the latest valid test with an oil rate up to ``as_of``, at most
-    ``maximum_test_age_days`` old; ``before`` the latest earlier valid test with an oil rate
+    ``after`` is the latest usable test with an oil rate up to ``as_of``, at most
+    ``maximum_test_age_days`` old; ``before`` the latest earlier usable test with an oil rate
     from ``min_days`` to ``max_days`` before it. ``pumped_test.by_well`` makes ``wells`` from a
     table. The pair is not moved to another test when it lacks a value: its row says which.
     Blank rates are computed only with ``compute_missing_rates``, and then named in
@@ -509,12 +509,12 @@ def _explain_latest(wells: Mapping[str, Sequence[PumpedWellTest]], *, as_of: dat
     def one(tests, dates, notes):
         found = WellTests(_tests(tests, "wells"), ("oil_rate_stb_day",), uses=reads, as_of=as_of,
                           compute_missing_rates=compute_missing_rates, field="wells")
-        after = found.latest("no_recent_test", "no valid test with an oil rate in the "
+        after = found.latest("no_recent_test", "no usable test with an oil rate in the "
                              f"{maximum_test_age_days} days up to {as_of}",
                              until=as_of, ages=(0, maximum_test_age_days))
         dates[1] = after.date
         after.test                              # refuses when the records of its date disagree
-        before = found.latest("no_earlier_test", "no valid test with an oil rate from "
+        before = found.latest("no_earlier_test", "no usable test with an oil rate from "
                               f"{min_days} to {max_days} days before {after.date}",
                               until=after.date, ages=(min_days, max_days))
         dates[0] = before.date

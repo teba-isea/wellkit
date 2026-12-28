@@ -221,7 +221,7 @@ recorded in the PR.
 ## Public status
 
 `decline.fit_late` with `LateFreeB` is stable. It uses the finishing descent and
-status of the [refinement](decline-rate-time-refinement.md#public-route-finishing-descent-and-status):
+status of the [refinement](decline-rate-time-refinement.md#public-route-and-status):
 `model` is None unless `status` is `"converged"`. The interval of b decides
 `"b_unidentified"`; `identification`, described above, is a sensitivity flag only. `free_b`
 holds the candidate and the interval. A candidate on a bound, including D = 0 with

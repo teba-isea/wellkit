@@ -124,3 +124,11 @@ Spec: [pattern-geodesic.md](../../specs/pattern-geodesic.md).
 `reconcile_monthly(volumes, memberships, *, volume_unit) -> tuple[AllocationBalance, ...]` groups the same rows as `allocate_monthly` by month and completion. Each record keeps the source, allocations, unit, factor sum, production and gross injection residuals, and allocated injection loss. A negative residual means over-allocation. An unknown factor leaves totals unknown. Missing loss leaves gross injection residual measurable. Use the signed residuals before adding patterns across a field.
 
 [Balance example](../../examples/pattern_balance.py) · [Equations](../../specs/workflow-controls.md)
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `GeodesicBackend` | What `geodesic_geometry` needs from a WGS84 implementation. | - |

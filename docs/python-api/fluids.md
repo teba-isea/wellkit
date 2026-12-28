@@ -579,3 +579,11 @@ fluids.binary_gas_viscosity(rows, **common, model=fluids.FirstDensity(
 ```
 
 Spec: [zero density](../../specs/pvt-dilute-gas-mixture-viscosity.md), [first density and measurements](../../specs/pvt-first-density-gas-viscosity.md).
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `WaterEquilibrium` | Brine volume factor, densities and solution gas at one state. | `formation_volume_factor_rb_stb`, `density_lbm_ft3`, `stock_tank_density_lbm_ft3`, `solution_gwr_scf_stb`, `salinity_mg_l`, `regime`, `formation_volume_factor_model`, `standard_temperature_f`, `standard_pressure_psia` |

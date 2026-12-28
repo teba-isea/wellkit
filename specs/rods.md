@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 Implemented in `wellkit.rods`. It answers three questions for a progressing cavity pump with a surface drive: what torque the polished rod carries at one speed and pressure, how stressed a solid rod body is, and how far a torque is from a limit. It does not predict pump friction, compute the axial load from the pump, size a string, or check fatigue, couplings, buckling or bending.
 

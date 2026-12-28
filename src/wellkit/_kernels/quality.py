@@ -519,7 +519,7 @@ def _low_efficiency(rows, sound, efficiency_rate, share, flags) -> tuple[int, ..
     not_judged = []
     for found in wells.values():
         found.sort(key=lambda i: rows[i].date)
-        # Efficiencies of the earlier valid tests, kept sorted, for each pump displacement.
+        # Efficiencies of the earlier sound tests, kept sorted, for each pump displacement.
         past_by_pump: dict = {}
         for day, same_day in groupby(found, key=lambda i: rows[i].date):
             tests = [(i, rows[i], _efficiency_of(rows[i], efficiency_rate)) for i in same_day]
@@ -1061,7 +1061,7 @@ def repeatability(wells: Mapping[str, Iterable[PumpedWellTest]], *, max_days: in
                   compute_missing_rates: bool = False) -> tuple[Repeatability, ...]:
     """Estimate the error of one test from your own pairs of close tests, one row per quantity.
 
-    A pair is two consecutive valid tests of a well at most ``max_days`` apart whose speeds
+    A pair is two consecutive tests of a well, neither rejected, at most ``max_days`` apart whose speeds
     differ by at most ``max_speed_change_fraction``. The estimate is
     ``1.4826 median|ln(b / a)| / sqrt(2)``: the normal-consistent median absolute deviation
     about zero, halved in variance because both tests err. It holds what really changed between

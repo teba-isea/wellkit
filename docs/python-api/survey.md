@@ -15,10 +15,20 @@ Depths from a directional survey, and where the rods press on the tubing. Contra
 
 ## Rods
 
-**Experimental:** `rod_contact` is not validated against measurements of torque or side load. See [API stability](../stability.md#experimental).
+**Experimental:** `rod_contact` is not validated against measurements of torque or side load. See [status](../status.md#experimental).
 
 While the string turns, add `contact_torque_lbf_ft` to `rods.rod_torque(...).surface_torque_lbf_ft` before `rods.rod_stress` or `torque_margin`, and use `surface_axial_load_lbf` as the surface tension. Contact adds no axial load to a turning string. Buoyed weight is the weight in air times `1 - fluid density / metal density`.
 
 ## What it does not tell you
 
 Wear life or the depth of a hole in the tubing: the side force says where rods press and how hard, not how fast anything wears. Nor stiffness, buckling, fatigue, centralizer standoff or liquid drag along the rod. A dogleg is an average between stations. You declare the friction coefficient; none is suggested.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `SurveyPoint` | The well at one measured depth. Depth and offsets are from the first station. | `md_ft`, `tvd_ft`, `north_ft`, `east_ft`, `inclination_deg`, `azimuth_deg` |
+| `DoglegInterval` | The arc between two stations: constant curvature by construction. | `top_md_ft`, `bottom_md_ft`, `dogleg_deg_per_100ft`, `bottom_tvd_ft` |
+| `ContactElement` | One element between survey stations or rod sections. | `top_md_ft`, `bottom_md_ft`, `inclination_deg`, `dogleg_deg_per_100ft`, `top_axial_load_lbf`, `side_force_lbf`, `side_force_lbf_per_ft`, `side_force_per_coupling_lbf`, `contact_torque_lbf_ft` |

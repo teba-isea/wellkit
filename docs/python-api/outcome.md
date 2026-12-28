@@ -1,8 +1,8 @@
 # wellkit.outcome
 
-**Experimental:** not validated against measurements. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental, in the next release.** [What that means and how to install it](../status.md).
 
-What was measured after a job on a well? Field units, oil and liquid in STB/d, liquid without diluent. Contract: [job outcome](../../specs/job-outcome.md). Example: [examples/job_outcome.py](../../examples/job_outcome.py).
+What was measured after a job on a well? **For a table of jobs, use [`field.job_outcomes`](field.md) instead.** Field units, oil and liquid in STB/d, liquid without diluent. Contract: [job outcome](../../specs/job-outcome.md). Example: [examples/job_outcome.py](../../examples/job_outcome.py).
 
 ```python
 from wellkit import outcome
@@ -15,7 +15,20 @@ result = outcome.job_outcome(rates, job_date=job, as_of=today, review_days=14,
 - `monthly_rate(month, *, oil_stb, water_stb=None, producing_days=None, rate_basis="producing_day")` returns the `JobRate` of a month.
 - Records: `JobRate(date, oil_rate_stb_day, liquid_rate_stb_day=None, uptime_fraction=None, period="day")` and `JobEvent(date, kind, end_date=None)`.
 
-`JobOutcome`: `status` (`known` or `not_known_yet`), `missing`, `reason`, `rate_basis`, `window_start`, `window_end`, `records_before`, `records_after`, `baseline_method` (`forecast` for months, `level` for days and tests), `field_ratio`, `field_wells`, `baseline_oil_rate_stb_day`, `actual_oil_rate_stb_day`, `gain_oil_rate_stb_day`, `gain_liquid_rate_stb_day`, `uptime_before`, `uptime_after` (means over the records that state the time on), `records_without_hours_before`, `records_without_hours_after`, `measured_days`, `unmeasured_days`, `measured_gain_oil_bbl`, `measured_gain_from_rate_bbl`, `measured_gain_from_uptime_bbl`, `other_events` (None: other changes are not known), `diagnostics`.
+## What `JobOutcome` holds
+
+| Fields | Content |
+| --- | --- |
+| `status`, `missing`, `reason` | `known` or `not_known_yet`, and what is lacking |
+| `window_start`, `window_end`, `records_before`, `records_after` | The days reviewed and the records read |
+| `baseline_method`, `baseline_oil_rate_stb_day` | `forecast` for months, `level` for days and tests, and the rate expected without the job |
+| `field_ratio`, `field_wells` | What the wells without jobs did in the same days, and how many they were |
+| `actual_oil_rate_stb_day`, `gain_oil_rate_stb_day`, `gain_liquid_rate_stb_day` | The rate measured after the job, and the gains |
+| `uptime_before`, `uptime_after`, `records_without_hours_before`, `records_without_hours_after` | Mean time on over the records that state it, and how many do not |
+| `measured_days`, `unmeasured_days` | Days with a measured rate and time on, and days without |
+| `measured_gain_oil_bbl`, `measured_gain_from_rate_bbl`, `measured_gain_from_uptime_bbl` | The volume gained on the measured days, and its two parts |
+| `other_events` | Other changes in the window. `None`: they are not known |
+| `rate_basis`, `diagnostics` | The basis of the rates, and codes |
 
 The volumes are of the measured days only, computed record by record: days without a measured oil rate and time on count neither as production nor as zero, and `unmeasured_days` says how many there are. A spot test stands for its own day, so the volume is not the total gain of the window. Records and events after `as_of` are not read.
 

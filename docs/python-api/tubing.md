@@ -127,3 +127,15 @@ Give the choke a wellhead pressure or a liquid rate. It returns the other, the o
 ## Rejections
 
 Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` holding the value, unit and limit where they apply. They are listed in the [specification](../../specs/tubing-flow.md#rejections).
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `GasLiquidFluid` | The fluid table of `gas_liquid_pressure`, built from named correlations. | `points`, `produced_gas_liquid_ratio_scf_stb`, `gas_specific_gravity`, `temperatures_degf`, `bubblepoint_pressures_psia`, `correlations`, `spread`, `diagnostics` |
+| `CorrelationSpread` | How far another published correlation lies from the one used, over the table. | `quantity`, `other_correlation`, `relative_difference`, `temperature_degf`, `pressure_psia` |
+| `ChokeFlow` | Critical gas and liquid flow through a wellhead choke. | `liquid_rate_stb_day`, `wellhead_pressure_psia`, `choke_size_64ths`, `gas_liquid_ratio_scf_stb`, `correlation`, `mean_absolute_error_fraction`, `nine_in_ten_error_fraction`, `median_error_fraction`, `alternatives`, `diagnostics` |
+| `ChokeAlternative` | The same choke by another correlation. | `correlation`, `liquid_rate_stb_day`, `wellhead_pressure_psia` |
+| `UnloadingRate` | Least gas rate that carries drops of liquid up, at the conditions given. | `gas_rate_mscf_day`, `critical_velocity_ft_per_s`, `model`, `other_model`, `other_gas_rate_mscf_day`, `pressure_psia`, `temperature_degf`, `z_factor`, `gas_density_lb_per_ft3` |

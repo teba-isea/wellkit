@@ -20,7 +20,7 @@ their calendar days. A record close after the last datum leaves an interval
 without observations.
 
 [Exponential](arps-monthly.md),
-[WeightedExponential](monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia),
+[WeightedExponential](monthly-forecast-methods.md#recency-weighted-exponential-arps),
 [Hyperbolic](arps-general-fit.md) or [FreeB](arps-free-b.md) is
 specified. The least-squares fit on volumes is performed once.
 The last month used M is the latest date within the window, even when the

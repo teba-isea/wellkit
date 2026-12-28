@@ -108,7 +108,7 @@ the distinction between a projection and an observation.
 
 ## Wells that stop and restart
 
-**Experimental:** the activity forecast, its back-forecasts and its learned weight are not validated on your kind of wells: on public data it ties with the default. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental:** the activity forecast, its back-forecasts and its learned weight are not validated on your kind of wells: on public data it ties with the default. Names, rules and defaults may change in any release. See [status](../status.md#experimental).
 
 `forecast_monthly_with_activity(history, *, as_of, months, weight=0.25) -> ActivityForecast`
 mixes the `blended_decline` forecast with the recent producing rate times the expected share of
@@ -487,3 +487,16 @@ those errors do not describe this one. Rebuild the calibration.
 
 Read [what was measured and what is not proved](../production-methods.md#which-monthly-forecast-to-use)
 before you use the default.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `ActivityWeight` | A weight for `forecast_monthly_with_activity` learned for one horizon. | `as_of`, `weight`, `months`, `wells`, `cases`, `best_unshrunk` |
+| `MonthlyTotal` | One calendar month of daily reports. reported_volume is in the unit supplied. | `month`, `reported_days`, `zero_days`, `null_days`, `absent_days`, `reported_volume`, `exclusion` |
+| `PastActivityForecast` | One past forecast of one well over a horizon, with the volume observed afterwards. | `well`, `curve_bbl`, `path_bbl`, `observed_bbl`, `issued`, `last_target_month`, `last_rate_bbl`, `three_month_bbl` |
+| `MethodScore` | Errors of one method over the past forecasts, as fractions. | `method`, `median_error`, `total_error`, `bias` |
+| `ScoredForecast` | One past forecast as each method gave it, in bbl, and what was observed. | `well`, `issued`, `weight`, `curve_bbl`, `weighted_bbl`, `default_weight_bbl`, `last_rate_bbl`, `three_month_bbl`, `observed_bbl` |
+| `BackForecastScore` | How each method did on one horizon. `zero_observed` cases are out of the medians. | `months`, `wells`, `cases`, `zero_observed`, `observed_bbl`, `methods`, `forecasts` |

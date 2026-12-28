@@ -36,3 +36,16 @@ ordered = sorted((o for o in result.outcomes if o.errors), key=lambda o: o.error
 One test period is one trial and does not guarantee future accuracy.
 
 [Comparison example](../../examples/monthly_ratio_comparison.py) · [Comparison contract](../../specs/monthly-ratio-comparison.md)
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `RatioComparison` | Every declared candidate on the same months, in request order. | `kind`, `history_start`, `test_start`, `test_stop`, `history_rows`, `test_rows`, `test_weights`, `scored_months`, `outcomes`, `scoring_basis` |
+| `RatioEvaluationMonth` | One month of a comparison and the coverage of its two phase reports. | `month`, `primary_available_on`, `associated_available_on`, `primary_volume`, `associated_volume`, `observed_ratio`, `exclusions`, `scored` |
+| `RatioExclusion` | One month and the reason its ratio was excluded. | `month`, `reason` |
+| `RatioHistory` | Derived observations on one reporting basis, in chronological order. | `kind`, `gas_basis`, `prior_primary_volume`, `observations`, `closing_primary_volume`, `exclusions` |
+| `RatioObservation` | Effective ratio and the two coordinates of its historical interval. | `month`, `time_days`, `cumulative_primary`, `value` |
+| `RatioPrediction` | Ratio in the ratio kind's unit and associated volume, in STB or scf, for one test month. | `month`, `ratio`, `associated_volume` |

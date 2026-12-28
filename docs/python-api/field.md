@@ -1,54 +1,69 @@
 # `wellkit.field`: questions about a whole field
 
-**Experimental:** not validated against measurements. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental, in the next release.** [What that means and how to install it](../status.md).
 
-`wellkit[tables]` is **not on PyPI yet**: the released 0.9.0 has no `tables` or `field`. Install from a copy of this repository:
+This is the reference: arguments, columns and codes. To learn how to use the answers, read [the field questions, one by one](../field-questions.md). The rules that decide which tests are used are in [how tests and wells are judged](../how-tests-are-judged.md). Contract: [field](../../specs/field.md). Example: [field_questions.py](../../examples/field_questions.py).
 
-```sh
-git clone https://github.com/teba-isea/wellkit
-cd wellkit
-pip install ".[tables]"
-```
+## Functions
 
-Tables in, one row per well out. `tests`, `monthly`, `readings`, `pumps` and `wells` are Polars or
-pandas tables with the standard column names (see [tables](tables.md)); only `well` and the date are
-required, and a blank says not reported.
+| Function | Question |
+| --- | --- |
+| `suspect_tests(tests, *, balance_tolerance=0.05, level=0.95, quantity=None, pumps=None, compute_missing_rates=False)` | Which tests should I check? |
+| `rates_now(tests, *, as_of, quantity="oil", readings=None, level=0.8, compute_missing_rates=False)` | What does each well make today? |
+| `rate_changes(tests, *, as_of, pumps=None, monthly=None, min_days=150, max_days=240, maximum_test_age_days=90, balance_tolerance=0.05, relative_errors=None, compute_missing_rates=False)` | Which wells lost oil, and why? |
+| `forecast(monthly, *, as_of, months=(6, 12))` | How much oil in the next months? |
+| `diluent_need(tests, *, as_of, target_api, crude_api=None, diluent_api=None, wells=None, volume_method="ideal", maximum_test_age_days=90, compute_missing_rates=False)` | How much diluent does each well need? |
+| `job_outcomes(jobs, *, as_of, review_days, tests=None, monthly=None, events=None, rate_basis="producing_day", compute_missing_rates=False)` | What was measured after each job? |
 
-```python
-from datetime import date
-import polars as pl
-from wellkit import field
+`tests`, `monthly`, `readings`, `pumps`, `wells`, `jobs` and `events` are Polars or pandas tables with the [standard columns](tables.md#standard-tables). A blank means not reported. Rows dated after `as_of` are not read, and `used` counts them.
 
-tests = pl.read_parquet("tests.parquet")
-answer = field.rates_now(tests, as_of=date(2025, 1, 10))
-print(answer)            # statuses, rows, reasons and what was used
-answer.rows              # a Polars table; .to_pandas() is yours
-```
+### Options that change the answer
 
-| Question | Function | Main inputs besides `tests` and `as_of` |
-| --- | --- | --- |
-| What does each well make today, with a range? | `rates_now` | `quantity`, `readings`, `level` |
-| Which wells lost oil, and why? | `rate_changes` | `pumps`, `monthly`, `min_days`, `max_days` |
-| How much oil in 6 and 12 months? | `forecast(monthly, as_of=...)` | `months` |
-| How much diluent does each well need? | `diluent_need` | `target_api`, `crude_api`, `diluent_api` |
-| Which tests should I check? | `suspect_tests(tests)` | `balance_tolerance`, `level` |
-| What was measured after each job? | `job_outcomes(jobs, as_of=, review_days=, tests=)` or `monthly=` | `events`, `rate_basis`, `compute_missing_rates` |
+| Option | Meaning |
+| --- | --- |
+| `compute_missing_rates` | Computes a blank rate when the other rates give it. Off by default. The column `computed` names what was computed |
+| `level` | Share of new tests that the range should hold (`rates_now`), or that should fit the past (`suspect_tests`) |
+| `quantity` | `"oil"`, `"liquid_with_diluent"`, `"liquid_without_diluent"` or `"intake_pressure"`. In `suspect_tests`, blank takes the rate that each well reports most often |
+| `balance_tolerance` | Relative difference allowed between liquid and the sum of its parts |
+| `min_days`, `max_days` | How much older the earlier test of `rate_changes` is |
+| `relative_errors` | Your own errors of a test, instead of those learned from tests up to 45 days apart |
+| `pumps` | The pump constant from each installation date, for tests that do not have it |
+| `volume_method` | How crude and diluent volumes add: see [`diluent`](diluent.md) |
+| `rate_basis` | `"producing_day"` or `"calendar_day"`: see [`outcome`](outcome.md) |
 
-Each answer is `FieldAnswer(rows, total, used)`:
+## The answer
 
-- `rows`: every well of the table (`suspect_tests`: every test; `forecast`: each well and horizon).
-  `status` is `ok` or a code and `reason` says why; `print` counts apart the `ok` rows whose notes warn. `computed` names the inputs that
-  were computed rather than reported, and `notes` holds diagnostic codes, explained by `print`.
-- `total`: one line per horizon (`forecast`) or for the field (`diluent_need`), else None.
-- `used`: every option, default and learned value.
+Every function returns `FieldAnswer(rows, total, used)`.
 
-`print(answer)` shows at most 20 rows (for `suspect_tests`, the flagged ones when there are any). The order puts first the largest loss (`rate_changes`), the
-largest diluent shortfall (`diluent_need`) and the worst misfit (`suspect_tests`).
+- **`rows`**: a Polars table. `.to_pandas()` converts it. One row per well; per test in `suspect_tests`, per well and horizon in `forecast`, and per job in `job_outcomes`.
+- **`total`**: one line per horizon (`forecast`) or for the field (`diluent_need`), else `None`.
+- **`used`**: every option, default and learned value.
+
+These columns are in all of them:
+
+| Column | Content |
+| --- | --- |
+| `well`, `status`, `reason` | The well, `ok` or a code, and the code in words |
+| `computed` | Inputs that were computed instead of reported |
+| `notes` | Codes of what to know about a value that was given |
+| `range_reason` | Why a value has no range. Not in `diluent_need` and `suspect_tests` |
+
+The rest depend on the question:
+
+| Function | Columns |
+| --- | --- |
+| `suspect_tests` | `date`, `quantity`, `tested`, `expected_low`, `expected_high`, `checks` |
+| `rates_now` | `oil_rate_stb_day`, `low_oil_rate_stb_day`, `high_oil_rate_stb_day` (or the names of the `quantity` asked), `last_test_stb_day` (`last_test_psi` for a pressure), `test_date`, `age_days`, `speed_rpm`, `speed_from`, `speed_date` |
+| `rate_changes` | `before_date`, `after_date`, `before_stb_day`, `after_stb_day`, `change_stb_day`, `error_stb_day`, `main_cause`, `rate_basis`, and one column per cause: `pump_displacement_stb_day`, `speed_stb_day`, `efficiency_stb_day`, `rate_per_revolution_stb_day` (pump and efficiency together, when the pump constant is not known), `water_stb_day`, `diluent_stb_day`, `downtime_stb_day` |
+| `forecast` | `months`, `oil_stb`, `low_stb`, `high_stb`, `outside_percent`. The total adds `wells`, `wells_left_out`, `past_coverage` |
+| `diluent_need` | `test_date`, `crude_stb_day`, `needed_stb_day`, `injected_stb_day`, `difference_stb_day`, `blend_api`. The total adds `excess_stb_day`, `shortfall_stb_day`, `pool_blend_api`, `wells`, `wells_left_out` |
+| `job_outcomes` | `job_date`, `field_ratio`, `baseline_oil_rate_stb_day`, `actual_oil_rate_stb_day`, `gain_oil_rate_stb_day`, `uptime_before`, `uptime_after`, `measured_gain_oil_bbl`, `measured_gain_from_rate_bbl`, `measured_gain_from_uptime_bbl`, `measured_days`, `unmeasured_days`, `records_without_hours_before`, `records_without_hours_after`, `other_events`, `missing` |
+
+`suspect_tests` puts the worst first, `rate_changes` the largest loss and `diluent_need` the largest shortfall.
 
 ## What each question needs
 
-A well stopped, without oil where oil is asked, or without a recent test gets no value. A value given with less than usual is never `ok`: its range is
-blank and `range_reason` says why. The same table is `wellkit._kernels.field.needs.NEEDS`.
+Without part of it, the question still gives what it can. That row is never `ok`: its range is blank and `range_reason` says why.
 
 | Question | Needs | Without | Gives | `status` |
 | --- | --- | --- | --- | --- |
@@ -62,43 +77,107 @@ blank and `range_reason` says why. The same table is `wellkit._kernels.field.nee
 | `diluent_need` | a recent test with oil and the diluent injected, target_api, crude_api and diluent_api | the diluent injected | the diluent needed, not compared | `need_only` |
 | `suspect_tests` | tests with rates; for the comparison with the past: earlier tests of the well and enough comparisons across wells | an earlier test or enough comparisons | the checks that need no past, listed in column checks | `not_compared` |
 
-## Job outcomes
+A well stopped, without oil where oil is asked, or without a recent test gets no value.
 
-`jobs` has `well`, `job_date` and optionally `job_end_date`; `events` has `well`, `date`, `kind` and optionally `end_date` (an empty table says there were none). One row per job, with the gain over the baseline fixed at the job date, the field ratio from the wells without jobs, `measured_days`, `unmeasured_days`, the volume of the measured days and its downtime part, `other_events` (with `other changes not known` when no `events` table is given) and `missing`, and no verdict. A blank oil rate that a test's other rates would give is `rate_computable_not_reported` when the gain needs it, and is named in `reason` when it does not. Records of one date that state a different rate or uptime are `conflicting_tests`, on the dates the job reads; one that only lacks them is no conflict. A test with oil below zero is left out and named (`oil_below_zero_left_out`), and doubtful tests that were read are named as in the other questions. A job after `as_of` gets no row: [outcome](outcome.md). Example: [examples/job_outcome.py](../../examples/job_outcome.py).
+## Status codes
 
-## What the numbers are
+### A value was given, with less than usual
 
-They are those of the one-well functions: [last_test](last_test.md), [changes](changes.md),
-[production](production.md), [forecast_range](forecast_range.md), [pcp](pcp.md),
-[diluent_plan](diluent_plan.md) and [quality](quality.md). Their limits apply. In particular a range
-is not a guarantee, a split of a change is arithmetic and not cause, and a predicted blend gravity is
-not a measurement. The [field contract](../../specs/field.md) lists the defaults.
+| `status` | Meaning | What to do |
+| --- | --- | --- |
+| `value_without_range` | The value has no range, or the change has no causes or was not tested against past noise | Read `range_reason`. It is the normal status of a known gain in `job_outcomes` |
+| `other_interval` | No test between `min_days` and `max_days` earlier: the change is from the nearest one | Check the dates, or change `min_days` and `max_days` |
+| `need_only` | The test does not say how much diluent was injected | Add the diluent rate to compare it. The well is out of the total |
+| `centre_outside_range` | The forecast lies outside its own range: past forecasts missed to one side | Use the range, not the number alone. More months of history can help |
+| `coverage_not_checked` | Too little history to check that the forecast range holds | Take the range as unproven |
+| `not_compared` | `suspect_tests` had no past to compare the test with | Read `checks` to see what was checked |
 
-Blank rates that other rates would give are computed only with `compute_missing_rates=True`; without
-it the row says `rate_computable_not_reported`.
+### The well or its last test gives no value
 
-## Codes of this module
+| `status` | Meaning | What to do |
+| --- | --- | --- |
+| `stopped_well` | Its latest sound test or a newer reading shows no production. In `forecast`, the last month had no oil | If it is running, test it |
+| `no_oil` | It gives water or liquid, and its latest sound test that measured oil read none | Ask for a liquid `quantity`, or test it again |
+| `oil_below_zero` | The water and diluent of the test are more than its liquid | Correct the test or set `valid=False` |
+| `unbalanced_test`, `negative_value`, `water_cut_above_one` | Its latest measurement [cannot be true](../how-tests-are-judged.md#what-makes-a-test-impossible) | Correct the test or set `valid=False` |
+| `conflicting_tests` | Two tests of one date disagree in what the question reads | Keep one, or set `valid=False` on the other |
+| `conflicting_readings` | Two readings of one instant disagree about the speed | Keep one |
+
+### Something is missing
+
+| `status` | Meaning | What to do |
+| --- | --- | --- |
+| `rate_computable_not_reported` | The rate is blank, and the other rates would give it | Pass `compute_missing_rates=True` |
+| `unknown_water_cut_basis` | The water cut does not say if its liquid includes the diluent | Fill `water_cut_basis` |
+| `no_test`, `no_recent_test`, `stale_test` | There is no test, or it is too old to say what the well makes now | Test the well |
+| `no_earlier_test` | There is no earlier test to compare with | Wait for the next one, or widen `min_days` and `max_days` |
+| `too_few_misses` | Too few past tests to learn a range, and no value without one | Give more history or more wells |
+| `mixed_pressure_basis` | Some pressures are gauge and others absolute | Convert them to one basis. The reason lists the wells of the rarer one |
+| `missing_gravity` | No gravity for the crude or the diluent of the well | Give `crude_api` and `diluent_api`, or the `wells` table |
+| `insufficient_data`, `missing_month` | Too few months for a forecast, or a gap in them | Fill the months |
+| `invalid_rate` | In `rate_changes`, the earlier test fell on a day when the well was stopped | Change `min_days` or `max_days` so that it compares with a producing test |
+| `no_rates` | The job's well has no rates up to `as_of` | Check the name of the well |
+| `not_known_yet` | The gain is not known: `missing` says what is lacking | Wait, or add what is missing |
+
+### `suspect_tests` only
 
 | `status` | Meaning |
 | --- | --- |
-| `stopped_well` | The latest valid test (or a newer reading) reads a zero rate or speed, or, in `forecast`, the last month had no oil: no rate, range or forecast, and out of the total |
-| `no_oil` | The latest valid test that measured oil read none while the well gave water or liquid (or water cut 1): no oil rate, change or diluent need, out of totals. Liquid questions answer, with the note `no_oil`. `forecast` says it for a last month with water and no oil |
-| `oil_below_zero` | That test's water and diluent are more than its liquid: a contradiction, with no oil rate until it is corrected or marked `valid=False` |
-| `conflicting_tests`, `conflicting_readings` | Two records of one date, or two speed readings of one time, disagree in what the question needs, the speed included: neither is used. Keep one, or mark a test you reject `valid=False` |
-| `centre_outside_range` | `forecast`: past forecasts missed to one side, so the range does not hold the number; it stays in the total |
-| `value_without_range` | A value with no range, or `rate_changes` not tested against past noise or without causes; `range_reason` says which. A `forecast` total with no range has it too |
-| `other_interval` | `rate_changes`: no test inside `min_days` to `max_days`, so the change is from the nearest one outside, its days said |
-| `need_only` | `diluent_need`: the test does not say the diluent injected; the need is given and left out of the total |
-| `not_compared` | `suspect_tests`: the test was not compared with the past; column `checks` lists what was checked |
-| `unbalanced_test`, `negative_value`, `water_cut_above_one` | The latest measurement of the well cannot be true: no question gives a value from it. Older tests like it are left out, named in `used["impossible_tests_left_out"]`. After a stop or a test without oil the row still says `stopped_well` or `no_oil`, and that a later test that cannot be true shows production: correct it or test again |
+| `outside_expected_range` | The test does not fit the earlier ones: the well changed or the test is wrong |
+| `efficiency_far_below_own_past` | The pump efficiency is under half of what it was in the well's earlier tests |
+| `duplicate_row` | The same values as another record of that date |
+| `conflicting_rows` | Another record of that date has different values |
 
-A test is impossible with a negative rate, a water cut below 0 or above 1, or liquid balances that do not close. It is only doubtful, so its value is given and `notes` names the doubt, with an efficiency above 1 as reported, or above 1.05 from the pump constant even when a lower one is reported (`efficiency_above_one`), a pressure above one it cannot exceed (`pressure_order`), a gas-oil ratio that does not agree (`gas_ratio_mismatch`) or another negative value (`negative_value`). The [quality contract](../../specs/quality.md#verdict-on-one-test) has the rules.
+It also gives the codes that make a test impossible or [doubtful](../how-tests-are-judged.md#what-makes-a-test-doubtful). A test can have several, separated by `; `.
 
-`suspect_tests` compares each well by the rate it reports most often (column `quantity`) and counts the tests it did not compare, with why.
+A value that cannot be read, such as a negative speed, gives its well a row with the [error code](error-codes.md) and the row of the table. Any other code is that of the one-well function behind the question, and `reason` says it in words.
 
-A rate_changes well restarted after a stop can answer `invalid_rate` when its earlier test falls on the stopped one; an earlier producing test is not tried.
+## Notes
 
-A bad value of one well (in `tests`, `wells` or `pumps`) gives that well a row with the reason. Names that match no well of `tests` are listed in `used["names_matching_no_well"]`.
+A note comes with a value. `print(answer)` explains each one. An `ok` row with a note marked ⚠ is counted as "ok with a warning".
 
-A call raises `WellkitError` for a missing column, a wrong column type, a bad option, or
-`optional_backend_missing` without Polars.
+| Note | Meaning |
+| --- | --- |
+| `gas_ratio_mismatch` ⚠ | Gas, oil and GOR of the test used do not agree |
+| `negative_value` ⚠ | A value of the test used, not a rate or its water cut, is below zero |
+| `pressure_order` ⚠ | A pressure of the test used is above one it cannot exceed |
+| `impossible_test_left_out` ⚠ | An impossible test was left out; suspect_tests says why |
+| `last_test_outside_expected_range` ⚠ | The test used does not fit the earlier ones: test again |
+| `last_test_not_judged` ⚠ | The test used could not be compared with earlier ones |
+| `later_test_skipped` ⚠ | A newer test has no usable value or speed (blank, or 0 or below) |
+| `newer_test_left_out` ⚠ | A newer test could not serve: the answer starts from an older one |
+| `no_oil` ⚠ | The latest test that measured oil read none: see the reason |
+| `oil_below_zero` ⚠ | The latest test that measured oil gives less than zero: correct it |
+| `coverage_not_checked` | Too little history to check that the range holds |
+| `speed_changed` | The speed changed 10 % or more since the test |
+| `own_well_in_range` | The range includes earlier misses of this well |
+| `own_misses_left_out` | Misses of this well from the date asked on were left out |
+| `within_reading_error` ⚠ | The change is at most twice its error: it may be noise |
+| `oil_below_zero_left_out` ⚠ | A test whose oil is below zero was left out: correct it |
+| `efficiency_above_one` ⚠ | A test lifted more than pump constant x speed: check the constant |
+| `no_pump_constant` | No pump constant: pump and efficiency are one cause, rate_per_revolution |
+| `diluent_injection_changed` | The two tests place the diluent differently |
+| `diluent_injection_not_recorded` | Set diluent_injection to get the causes |
+| `downtime_not_seen` | No uptime on either test: lost running time is not in the change |
+| `uptime_in_one_test_only` | Uptime on one test only: lost running time is not in the change |
+| `centre_outside_range` | The forecast lies outside its own range: past forecasts missed to one side |
+| `past_coverage_outside_70_90` | The 80 % range did not hold on past forecasts |
+| `past_coverage_one_phase` | The past forecasts were all issued in one phase of the quarter |
+| `fewer_than_four_periods` | The range rests on fewer than four separate past periods |
+| `wells_without_past` | Some wells have no past forecast of their own |
+| `predicted_not_measured` | Gravities are computed, not measured |
+| `shrinkage_ignored` | Ideal volumes: slightly too little diluent is asked for |
+| `already_above_target` | The crude is already lighter than the target |
+| `limit_depends_on_inflow` | Straight and curved inflow fall on two sides of the limit |
+| `not_compared_with_past` | Not compared with the well's earlier tests |
+| `no_verdict_no_range_passed_its_test` | No yes or no: no range of the gain passed its test |
+| `window_has_unmeasured_days` | Volumes cover the measured days only: see unmeasured_days |
+| `too_few_field_wells` | Fewer than 5 other wells: baseline not corrected by the field |
+| `liquid_gain_not_known` | A liquid rate is blank: no liquid gain |
+| `downtime_not_separated` | Calendar-day rates: downtime is inside them |
+
+## Errors of the whole call
+
+A call raises `WellkitError` for a missing column (`missing_columns`), a wrong column type (`column_type`), a bad option, or `optional_backend_missing` when Polars is not installed. A bad value of one well never stops the others.
+
+`used["names_matching_no_well"]` lists the wells of the other tables that are not in `tests`, and `used["impossible_tests_left_out"]` the older impossible tests.

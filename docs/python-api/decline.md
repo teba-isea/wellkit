@@ -317,7 +317,7 @@ used and excluded at a calendar cutoff.
 | Spec | Controls | Fits |
 | --- | --- | --- |
 | `Exponential(max_decline_per_day=1.0)` | Upper search bound for D. | q0 and D, b = 0. [Spec](../../specs/arps-monthly.md) |
-| `WeightedExponential(half_life_months=H)` | Required positive finite H. A month H calendar months older than the latest usable month has half the weight. D is bounded by 1/day. | q0 and D, b = 0. [Spec](../../specs/monthly-forecast-methods.md#arps-exponencial-ponderado-por-recencia) |
+| `WeightedExponential(half_life_months=H)` | Required positive finite H. A month H calendar months older than the latest usable month has half the weight. D is bounded by 1/day. | q0 and D, b = 0. [Spec](../../specs/monthly-forecast-methods.md#recency-weighted-exponential-arps) |
 | `Hyperbolic(b, max_decline_per_day=1.0)` | Declared `0 < b <= 1`, no default. `b=1` is harmonic. | q0 and D at that b. [Spec](../../specs/arps-general-fit.md) |
 | `FreeB(b_bounds, decline_bounds_per_day)` | Both bounds required. `b_bounds` strictly inside `(0, 1)`. | q0, D and b. [Spec](../../specs/arps-free-b.md) |
 
@@ -866,3 +866,18 @@ on a fixed 365.25-day basis in place of nominal daily decline. Pass
 `(e + 1) * telf_days`: a timed tail with `invalid_terminal`, and a yearly decline
 above the curve's own decline there with `invalid_terminal_decline`. The error
 gives the limit. Inspect `knots_days` for the realized switch. See the [terminal timing and decline rules](../../specs/petbox-decline-options.md#thm-inputs-and-terminals).
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `RateCurveComparison` | Every declared candidate on the same months, in request order. | `history_start`, `test_start`, `test_stop`, `history_rows`, `test_rows`, `test_weights`, `scored_months`, `outcomes`, `families_not_requested` |
+| `RatePrediction` | Predicted rate at the calendar midpoint of one test month, in bbl/d. | `month`, `rate_bbl_day` |
+| `RateEvaluationMonth` | One month of a comparison. Rates are active rates in bbl/d. | `month`, `available_on`, `age_days`, `observed_rate_bbl_day`, `exclusion`, `scored` |
+| `TransformedRateTrial` | One declared `b` tried by a transformed rate fit, with its errors in bbl/d. | `b`, `model`, `transformed_objective`, `objective_bbl_day2`, `weighted_rmse_bbl_day`, `weighted_mean_error_bbl_day`, `optimality_gap`, `gap_tolerance`, `unconstrained_alpha`, `unconstrained_beta_per_day`, `active_bounds`, `diagnostics` |
+| `EURScenario` | The fit and the ultimate recovery for one declared `b`, or the error it gave. | `b`, `fit`, `remaining_days`, `remaining_bbl`, `eur_bbl`, `error_code`, `error_message` |
+| `EURSensitivity` | Ultimate recovery over the declared values of `b`, with its lowest and highest value. | `as_of`, `historical_bbl`, `minimum_rate_bbl_day`, `scenarios`, `eur_min_bbl`, `eur_max_bbl` |
+| `HistoricalRateAttempt` | One attempted start, including any finite result from a failed solver. | `method`, `max_nfev`, `initial`, `initial_objective_bbl_day2`, `objective_bbl_day2`, `success`, `status`, `message`, `evaluations`, `active_bounds`, `reference_objectives_bbl_day2`, `improvement_tolerance_bbl_day2` |
+| `IntervalRateObservation` | Measured and predicted midpoint rates for one fitted period. | `period`, `available_on`, `age_days`, `observed_rate_bbl_day`, `predicted_rate_bbl_day`, `effective_weight` |

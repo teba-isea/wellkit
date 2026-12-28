@@ -457,6 +457,10 @@ def rates_now(tests, *, as_of: date, quantity: str = "oil", readings=None, level
         # An unreadable row refuses the well too, but its last readable test is shown.
         code, reason = (refusal.code, refusal.reason) if refusal else (
             (answer.status, answer.reason) if answer else unlearned)
+        if code == "too_few_misses" and well in read_as and well not in tested:
+            # Nothing was learned because the rates are blank: say so when they could be computed.
+            said, why = read_as[well].why_passed(None)
+            code, reason = (said, f"{said}: {why}") if said else (code, reason)
         tests = state.tests
         if code == "no_test" and any((test.water_cut or 0) > 1 for test in tests):
             reason += " A water cut is above 1: give it as a fraction, not a percent."
@@ -510,7 +514,7 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                  compute_missing_rates: bool = False) -> FieldAnswer:
     """Who lost net oil since an earlier test, and which factor of the arithmetic took it.
 
-    ``after`` is the latest valid test up to ``as_of``, ``before`` the latest one from
+    ``after`` is the latest sound test up to ``as_of``, ``before`` the latest one from
     ``min_days`` to ``max_days`` earlier, as ``changes.explain_change`` compares them. Without
     ``relative_errors`` they come from your tests up to 45 days apart at the same speed
     (``quality.repeatability``), with 1 % declared for speed, 3 % for the pump constant and 2 % for
@@ -624,7 +628,7 @@ def rate_changes(tests, *, as_of: date, pumps=None, monthly=None, min_days: int 
                         "a pump efficiency above 1 is impossible, so the split by cause is not "
                         "usable and no main cause is named"))))
                 if newer := row.passed_over:
-                    _say(made, f"{newer} newer valid test(s) have no oil rate and were not used",
+                    _say(made, f"{newer} newer sound test(s) have no oil rate and were not used",
                          "newer_test_left_out")
                 if untested:
                     made["error_stb_day"] = None
@@ -864,7 +868,7 @@ def diluent_need(tests, *, as_of: date, target_api: float, crude_api: float | No
                  compute_missing_rates: bool = False) -> FieldAnswer:
     """Diluent each well needs to reach ``target_api``, against what it gets.
 
-    Crude and injected diluent are those of the latest valid test with an oil rate, as
+    Crude and injected diluent are those of the latest sound test with an oil rate, as
     ``diluent_plan.diluent_balance`` takes them. Gravities of ``wells`` win over the single
     numbers. ``volume_method`` is that of ``wellkit.diluent``: ``"ideal"`` ignores shrinkage.
     Rows are ordered from the largest shortfall.
@@ -931,7 +935,7 @@ def diluent_need(tests, *, as_of: date, target_api: float, crude_api: float | No
                                          *row.computed_rates]),
                     "notes": _joined(item.diagnostics)})
                 if newer := row.passed_over:
-                    _say(made, f"{newer} newer valid test(s) have no oil rate and were not used",
+                    _say(made, f"{newer} newer sound test(s) have no oil rate and were not used",
                          "newer_test_left_out")
         if made.get("needed_stb_day") is not None:
             _doubted(made, data, well, row.test_date)

@@ -1,6 +1,8 @@
 # API stability
 
-Every name that Wellkit exports is stable, except those listed under [Experimental](#experimental). The public API is the names each module exports through
+This page is the promise about names: when one can change, what was removed and how a method becomes stable. [What is released, experimental or measured](status.md) is on its own page.
+
+Every name that Wellkit exports is stable, except the [experimental](status.md#experimental) ones, which can change in any release. The public API is the names each module exports through
 `__all__`; names beginning with an underscore and everything under `wellkit._kernels` are private.
 At the package root, `wellkit.WellkitError` is the error type and `wellkit.__version__` reports the
 installed version. In Python, `__stability__` on a module, function or record reads `"stable"`, also
@@ -13,7 +15,7 @@ error for every operation. For `decline.fit_monthly`, the optional `diagnostics`
 
 Methods without enough evidence are not in Wellkit: they are in the separate
 [`wellkit-preview`](../preview/README.md) package, which is not published. The exception is what is
-listed under [Experimental](#experimental).
+[experimental](status.md#experimental).
 
 ## Stable API
 
@@ -84,51 +86,6 @@ when it is empty, and refused with `removed_api` when it is not.
 
 `SegmentedTHM`, `THMExponentialTerminal` and `THMHyperbolicTerminal` are records of `decline`. The
 continuous forecasts of `multiphase` take them, and `decline.forecast` does not.
-
-## Experimental
-
-These have no measured evidence for their rules. They are on trial: Wellkit exports them, but the
-deprecation promise above does not cover them, and a name, rule or default may change or be removed
-in any release until field data support it. None of them was in 0.9.0. They are in Wellkit and not in
-`wellkit-preview` although they do not meet the [promotion rule](#promotion-to-stable).
-
-| Experimental | What it was checked against |
-| --- | --- |
-| `last_test` | Simulation; coverage holds only for exchangeable errors |
-| `production.forecast_monthly_with_activity`, `back_forecast_activity`, `back_forecast_horizons`, `score_back_forecast`, `tune_activity_weight` and their records | A tie with the default on public Texas and Brazil data; its constants are choices of Wellkit |
-| `diluent_plan` | Arithmetic; the sharing rule is not validated |
-| `quality` | Published and synthetic cases, simulation; the thresholds are not validated |
-| `rods`, `survey.rod_contact` with its records | Closed forms and published examples; no measured torque or side load |
-| `pump_choice` | Closed forms and one handbook design example |
-| `outcome` | Public data, where a gain could often not be told from noise |
-| `tables`, `field` | Invented data; header synonyms, units and defaults are not validated on real files |
-
-A speed change estimate is not in Wellkit: it is in `wellkit-preview`.
-
-## Stable is not validated
-
-Stable fixes names and results. It says nothing about accuracy. This is what each newer
-calculation was checked against; "none" means that no error against measurements is known.
-
-| Calculation | Checked against | Measured error and window |
-| --- | --- | --- |
-| `tubing.gas_liquid_pressure` | Published wells | Pressure drop 10.4 % mean (95 % interval 7.0 to 14.1) on 37 held-out wells, within the [window](../specs/gas-liquid-tubing.md) |
-| `tubing.gas_liquid_fluid` | The printed Standing equations and a reference equation of state for Z | None against measured fluids; the table carries the spread between correlations |
-| `tubing.critical_flow_choke` | 485 published tests compiled by others | Mean 20 to 23 % read as psia, within the [window](../specs/choke-and-unloading.md); much higher under 1000 STB/d |
-| `tubing.minimum_unloading_rate` | The force balance | None |
-| `well.static_gas_column` | A reference equation of state | Largest found 0.5 to 7.5 % by gravity and condensation flag ([table](../specs/static-gas-column.md)) |
-| `fluids.gas_from_gravity` below reduced pressure 0.2 and to methane | A reference equation of state | Z within 1.4 % to gravity 0.81, 60 to 340 degF ([table](../specs/pvt-gas-state.md)) |
-| `reservoir` volumetrics, `oil_material_balance_by_point` | Closed forms | Arithmetic; the result is as good as the inputs |
-| `viscosity` | Published dead oils, 7 of 7.2 to 10.4 degAPI, 68 to 347 degF | Median 2.3 % between the measured temperatures, median 37 % at 90 to 225 degF colder than them ([table](../specs/viscosity.md)) |
-| `heavy_oil.state` | Published live oils, 6 to 22.3 degAPI | By gravity, temperature and gas, returned with the result ([table](../specs/heavy-oil.md)) |
-| `heavy_oil.solubility` | Published measurements | By correlation and window ([table](../specs/heavy-oil.md)) |
-| `fluids.oil` new options, `fluids.sour_gas` viscosity | Published measurements | Stated with their windows ([oil](../specs/pvt-oil-density.md), [gas](../specs/pvt-sour-gas.md)) |
-| `forecast_range` | Public Texas and Brazil production | Coverage of the 80 % range, about 80 % over all cases and as low as 67 % in one group ([evidence](../specs/forecast-range.md)) |
-| `finite_aquifer` | Published examples and the exact solution | Against the exact solution, not field data ([tables](../specs/finite-aquifer.md)) |
-| `gas_deliverability` | Three published worked examples | None |
-| `survey.positions`, `doglegs`, `pump_seat` | A published survey | None for torque, side load or wear |
-| `relative_permeability` | A published flood example, simulation of the fit | None on laboratory curves |
-| `changes`, `well_allocation`, `pumped_test`, `pcp.surface_efficiency`, `diluent.implied_crude_api` | Arithmetic: synthetic and worked cases | None; the result is as good as the readings |
 
 ## Promotion to stable
 

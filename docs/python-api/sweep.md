@@ -127,3 +127,14 @@ partition = sweep.isolated_radial_partition(sweep.Injector("I", 120, 3), (0, Fra
 ```
 
 Specs: [pattern-sweep-allocation.md](../../specs/pattern-sweep-allocation.md), [pattern-weighted-allocation.md](../../specs/pattern-weighted-allocation.md).
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `PermeabilityTensor` | Permeability in two directions and their cross term. | `xx`, `xy`, `yy`, `tensor_unit`, `_affine` |
+| `StreamlineResult` | The streamlines traced and their units. | `lines`, `cancelled`, `length_unit`, `rate_unit` |
+| `MultiwellModel` | Several wells in one uniform layer. | `wells`, `thickness`, `porosity`, `coordinate_space`, `length_unit`, `time_unit`, `rate_unit`, `rate_basis` |
+| `PathTiming` | The times along one path. | `samples`, `distance`, `elapsed_time`, `panels`, `length_unit`, `time_unit` |

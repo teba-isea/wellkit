@@ -59,6 +59,13 @@ Follow the conventions in the [Python API reference](docs/python-api/README.md).
 
 The guides, API reference and specifications are in English. Keep the English and Spanish READMEs in sync, and edit each in its current language.
 
+## Keep the documentation true
+
+- Use the words of the [glossary](GLOSSARY.md).
+- Say whether something is released, experimental or measured only in [docs/status.md](docs/status.md), and link to it.
+- The guides show the code of an example and what it prints. After changing either, run `python docs/render_guides.py`. After changing the invented workbook, run `python docs/make_field_workbook.py` first.
+- [`tests/test_guides.py`](tests/test_guides.py) fails when a guide is out of date, a public name is on no page, a `field` status or note is not explained, or a link leads nowhere.
+
 ## Branches and releases
 
 `main` is the only permanent development branch. Start each change from the latest `main`, open a pull request back to it and delete the working branch after merge. Name new branches for their purpose, for example `feat/pvt-gas-density`, `fix/decline-zero-rate`, `docs/forecast-examples` or `exp/pvt-correlation-range`. Existing branches can keep their names.
@@ -66,6 +73,8 @@ The guides, API reference and specifications are in English. Keep the English an
 To ship a new method or a change to numerical results, keep the evidence described under [Spec first](#spec-first) in the same PR. Before merging, obtain a review from someone other than the author who can check the formula, units, domain and expected results. Record their approval in the PR.
 
 Changes to `main` require a pull request, the four CI matrix checks, DCO sign-off and resolved review conversations before merging. Keep the history of `main` intact.
+
+Before a release, remove what says that something is missing from PyPI: the note under Install in both READMEs, the first section of `docs/status.md` and the install line of `docs/getting-started.md`. PyPI keeps the README as it was in the release.
 
 To release, tag the reviewed commit with `vX.Y.Z` matching the version in `pyproject.toml`. Record changes to numerical results in [CHANGELOG.md](CHANGELOG.md), identifying the method and affected inputs. If the project commits to supporting an older series, create a maintenance branch such as `maint/0.4.x` from its latest release tag, extend CI to cover it and apply relevant fixes to both supported lines.
 

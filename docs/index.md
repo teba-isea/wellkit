@@ -1,44 +1,33 @@
-# Wellkit
+# Wellkit documentation
 
-From a field workbook to what each well makes today and who lost oil.
+[Back to the README](../README.md)
 
-The table functions used here are **experimental**: not validated against measurements ([which ones](stability.md#experimental)).
+**New here?** Follow [Getting started](getting-started.md): from a workbook of well tests to today's oil and the wells that lost it.
 
-`wellkit[tables]` is **not on PyPI yet**: the released 0.9.0 has no `tables` or `field`, which are experimental. Install from a copy of this repository:
+## Guides
 
-```sh
-git clone https://github.com/teba-isea/wellkit
-cd wellkit
-pip install ".[tables]"
-```
-
-```python
-from datetime import date
-from wellkit import field, tables
-
-raw = tables.read_raw("field.xlsx", sheet="Pruebas", header_rows=3)
-print(tables.match_columns(raw, "tests"))  # how each header was understood; doubts are listed, never guessed
-tests = tables.clean(raw, "tests", columns={"Bruta (BPD)": "liquid_with_diluent_stb_day"},
-                     constants={"water_cut_basis": "with_diluent", "diluent_injection": "below_pump"})
-print(tests)                               # rows accepted, rows set aside with the reason, cells changed
-today = date(2025, 1, 10)
-print(field.rates_now(tests.rows, as_of=today, compute_missing_rates=True))     # oil today, 80 % range
-print(field.rate_changes(tests.rows, as_of=today, compute_missing_rates=True))  # who lost oil, and why
-```
-
-Change the file name, the sheet, the header row, the column you name and the two constants to what your
-workbook says. If the library cannot tell what a header, a date or a number means, it stops and names
-the argument that settles it.
-
-| Question | Function |
+| I want to | Read |
 | --- | --- |
-| What does each well make today, with a range? | `field.rates_now` |
-| Which wells lost oil, and why? | `field.rate_changes` |
-| How much oil in 6 and 12 months? | `field.forecast` |
-| How much diluent does each well need? | `field.diluent_need` |
-| Which tests should I check? | `field.suspect_tests` |
+| Clean a workbook and see what each well makes | [Getting started](getting-started.md) |
+| Forecast, size the diluent or review a job for a whole field | [The field questions, one by one](field-questions.md) |
+| Know why a well has no number | [How tests and wells are judged](how-tests-are-judged.md) |
+| Check rod torque or choose a pump | [Rod torque and pump choice](pump-design.md) |
+| Forecast one well from its monthly volumes | [Monthly Arps walkthrough](arps-monthly.md) |
+| Choose between forecast methods | [Methods for monthly forecasts](production-methods.md) |
+| Find a method from an engineering question | [From a question to a result](methods.md) |
 
-Have a pandas table with these column names? Pass it straight to `field`.
+## Reference
 
-- [Cleaning a workbook](python-api/tables.md) and [the field questions](python-api/field.md)
-- [From your workbook to the answers](getting-started.md), step by step
+- [Every module](python-api/README.md), with units, options and limits
+- [Error codes](python-api/error-codes.md)
+- [Glossary](../GLOSSARY.md)
+- [Method contracts](../specs/index.md): equations, sources and cases
+
+## How far to rely on it
+
+- [What is released, experimental or measured](status.md)
+- [API stability](stability.md): when a name can change, and what was removed
+- [Benchmark and evaluation results](benchmark.md), measured on version 0.7.0
+- [Changelog](../CHANGELOG.md)
+
+[Contribute](../CONTRIBUTING.md): how a change gets in.

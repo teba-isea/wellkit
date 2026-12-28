@@ -45,3 +45,13 @@ Fits a line to the points inside the window and returns the slope in psi·days p
 ## Rejections
 
 Both raise `wellkit.WellkitError` with `invalid_history`, `shape_mismatch`, `invalid_smoothing` or `numeric_range`. `chan_diagnostic` also raises `invalid_clock`, `invalid_gap_policy` and `conflicting_history`; the Hall functions `invalid_pressure`, `invalid_volume`, `invalid_window` and `insufficient_points`.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `ChanPoint` | Water-oil ratio of one period at its midpoint age and the ratio's time derivative. | `elapsed_days`, `age_days`, `water_oil_ratio`, `water_oil_ratio_derivative_per_day`, `window_complete` |
+| `ExcludedPeriod` | A period left out, identified by the days from the history start to its end. | `elapsed_days`, `reason` |
+| `HallPoint` | Cumulative volume and pressure integral at the end of one injection period. | `elapsed_days`, `injecting_days`, `cumulative_volume`, `pressure_difference_psi`, `pressure_integral_psi_days`, `derivative_psi_days`, `window_complete`, `after_omitted_data` |

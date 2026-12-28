@@ -13,7 +13,7 @@ and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a n
 Several new calculations are **experimental**: not validated against measurements and not covered by the
 deprecation promise. They are `last_test`, the activity forecast and its back-forecasts, `diluent_plan`,
 `quality`, `rods`, `survey.rod_contact`, `pump_choice`, `outcome`, `tables` and `field`
-([API stability](docs/stability.md#experimental)).
+([status](docs/status.md#experimental)).
 
 ### Upgrading from 0.9.0
 
@@ -47,8 +47,11 @@ deprecation promise. They are `last_test`, the activity forecast and its back-fo
 circular reservoir joined to the Arps stems) and a match of dated rates that leaves out what the data
 do not determine. [How to use it](docs/python-api/decline.md#fit_fetkovich).
 
-A [getting-started guide](docs/getting-started.md) ([Spanish](docs/getting-started.es.md)) goes from
-a field workbook of pumped heavy oil wells to seven answers, with invented data.
+The documentation starts again from the reader: a [getting-started guide](docs/getting-started.md) from an
+invented workbook ([field.xlsx](examples/field.xlsx)) to today's oil and the wells that lost it,
+[the field questions one by one](docs/field-questions.md), [how tests and wells are judged](docs/how-tests-are-judged.md),
+[pump design](docs/pump-design.md), one page for [what is released, experimental or measured](docs/status.md)
+and a [glossary](GLOSSARY.md). The Spanish getting-started guide is gone; the README stays in Spanish.
 
 Two new modules work on whole tables, behind the optional extra `wellkit[tables]` (Polars and a spreadsheet reader; pandas tables are accepted). They are Python functions, not `wellkit.call` operations.
 
@@ -60,7 +63,7 @@ Each new operation answers in Python and `wellkit.call`; it is stable unless lis
 - **`pcp.surface_efficiency`** gives the volumetric efficiency of a well test from surface liquid and diluent rates, the pump constant, the speed and where the diluent enters, without intake fluid properties. [How to use it](docs/python-api/pcp.md).
 - **Pump speed change is not in Wellkit:** its accuracy is not validated, so it is in the unpublished [wellkit-preview](preview/docs/speed-change.md) package.
 - **What those results warn about:** `rate_now` says when the test it uses is outside its expected range, `check_tests` flags an efficiency far below the well's own past (on by default) and one above 1.05 from the pump constant, reported or not, `explain_latest` uses the uptime of a test record and water cut gives oil and water when computed rates are allowed. Two records of one well and date that disagree in what a question reads are never chosen by list order: they answer `conflicting_tests` or the date is left out; two speed readings of one time that disagree answer `conflicting_readings`. A test that cannot be true never lifts a stop: the reason names it.
-- **`wellkit.last_test`** gives the liquid rate, net oil rate or intake pressure of a pumped well now, as its last valid test (rates scaled with pump speed; a test marked `valid=False` is never used), with a range learned from how past tests of your wells missed the next one, the day a new test is worth it and how unusual a new test is. Coverage holds on average for exchangeable errors only, which field tests are not. [How to use it](docs/python-api/last_test.md).
+- **`wellkit.last_test`** gives the liquid rate, net oil rate or intake pressure of a pumped well now, as its last usable test (rates scaled with pump speed; a test marked `valid=False` is never used), with a range learned from how past tests of your wells missed the next one, the day a new test is worth it and how unusual a new test is. Coverage holds on average for exchangeable errors only, which field tests are not. [How to use it](docs/python-api/last_test.md).
 - **`wellkit.pumped_test`**: `PumpedWellTest` is one record of a pumped-well test for the operations that read tests, with `PumpInstallation` and `displacement_in_force` for the pump in the well on a date. [How to use it](docs/python-api/pumped_test.md).
 - **Calls over many wells** answer with a row per item, with its status and reason: `well_allocation.test_rates` and `theoretical_volumes`.
 - **Rates computed from other readings are opt-in.** Operations on test records use reported rates only; `compute_missing_rates=True` allows computed ones, and result rows name them in `computed_rates`. Records you pass on to another operation do not carry that mark.

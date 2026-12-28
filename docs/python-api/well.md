@@ -125,3 +125,12 @@ Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context` h
 Bottom pressure of a shut-in gas well, or of dry gas in an annulus without liquid, up to 5000 psia: `static_gas_column(surface_pressure_psia=2000, gas_specific_gravity=0.65, surface_temperature_degf=80, bottom_temperature_degf=180, depth_tvd_ft=8000)`. Dry sweet gas only. The largest error against a reference equation of state ran from 0.5 % (lean gas) to 2.9 % (gravity 0.81), and 7.5 % where `may_condense` ([spec](../../specs/static-gas-column.md)).
 
 `calibrate_inflow` may be called without the three uncertainties (all or none): no range is given and `diagnostics` says so.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `StaticGasColumn` | Pressure under a column of dry sweet gas at rest. | `surface_pressure_psia`, `bottom_pressure_psia`, `gas_column_psi`, `depth_tvd_ft`, `surface_temperature_degf`, `bottom_temperature_degf`, `gas_specific_gravity`, `diagnostics` |
+| `FittedTest` | One test against the fitted curve. | `date`, `productivity_index_stb_day_per_psi`, `fitted_liquid_rate_stb_day` |

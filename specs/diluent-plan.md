@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 `wellkit.diluent_plan`, in Python and `wellkit.call`. It compares the diluent injected into each well of a group with the diluent that a target gravity needs, and splits a declared total in proportion to those needs. It uses `wellkit.diluent` for every gravity.
 
@@ -41,7 +41,7 @@ Decisions that no source makes:
 
 ## From test records
 
-For a table of tests, [`field.diluent_need`](field.md) takes each well from its latest valid test with an oil rate up to `as_of`, at most `maximum_test_age_days` old: crude from the oil rate, diluent from the diluent rate, not known when not reported. The gravities are declared. A well without such a test has `status` `no_recent_test`.
+For a table of tests, [`field.diluent_need`](field.md) takes each well from its latest sound test with an oil rate up to `as_of`, at most `maximum_test_age_days` old: crude from the oil rate, diluent from the diluent rate, not known when not reported. The gravities are declared. A well without such a test has `status` `no_recent_test`.
 
 ## Outputs
 

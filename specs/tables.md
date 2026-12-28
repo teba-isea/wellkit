@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 Implemented in `wellkit.tables` behind the optional extra `wellkit[tables]`. It turns a spreadsheet or a data export into one of the standard tables `tests`, `monthly`, `readings`, `pumps`, `wells`, `jobs` and `events`, without computing any petroleum quantity. It never writes the source file and never invents a value.
 

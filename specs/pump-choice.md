@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 Implemented in `wellkit.pump_choice`. For one rate and one pair of pressures it states, for each progressing cavity pump you list, the speed it needs, its margins to the limits you give, the limits it breaks and what could not be checked. It does not rank, recommend or forecast, holds no catalogue data or pump curve, and does not check rod stress, casing or tubing fit, or elastomer.
 

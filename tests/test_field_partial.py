@@ -178,3 +178,10 @@ def test_a_computed_input_is_named_on_every_partial_value():
         table = _table(dict(row_in, speed_rpm=speed))
         row = _only(field.rates_now(table, as_of=TODAY, compute_missing_rates=True))
         assert row["computed"] == "water_cut; oil_rate_stb_day"
+
+
+def test_rates_now_says_that_a_blank_rate_could_be_computed_in_a_field_without_an_oil_column():
+    tests = [_test(f"P-{n}", oil_rate_stb_day=None) for n in range(3)]
+    rows = field.rates_now(_table(*tests), as_of=TODAY).rows
+    assert set(rows["status"]) == {"rate_computable_not_reported"}
+    assert all("compute_missing_rates=True" in reason for reason in rows["reason"])

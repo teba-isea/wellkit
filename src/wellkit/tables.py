@@ -80,8 +80,8 @@ def read_raw(path, *, sheet=None, header_rows=1, cells=None, separator=None):
 def match_columns(raw, table, *, columns=None, units=None):
     """Say how each header would be read into standard ``table``, without reading any value.
 
-    ``table`` is ``"tests"``, ``"monthly"``, ``"readings"``, ``"pumps"`` or ``"wells"``. Headers
-    match by exact synonym after removing case, accents, punctuation and the unit: nothing is
+    ``table`` is ``"tests"``, ``"monthly"``, ``"readings"``, ``"pumps"``, ``"wells"``, ``"jobs"``
+    or ``"events"``. Headers match by exact synonym after removing case, accents, punctuation and the unit: nothing is
     guessed. ``columns`` maps a header to a standard column, or to None to leave it out; ``units``
     maps a header to its unit. Returns ``header, column, unit, status, candidates, reason`` with
     status ``ok``, ``not_used``, ``ambiguous``, ``unit_missing`` or ``unit_wrong``.

@@ -152,7 +152,7 @@ def test_a_rejected_test_predicts_no_other_and_can_itself_be_judged():
     with pytest.raises(wellkit.WellkitError) as error:
         lt.rate_now([rejected], misses=misses, well="w0", as_of=START + timedelta(60),
                     speed_rpm=100, level=0.8)
-    assert error.value.code == "no_test" and "no valid test" in str(error.value)
+    assert error.value.code == "no_test" and "no usable test" in str(error.value)
 
 
 def test_a_well_does_not_judge_a_test_with_its_own_miss():

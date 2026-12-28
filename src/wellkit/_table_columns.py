@@ -24,7 +24,7 @@ INTAKE = Column("intake_pressure_psi", "number", False, "psi", 0, None, ("pip", 
 BASIS = Column("pressure_basis", "text", choices=P)
 TABLES = {
  "tests": (WELL,
-  Column("date", "date", True, synonyms=("fecha", "fecha de prueba", "test date")),
+  Column("date", "date", True, synonyms=("fecha", "fecha de prueba", "date", "test date")),
   Column("oil_rate_stb_day", "number", False, R, 0, None, ("bopd", "bnpd", "neta", "petroleo", "crudo", "oil", "net oil", "oil rate")),
   Column("water_rate_stb_day", "number", False, R, 0, None, ("bwpd", "bapd", "agua", "water", "water rate")),
   Column("diluent_rate_stb_day", "number", False, R, 0, None, ("diluente", "diluent", "nafta", "diluent rate")),

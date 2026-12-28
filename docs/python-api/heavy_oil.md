@@ -49,3 +49,11 @@ check.correlation_difference_percent, check.outside_checked_data
 ```
 
 `phase` is `saturated`, `below_bubblepoint` (gas taken proportional to pressure, up to 11.1 degAPI only) or `above_bubblepoint`. [Specification with ranges, errors and sources](../../specs/heavy-oil.md). [Runnable example](../../examples/heavy_oil_measured.py), which also shows the diluted case; the stated errors were not measured on the blend-then-gas chain.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `HeavyOilAccuracy` | Errors a method showed on published oils like this one; not a bound. | `oils`, `points`, `median_percent`, `worst_percent`, `held_out_oils`, `held_out_median_percent` |

@@ -1,8 +1,40 @@
-# Forecast monthly oil production with your own data
+# Forecast one well from its monthly volumes
 
 [Back to the README](../README.md) · [Methods by task](methods.md)
 
-Use the same environment as the [first forecast](../README.md) and replace the contents of your `forecast.py` with the example below.
+This works with the released version: `python -m pip install wellkit`. All volumes are invented.
+
+## A first forecast
+
+Save this as `forecast.py` and run `python forecast.py`:
+
+```python
+from datetime import date
+from wellkit import decline, production
+
+history = [
+    decline.MonthlyVolume(month=date(2024, 2, 1), volume_bbl=2677.642),
+    decline.MonthlyVolume(month=date(2024, 4, 1), volume_bbl=653.236),
+    decline.MonthlyVolume(month=date(2024, 5, 1), volume_bbl=326.088),
+]
+result = production.forecast_monthly(
+    history, decline.Exponential(), as_of=date(2024, 5, 31), months=1
+)
+june = result.forecast[-1]
+print(f"{june.volume_bbl:.2f} bbl; {june.rate_bbl_day:.2f} bbl/d at month end")
+```
+
+```text
+152.01 bbl; 3.47 bbl/d at month end
+```
+
+**152.01 barrels** is the estimated total for June. **3.47 barrels per day** is the rate at the end of June, not the average rate for the month.
+
+These synthetic volumes follow an exponential decline. The model assumes that the rate falls by the same fraction over equal time intervals. March has no report, so the calendar advances without adding an observation. The fit uses data through May 31 and the projection starts June 1.
+
+## With your own data
+
+Replace the contents of your `forecast.py` with the example below.
 
 1. **Prepare calendar-month totals.** Enter one surface oil volume in barrels per reported month, dated on the first day of that month. A partial-month total stays partial even if you relabel its date. Mark it `complete=False`. The fit rejects partial months in its window. Keep unreported months absent and keep reported zeros as rows. A missing month still takes up calendar time.
 2. **Check operating conditions.** A complete monthly report can include downtime. This model has no input for producing days. It can attribute lower production during a shutdown to decline. Review operating logs for interruptions and changes in operating conditions before choosing a window.
@@ -70,4 +102,4 @@ observation date and the reason for rejection before using the reference.
 If the latest month was zero, the reference stays zero even if the well
 can return to production.
 
-[Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#producción-por-fecha-de-corte) · [Exponential Arps spec](../specs/arps-monthly.md)
+[Runnable workflow example](../examples/production_forecast.py) · [Production API](python-api/production.md) · [Workflow contract](../specs/workflow-controls.md#production-by-cutoff-date) · [Exponential Arps spec](../specs/arps-monthly.md)

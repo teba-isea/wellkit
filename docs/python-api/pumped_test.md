@@ -1,6 +1,6 @@
 # wellkit.pumped_test
 
-One record for a test of a pumped well, used by every calculation that reads tests. Contract: [pumped-test](../../specs/pumped-test.md). Example: [well_review.py](../../examples/well_review.py), from a table of tests and months to a data review, current rates, causes of change and a forecast.
+One record for a test of a pumped well, used by every calculation that reads tests. **If your tests are in a table, you don't need it**: pass the table to [`field`](field.md). Contract: [pumped-test](../../specs/pumped-test.md). Example: [well_review.py](../../examples/well_review.py), from a table of tests and months to a data review, current rates, causes of change and a forecast.
 
 ## Records
 
@@ -32,10 +32,19 @@ tests = pumped_test.with_pump_displacement(all_tests, installations)
 
 ## Two records of one date
 
-When a well has two records on one date, a valid one stands over one with `valid=False`. If those left still disagree, nothing picks by list order. `last_test.rate_now` and the `field` functions answer `conflicting_tests` when they would need that date. Records disagree only in what the question reads: a different casing pressure is no conflict for a rate, and a different speed is one for `rates_now` and `rate_changes` but not for `diluent_need`. `learn_misses` leaves an older such date out and counts it in `dates_conflicting`; `quality.repeatability` leaves it out; `wellkit_preview.pcp.pair_speed_changes` excludes it as `same_date`; `well_allocation.theoretical_volumes` answers `duplicate_date`.
+When a well has two records on one date, one that is not rejected stands over one with `valid=False`. If those left still disagree, nothing picks by list order. `last_test.rate_now` and the `field` functions answer `conflicting_tests` when they would need that date. Records disagree only in what the question reads: a different casing pressure is no conflict for a rate, and a different speed is one for `rates_now` and `rate_changes` but not for `diluent_need`. `learn_misses` leaves an older such date out and counts it in `dates_conflicting`; `quality.repeatability` leaves it out; `wellkit_preview.pcp.pair_speed_changes` excludes it as `same_date`; `well_allocation.theoretical_volumes` answers `duplicate_date`.
 
 ## Computed rates
 
 The operations of `last_test`, `changes`, `pcp`, `well_allocation`, `diluent_plan` and `quality.repeatability` use only reported rates. A test with a blank they need is left out, and the status or `reason` of its row is, or names, `rate_computable_not_reported` when the other rates would give it. Pass `compute_missing_rates=True` to allow computing it. Result rows (for `last_test`, the `RateNow` and `NewTest` inside them) then list the computed rates in `computed_rates`.
 
 The mark does not travel with a record you pass on: `RateState`, `TestRate`, `WellDiluent` and learned `PastMisses` hold plain numbers.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `Rates` | Surface rates of one test, stock barrels per day, None where neither read nor derivable. | `oil_rate_stb_day`, `water_rate_stb_day`, `diluent_rate_stb_day`, `liquid_without_diluent_stb_day`, `liquid_with_diluent_stb_day`, `filled` |
+| `PumpInstallation` | A pump run into a well. None says its constant is not known. | `well`, `installed_on`, `displacement_bbl_day_per_rpm` |
