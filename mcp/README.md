@@ -10,7 +10,7 @@ Ask [Wellkit](https://github.com/teba-isea/wellkit/blob/main/README.md) about yo
 claude mcp add --scope user wellkit -- uvx wellkit-mcp --folder /path/to/field-files
 ```
 
-[Ask your questions from Claude](https://github.com/teba-isea/wellkit/blob/main/docs/ask-from-claude.md) has the steps for Claude Desktop, how to install it before it is on PyPI, a first question to try and what to check in an answer.
+[Ask your questions from Claude](https://github.com/teba-isea/wellkit/blob/main/docs/ask-from-claude.md) has the steps for Claude Desktop, a first question to try and what to check in an answer.
 
 Without `--folder` the server reads no user file and writes none: a test runs it under an audit hook that stops on a connection, a name lookup, a subprocess or a file write.
 

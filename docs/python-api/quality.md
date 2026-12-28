@@ -1,6 +1,6 @@
 # `wellkit.quality`
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 Flags for wrong or odd values of one well, events of the well kept apart from them, and a robust straight line. Nothing is deleted or edited. Rules, sources and measured rates are in the [contract](../../specs/quality.md); [an example](../../examples/data_quality.py) runs the whole path.
 

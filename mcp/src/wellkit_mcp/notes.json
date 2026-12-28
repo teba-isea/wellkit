@@ -1,5 +1,5 @@
 {
- "wellkit": "0.9.0",
+ "wellkit": "0.10.0",
  "experimental": [
   "diluent_plan.diluent_balance",
   "diluent_plan.share_diluent",

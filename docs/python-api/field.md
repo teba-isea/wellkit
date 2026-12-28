@@ -1,6 +1,6 @@
 # `wellkit.field`: questions about a whole field
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 This is the reference: arguments, columns and codes. To learn how to use the answers, read [the field questions, one by one](../field-questions.md). The rules that decide which tests are used are in [how tests and wells are judged](../how-tests-are-judged.md). Contract: [field](../../specs/field.md). Example: [field_questions.py](../../examples/field_questions.py).
 

@@ -1,6 +1,6 @@
 # wellkit.last_test
 
-**Experimental, in the next release.** [What that means and how to install it](../status.md).
+**Experimental.** [What that means](../status.md).
 
 The rate or intake pressure of a pumped well now, with a range learned from how past tests missed the next one. Contract: [last-test-range](../../specs/last-test-range.md). Example: [last_test_range.py](../../examples/last_test_range.py).
 

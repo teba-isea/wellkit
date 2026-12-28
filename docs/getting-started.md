@@ -6,7 +6,13 @@ For a production engineer with pumped wells, a workbook of well tests and basic 
 
 All numbers are invented. The workbook is [field.xlsx](../examples/field.xlsx) and the whole script is [getting_started.py](../examples/getting_started.py). Save both in one folder and run the script, or run the blocks below in order.
 
-`field` and `tables` are experimental and come in the next release. [Install them from a copy of the repository](status.md#install-the-next-release).
+Install Wellkit with what it needs to read spreadsheets:
+
+```sh
+python -m pip install "wellkit[tables]"
+```
+
+`field` and `tables` are experimental: [what they were checked against](status.md).
 
 ## Before you start
 

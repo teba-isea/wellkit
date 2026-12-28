@@ -24,7 +24,7 @@ python -m pip install "wellkit[tables]"
 
 `[tables]` añade lo que Wellkit necesita para leer tus hojas de cálculo. No hace falta si solo usas los cálculos de la derecha.
 
-**Las preguntas sobre tus pozos no están en la 0.9.0, la última versión publicada en PyPI.** Hasta que salga la próxima, [instálalas desde el repositorio](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#install-the-next-release). Esa página, en inglés, también dice qué es experimental y qué se ha medido.
+Las preguntas sobre tus pozos son nuevas y experimentales. [Qué es experimental y qué se ha medido](https://github.com/teba-isea/wellkit/blob/main/docs/status.md) (en inglés).
 
 ## Pregúntale desde Claude
 

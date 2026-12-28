@@ -16,8 +16,6 @@ Do not use it on data that you may not share that way. The [Python library](gett
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the rest, and a folder that holds only the files you want to ask about. Its tests run on macOS, Linux and Windows. A question from Claude has been tried on macOS only, and nobody has tried files that OneDrive keeps in the cloud.
 
-**It is not on PyPI yet.** Until the next release, write `uvx --from "git+https://github.com/teba-isea/wellkit#subdirectory=mcp" wellkit-mcp` where these steps say `uvx wellkit-mcp`.
-
 ### Claude Code
 
 ```sh
@@ -39,7 +37,7 @@ Open **Settings**, **Developer**, **Edit Config**, and add this to the file. Use
 }
 ```
 
-Until the next release, `args` starts with `"--from", "git+https://github.com/teba-isea/wellkit#subdirectory=mcp"`. On Windows write each `\` of a path twice, as in `"C:\\Users\\me\\wells"`. Save the file and restart Claude Desktop.
+On Windows write each `\` of a path twice, as in `"C:\\Users\\me\\wells"`. Save the file and restart Claude Desktop.
 
 ## Ask
 
