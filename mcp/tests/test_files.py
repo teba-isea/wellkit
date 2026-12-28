@@ -86,6 +86,24 @@ def test_large_files_are_refused_before_they_are_read(folder, monkeypatch):
     assert listed["packed.xlsx"]["problem"] == "file_too_large"
 
 
+def test_the_workbook_of_the_guides_gives_the_numbers_of_the_readme(folder):
+    """The path of docs/ask-from-claude.md: the file leaves two facts open, and the answer is the library's."""
+    shutil.copy(Path(__file__).resolve().parents[2] / "examples" / "field.xlsx", folder)
+    files = Files(folder)
+    look = call(files, "look_at_table", file="field.xlsx", sheet="Tests")
+    assert [question["header"] for question in look["suggested"]["questions"]] == ["Gross (BPD)"]
+    assert "water_cut_basis" in look["field_questions"]["open_facts"][0]
+    options = look["suggested"]["arguments"]["options"] | {
+        "columns": {"Gross (BPD)": "liquid_with_diluent_stb_day"},
+        "constants": {"water_cut_basis": "with_diluent", "diluent_injection": "below_pump"}}
+    cleaned = call(files, "clean_table", file="field.xlsx", table="tests", options=options)
+    lost = call(files, "ask_field", question="rate_changes", tables={"tests": cleaned["result_id"]},
+                options={"as_of": "2025-01-10", "compute_missing_rates": True})
+    assert [(row["well"], round(row["change_stb_day"])) for row in lost["rows"][:3]] == [
+        ("X-03", -120), ("X-02", -88), ("X-01", -72)]
+    assert "Experimental" in lost["maturity"]
+
+
 def test_no_option_returns_more_than_twenty_rows(folder):
     files = Files(folder)
     assert code(call(files, "look_at_table", file="f.csv", first_rows=21)) == "invalid_request"

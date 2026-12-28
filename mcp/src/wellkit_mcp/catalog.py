@@ -24,9 +24,22 @@ se su mi mis si le les me nos cual cuales cuanto cuantos cuanta como esta este e
 tengo quiero dan sale va fue son""".split())
 _DIAGNOSTICS = ("diagnostics", "warnings", "outside_evaluated", "exclusions", "excluded")
 _ASK = ("Ask the user for what is missing or wrong. Do not assume, estimate or default a value.")
+EXPERIMENTAL = ("Experimental: its rules are not validated against field data and can change in any release. "
+                "Say so with the result.")
+
+
+@cache
+def _bundled():
+    return json.loads(files("wellkit_mcp").joinpath("notes.json").read_text(encoding="utf-8"))
+
+
+def _maturity(name):
+    return {"maturity": EXPERIMENTAL} if name in _bundled()["experimental"] else {}
+
+
 @cache
 def notes():
-    data = json.loads(files("wellkit_mcp").joinpath("notes.json").read_text(encoding="utf-8"))
+    data = _bundled()
     # Notes written from another release would describe other behaviour.
     if data["wellkit"] != wellkit.__version__:
         return {}
@@ -121,7 +134,7 @@ def describe(name):
                else "see output_records" if result is None
                else type_text(result, name, "return", output_records, output=True))
     answer = {"ok": True, "operation": name, "contract": OPERATIONS[name].contract,
-              "wellkit": wellkit.__version__, "description": docstring(name), "inputs": inputs,
+              "wellkit": wellkit.__version__, **_maturity(name), "description": docstring(name), "inputs": inputs,
               "input_records": records, "returns": returns,
               # A record already described as an input is not repeated.
               "output_records": {key: value for key, value in output_records.items() if key not in records}}
@@ -208,7 +221,7 @@ def run(name, inputs):
     response = wellkit.call(name, request)
     note = notes().get(name, {})
     answer = {"ok": response["ok"], "operation": name, "contract": response["operation"]["contract"],
-              "wellkit": response["wellkit"], "method": summary(name), "inputs": inputs}
+              "wellkit": response["wellkit"], **_maturity(name), "method": summary(name), "inputs": inputs}
     input_units = {}
     if type(request) is dict:
         for key, item in request.items():

@@ -1,7 +1,7 @@
 """Write src/wellkit_mcp/notes.json from the repository's guides and specs.
 
-The server reads no repository file, so the limits and sources travel inside its package. Run this
-after the docs change: python build_notes.py
+The server reads no repository file, so the limits, the sources and the list of experimental operations
+travel inside its package. Run this after the docs or the specs change: python mcp/build_notes.py
 """
 
 import json
@@ -28,6 +28,15 @@ def plain(text):
 
 def cut(text, limit):
     return text if len(text) <= limit else text[:limit].rsplit("\n", 1)[0] + "\n[cut]"
+
+
+def experimental():
+    """The operations that docs/status.md, the only page that says so, lists as experimental."""
+    page = (ROOT / "docs" / "status.md").read_text(encoding="utf-8")
+    table = page.split("## Experimental", 1)[1].split("\n## ", 1)[0]
+    listed = {name for cell in re.findall(r"^\| (.*?) \|", table, flags=re.M)
+              for name in re.findall(r"`([\w.]+)`", cell)}
+    return [name for name in sorted(OPERATIONS) if listed & {name, *name.split(".")}]
 
 
 def build():
@@ -63,7 +72,7 @@ def build():
     index = {text: number for number, text in enumerate(texts)}
     operations = {name: {key: index[text] for key, text in note.items()}
                   for name, note in operations.items()}
-    return json.dumps({"wellkit": wellkit.__version__, "operations": operations, "texts": texts},
+    return json.dumps({"wellkit": wellkit.__version__, "experimental": experimental(), "operations": operations, "texts": texts},
                       ensure_ascii=False, indent=1) + "\n"
 
 

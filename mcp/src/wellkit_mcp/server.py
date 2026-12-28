@@ -158,7 +158,8 @@ def file_answer(files, name, arguments):
         own = tempfile.TemporaryDirectory(prefix="wellkit-call-")
         files.private = Path(own.name)
     try:
-        return fit({"ok": True, "wellkit": wellkit.__version__, **getattr(files, name)(**arguments)})
+        maturity = {"maturity": catalog.EXPERIMENTAL} if name == "ask_field" else {}
+        return fit({"ok": True, "wellkit": wellkit.__version__, **maturity, **getattr(files, name)(**arguments)})
     except wellkit.WellkitError as error:
         message = str(error)
         for copy, label in files.labels.items():

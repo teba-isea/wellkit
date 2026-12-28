@@ -71,6 +71,15 @@ jobs:
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done
+      - name: Test the installed MCP server beside the tested wheel
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          uv build "$GITHUB_WORKSPACE/mcp" --wheel --out-dir "$VERIFY_DIR/mcp-dist"
+          uv pip install --python "$VERIFY_DIR/venv/bin/python" "$VERIFY_DIR"/mcp-dist/*.whl
+          uv pip check --python "$VERIFY_DIR/venv/bin/python"
+          "$VERIFY_DIR/venv/bin/python" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/mcp/tests"
       - name: Build the preview distribution and install its wheel beside the tested one
         shell: bash
         run: |

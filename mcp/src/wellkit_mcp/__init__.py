@@ -1,1 +1,1 @@
-"""Local Model Context Protocol server over Wellkit's stable operations."""
+"""Local Model Context Protocol server over Wellkit's operations and field questions."""

@@ -2,6 +2,7 @@ import asyncio
 import json
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -47,6 +48,21 @@ def test_a_new_operation_appears_without_a_change_here(monkeypatch):
 
 def test_bundled_notes_match_the_repository_docs():
     assert build_notes.TARGET.read_text(encoding="utf-8") == build_notes.build(), "run build_notes.py"
+
+
+def test_the_package_goes_with_one_version_of_wellkit():
+    """It reads private helpers of Wellkit: both are released together, with the same number."""
+    project = tomllib.loads((HERE / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    assert project["version"] == wellkit.__version__
+    assert f"wellkit[tables]=={wellkit.__version__}" in project["dependencies"]
+
+
+def test_an_experimental_operation_says_so_and_a_stable_one_does_not():
+    for name, expected in (("last_test.rate_now", True), ("survey.rod_contact", True),
+                           ("production.tune_activity_weight", True), ("survey.positions", False),
+                           ("multiphase.water_cut", False)):
+        for answer in (catalog.describe(name), catalog.run(name, {})):
+            assert ("maturity" in answer) is expected, name
 
 
 def test_the_server_reports_every_default_the_library_fills():
