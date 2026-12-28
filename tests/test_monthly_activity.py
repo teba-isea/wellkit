@@ -235,18 +235,29 @@ def several_wells(count=6, months=60):
         for k in range(months)] for i in range(count)}
 
 
+def assert_same_records(found, expected):
+    """Equal but for rounding: the same fit made twice can differ in the last digit on some processors."""
+    assert len(found) == len(expected)
+    for one, other in zip(found, expected):
+        for name, value in dataclasses.asdict(other).items():
+            same = pytest.approx(value, rel=1e-12) if isinstance(value, float) else value
+            assert getattr(one, name) == same, name
+
+
 def test_several_horizons_give_the_numbers_of_one_call_each():
     histories, as_of = several_wells(), date(2023, 12, 31)
     together = production.back_forecast_horizons(histories, as_of=as_of, horizons=(6, 12, 7))
     for months, back in zip((6, 12, 7), together):
-        assert back == production.back_forecast_activity(histories, as_of=as_of, months=months)
+        alone = production.back_forecast_activity(histories, as_of=as_of, months=months)
+        assert_same_records(back.records, alone.records)
+        assert dataclasses.replace(back, records=alone.records) == alone
         assert back.records
     # Independent of the shared fit: one record against its own forecast of its cutoff.
     record = next(r for r in together[0].records if r.well == "w1")
     known = [row for row in histories["w1"] if row.month <= record.issued]
     made = production.forecast_monthly_with_activity(known, as_of=record.issued, months=6)
-    assert record.curve_bbl == sum(row.volume_bbl for row in made.curve)
-    assert record.path_bbl == sum(row.volume_bbl for row in made.activity_path)
+    assert record.curve_bbl == pytest.approx(sum(row.volume_bbl for row in made.curve), rel=1e-12)
+    assert record.path_bbl == pytest.approx(sum(row.volume_bbl for row in made.activity_path), rel=1e-12)
 
 
 def test_persistence_rivals_and_scores():
