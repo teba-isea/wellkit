@@ -14,8 +14,7 @@ from wellkit._registry import OPERATIONS
 from wellkit_mcp import catalog, server
 
 HERE = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(HERE), str(HERE / "exam")]
-import build_notes  # noqa: E402
+sys.path.insert(0, str(HERE / "exam"))
 import score  # noqa: E402
 
 LEVEL = {"date": "2024-03-01", "level_tvd_ft": 2000, "depth_datum": "KB", "casing_pressure_psi": 100,
@@ -44,10 +43,6 @@ def test_a_new_operation_appears_without_a_change_here(monkeypatch):
     monkeypatch.undo()
     catalog._index.cache_clear()
     assert "diluent.blend_density" in str(catalog.find("blend density diluent"))
-
-
-def test_bundled_notes_match_the_repository_docs():
-    assert build_notes.TARGET.read_text(encoding="utf-8") == build_notes.build(), "run build_notes.py"
 
 
 def test_the_package_goes_with_one_version_of_wellkit():

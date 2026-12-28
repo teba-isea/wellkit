@@ -45,8 +45,8 @@ jobs:
           echo "VERIFY_DIR=$verify_dir" >> "$GITHUB_ENV"
       - name: Test the MCP server
         run: cd "$VERIFY_DIR" && venv/Scripts/python.exe -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/mcp/tests"
-      - name: Test the tables and the field questions
-        run: cd "$VERIFY_DIR" && venv/Scripts/python.exe -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests" -k "tables or field"
+      - name: Test the tables, the field questions and the MCP notes
+        run: cd "$VERIFY_DIR" && venv/Scripts/python.exe -I -m pytest -n auto --import-mode=importlib "$GITHUB_WORKSPACE/tests" -k "tables or field or mcp_notes"
   verify:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -92,7 +92,7 @@ jobs:
           set -euo pipefail
           python_bin="$VERIFY_DIR/venv/bin/python"
           uv pip check --python "$python_bin"
-          "$python_bin" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          "$python_bin" -I -m pytest -n auto --import-mode=importlib "$GITHUB_WORKSPACE/tests"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_segmented_thm.py"
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_rate_curves.py" all
           "$python_bin" -I "$GITHUB_WORKSPACE/evaluation/evaluate_ratio_fit.py"
