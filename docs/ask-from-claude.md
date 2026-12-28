@@ -14,7 +14,7 @@ Do not use it on data that you may not share that way. The [Python library](gett
 
 ## Set it up
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the rest, and a folder that holds only the files you want to ask about. It has been run on macOS. The support for Windows is written but has not been run on a Windows computer yet.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the rest, and a folder that holds only the files you want to ask about. Its tests run on macOS, Linux and Windows. A question from Claude has been tried on macOS only, and nobody has tried files that OneDrive keeps in the cloud.
 
 **It is not on PyPI yet.** Until the next release, write `uvx --from "git+https://github.com/teba-isea/wellkit#subdirectory=mcp" wellkit-mcp` where these steps say `uvx wellkit-mcp`.
 
