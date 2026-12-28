@@ -774,3 +774,10 @@ def test_stop_row_ends_the_table_and_later_rows_take_part_in_no_check(tmp_path):
         with pytest.raises(WellkitError) as refused:
             tables.clean(raw, "monthly", stop_row=wrong)
         assert refused.value.code == "invalid_options"
+
+
+def test_a_sheet_with_plain_english_headers_is_understood():
+    raw = pl.DataFrame({"Well": ["A"], "Date": ["25/01/2025"], "Oil (BPD)": ["100"], "RPM": ["150"]}).lazy()
+    matched = tables.match_columns(raw, "tests")
+    assert matched["column"].to_list() == ["well", "date", "oil_rate_stb_day", "speed_rpm"]
+    assert set(matched["status"]) == {"ok"}
