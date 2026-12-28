@@ -25,8 +25,8 @@ Without `--folder` the server reads no user file and writes none: a test runs it
 
 All four come from Wellkit's operation registry and `wellkit.call`, so a new operation appears
 without a change here. Its guide and sources appear after `python mcp/build_notes.py`, which copies them
-from `docs/` and `specs/` into the package; a test fails while they are stale. Notes written for another
-Wellkit version are not shown.
+from `docs/` and `specs/` into the package; `tests/test_mcp_notes.py` of the repository fails while they
+are stale. Notes written for another Wellkit version are not shown.
 
 `maturity` appears in an answer when the operation is [experimental](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#experimental).
 

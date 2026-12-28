@@ -25,11 +25,11 @@ def test_evaluator_allows_slow_startup_with_a_separate_calculation_budget(tmp_pa
     script = tmp_path / "evaluator.py"
     script.write_text("import sys\nprint('calculation result')\nprint('calculation log', file=sys.stderr)\n")
     result = run_classic_evaluator(
-        script, tmp_path, startup_code="from time import sleep\nsleep(.7)",
-        startup_timeout=5, calculation_timeout=.35,
+        script, tmp_path, startup_code="from time import sleep\nsleep(2.5)",
+        startup_timeout=30, calculation_timeout=2,
     )
     assert result.returncode == 0, result.diagnostics()
-    assert result.startup_seconds >= .7
+    assert result.startup_seconds >= 2.5
     assert result.stdout == "calculation result\n"
     assert result.stderr == "calculation log\n"
 
@@ -42,7 +42,8 @@ def test_evaluator_kills_hung_child_and_retains_phase_output(tmp_path, phase):
     with pytest.raises(EvaluatorTimeout, match=f"evaluator {phase} exceeded") as error:
         run_classic_evaluator(
             script, tmp_path, startup_code=hang if phase == "startup/imports" else "",
-            startup_timeout=.5 if phase == "startup/imports" else 5, calculation_timeout=.5,
+            # Time enough for a child to start and print while the other workers use every processor.
+            startup_timeout=3 if phase == "startup/imports" else 30, calculation_timeout=2,
         )
     run = error.value.run
     assert error.value.phase == phase
