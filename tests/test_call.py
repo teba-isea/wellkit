@@ -10,8 +10,8 @@ import pytest
 from wellkit import (
     changes, gas_deliverability as gd, WellkitError, __version__, call, decline as d, fluids, from_dict, production as p,
     multiphase as mp, production_clock as clock, ratio_fit as rf, reservoir, series as s,
-    diagnostics, pcp, quality, rods, survey, tubing, viscosity, waterflood, well, diluent_plan, heavy_oil, pump_choice, pumped_test,
-    relative_permeability, finite_aquifer, last_test, forecast_range, outcome,
+    diagnostics, pcp, quality, rods, survey, tubing, viscosity, waterflood, well, diluent_plan, pump_choice, pumped_test,
+    relative_permeability, finite_aquifer, last_test, outcome,
     statistical_decline as sd, patterns as pt, spatial, sweep as sw, to_dict, typewell as t,
     well_allocation as wa,
 )

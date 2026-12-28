@@ -4,7 +4,6 @@ The expected numbers are the printed equations worked here, apart from the libra
 (specs/pvt-oil-density.md). Cases are synthetic.
 """
 import itertools
-from math import exp, log10
 
 import pytest
 

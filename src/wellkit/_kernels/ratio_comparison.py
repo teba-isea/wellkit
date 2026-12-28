@@ -1,7 +1,6 @@
 """Release-isolated comparison of effective monthly production ratios."""
 
 from dataclasses import replace
-from datetime import date
 from fractions import Fraction
 
 from .. import ratio_fit as rf

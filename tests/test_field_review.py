@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from wellkit import WellkitError, field
+from wellkit import field
 
 pl = pytest.importorskip("polars")
 

@@ -6,7 +6,7 @@ from statistics import median
 
 import pytest
 
-from wellkit import WellkitError, diluent, fluids
+from wellkit import WellkitError, diluent
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = json.loads((ROOT / "specs/cases/diluent.json").read_text(encoding="utf-8"))

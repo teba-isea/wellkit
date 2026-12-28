@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Literal, Union
 
 from ._errors import WellkitError, _ValueRejection
 from ._removed import refuse_removed_attribute as _refuse_removed_attribute
-from ._validation import _iterable, shown as _shown
+from ._validation import shown as _shown
 from ._kernels.pvt.aquifer_finite_sealed import sealed_annulus_response
 from ._kernels.pvt.aquifer_influx import superposed_influx
 from ._kernels.pvt.aquifer_rate_pressure import constant_rate_pressure_dimensionless

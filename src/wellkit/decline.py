@@ -2,7 +2,7 @@
 
 See docs/python-api/decline.md for the contract of each operation.
 """
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from datetime import date
@@ -24,7 +24,6 @@ from ._kernels.decline import monthly_rate as _monthly_rate
 from ._kernels.decline import non_arps_rate as _non_arps_rate
 from ._kernels.decline import rate_curve_comparison as _rate_curve_comparison
 from ._kernels.decline import rate_time_window as _windowed
-from ._kernels.decline import transformed_rate as _transformed_rate
 from ._kernels.decline._identification import FreeBEvidence
 from ._kernels.decline.arps_free_b import FreeBMonthlyFit
 from ._kernels.decline.arps_general import Arps
@@ -410,11 +409,11 @@ class RefinementControls:
 
 def _check_free_b(spec):
     """Refuse the shapes that would otherwise reach the exact kernels as a raw TypeError."""
-    for field in ("rate_bounds_bbl_day", "decline_bounds_per_day", "b_bounds"):
-        value = getattr(spec, field)
+    for name in ("rate_bounds_bbl_day", "decline_bounds_per_day", "b_bounds"):
+        value = getattr(spec, name)
         if type(value) not in (tuple, list) or len(value) != 2:
-            raise WellkitError(f"{field} must be a pair (lower, upper)", code="invalid_bounds",
-                               field=field)
+            raise WellkitError(f"{name} must be a pair (lower, upper)", code="invalid_bounds",
+                               field=name)
     if type(spec.controls) is not RefinementControls:
         raise WellkitError("controls must be RefinementControls, got "
                            f"{type(spec.controls).__name__}", code="invalid_controls",
@@ -452,9 +451,9 @@ def _explain_free_b(error, spec, rows, *, origin, window=None, basis=None):
                     ("sensitivity_det_floor", spec.sensitivity_det_floor)]
     reason = error.code
     if reason == "invalid_number":
-        for field, value in numbers:
+        for name, value in numbers:
             if not real(value):
-                return found(field, f"{field} must be a finite real number, got {got(value)}")
+                return found(name, f"{name} must be a finite real number, got {got(value)}")
     if reason in ("invalid_reference_rate", "positive_required"):
         if real(spec.reference_rate_bbl_day) and spec.reference_rate_bbl_day <= 0:
             return found("reference_rate_bbl_day", "reference_rate_bbl_day must be above 0 "
@@ -469,20 +468,20 @@ def _explain_free_b(error, spec, rows, *, origin, window=None, basis=None):
                 return found(f"points[{i}].rate_bbl_day",
                              f"points[{i}].rate_bbl_day must be 0 bbl/day or more, got {rate!r}")
     if reason in ("invalid_bounds", "invalid_b_bounds"):
-        for field, limit in (("rate_bounds_bbl_day", "0 < lower <= upper bbl/day" if late else
-                              "0 <= lower <= upper bbl/day, upper above 0"),
-                             ("decline_bounds_per_day", "0 <= lower <= upper 1/day"),
-                             ("b_bounds", "0 <= lower < upper <= 1")):
-            low, high = getattr(spec, field)
+        for name, limit in (("rate_bounds_bbl_day", "0 < lower <= upper bbl/day" if late else
+                             "0 <= lower <= upper bbl/day, upper above 0"),
+                            ("decline_bounds_per_day", "0 <= lower <= upper 1/day"),
+                            ("b_bounds", "0 <= lower < upper <= 1")):
+            low, high = getattr(spec, name)
             if not (real(low) and real(high)):
                 continue
             bad = not 0 <= low <= high
-            if field == "b_bounds":
+            if name == "b_bounds":
                 bad = bad or not low < high <= 1
-            elif field == "rate_bounds_bbl_day":
+            elif name == "rate_bounds_bbl_day":
                 bad = bad or high <= 0 or (late and low <= 0)
             if bad:
-                return found(field, f"{field} must satisfy {limit}, got ({low!r}, {high!r})")
+                return found(name, f"{name} must satisfy {limit}, got ({low!r}, {high!r})")
     if reason == "insufficient_points":
         needed = 4 if late else 3
         return found("points", f"need at least {needed} observations, got {len(rows)}")

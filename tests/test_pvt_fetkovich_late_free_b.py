@@ -6,7 +6,7 @@ import math
 from pathlib import Path
 import unittest
 
-from wellkit._kernels.pvt.fetkovich_late_free_b import fit_late_free_b, LateFreeBError
+from wellkit._kernels.pvt.fetkovich_late_free_b import fit_late_free_b
 from wellkit._kernels.pvt.fetkovich_late import FetkovichError, fit_late
 from wellkit._kernels.decline.arps_general import Arps as ArpsModel
 

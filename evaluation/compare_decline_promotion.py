@@ -10,9 +10,8 @@ such calculation. The printed values are the reference, not Wellkit.
 """
 
 import json
-import sys
 from datetime import date, timedelta
-from math import erfc, exp, expm1, inf, log1p, pi, sqrt
+from math import erfc, exp, expm1, log1p, pi, sqrt
 from pathlib import Path
 
 import numpy as np

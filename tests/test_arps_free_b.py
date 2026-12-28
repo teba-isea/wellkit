@@ -3,7 +3,6 @@ import math
 from datetime import date, datetime
 from pathlib import Path
 import unittest
-from unittest.mock import patch
 
 from wellkit._kernels.decline.arps_free_b import FitError, fit
 from wellkit._kernels.decline.arps_general import Arps as Model, forecast

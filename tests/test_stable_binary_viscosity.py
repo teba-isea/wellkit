@@ -6,7 +6,6 @@ Table 6.2 prints nitrogen's a1,1 as -7.83691e-6. With it nitrogen's viscosity
 misses the thesis's own data by more than half, so -7.83691e-4 is used: our
 inferred correction, not a published erratum.
 """
-import json
 import subprocess
 import sys
 from math import exp, pi, sqrt

@@ -9,7 +9,7 @@ from ..._errors import WellkitError
 from ..._frames import literal, optional, refuse
 from ..._table_columns import KEY, MISSING, TABLES
 from . import options
-from .match import ALL_UNITS, SKIP, match, targets
+from .match import ALL_UNITS, match, targets
 from .values import (DOUBT, NUMBER, PROOF, bare, calendar_date, clean_text, clock_groups, clock_parts, is_typed,
                      looks_like_date, number, number_body)
 from .read import TYPED
@@ -485,7 +485,6 @@ def clean(raw, table, *, columns, units, constants, decimal, dates, time_zone, a
 
     # Working frame: every input column is kept, so that a row set aside keeps what it said.
     has = set(schema.names())
-    index = lambda: pl.int_range(pl.len(), dtype=pl.Int64)
     rest = [name for name in schema.names() if name not in ("source", "source_row")]
     work = raw.with_row_index("__row").select(
         pl.col("__row").cast(pl.Int64),
@@ -737,7 +736,6 @@ def clean(raw, table, *, columns, units, constants, decimal, dates, time_zone, a
                 bare(pl.col(c.t)).alias("old"), pl.col(c.value).cast(pl.String).alias("new"),
                 pl.col(c.event).alias("rule"), pl.lit(1, pl.Int64).alias("cells")))
 
-        rules = {}
         labels = ["reason"] + [name if name != "reason" else "reason [raw]" for name in rest]
         final = {
             "rows": good.select("source", "source_row", *order, "computed"),

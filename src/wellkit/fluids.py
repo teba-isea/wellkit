@@ -534,9 +534,9 @@ class FirstDensity:
 def _record(cls, source, **values):
     """Build a public record from a kernel mapping or record, by public field name."""
     old = {new: name for name, new in _FIELD_NAMES.items()}
-    for field in fields(cls):
-        if field.name not in values:
-            name = field.name
+    for item in fields(cls):
+        if item.name not in values:
+            name = item.name
             if isinstance(source, dict):
                 values[name] = source[name] if name in source else source[old[name]]
             else:

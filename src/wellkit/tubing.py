@@ -16,8 +16,7 @@ from typing import Literal
 from . import fluids, heavy_oil
 from ._errors import WellkitError
 from ._kernels.pvt.gas_state import gas_state_from_gravity
-from ._kernels.pvt.gas_transport import (HIGHEST_MOLAR_MASS, LOWEST_MOLAR_MASS, VISCOSITY_DOMAIN,
-                                        viscosity_lee1966)
+from ._kernels.pvt.gas_transport import VISCOSITY_DOMAIN, viscosity_lee1966
 from ._kernels.gas_liquid import gas_liquid_gradient, superficial_velocity
 from ._kernels.tubing import (FT3_PER_BBL, LAMINAR_LIMIT, TURBULENT_LIMIT, Gradient,
                               bisect, concave_top,

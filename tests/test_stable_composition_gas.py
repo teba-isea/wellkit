@@ -4,7 +4,6 @@ The oracle works on the dimensional Peng-Robinson isotherm p(v). At fixed
 temperature and composition g(gas) - g(liquid) = -integral of (p(v) - p) dv
 from the liquid to the gas volume, so no fugacity formula is used.
 """
-import json
 import subprocess
 import sys
 from math import log, sqrt

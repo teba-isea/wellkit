@@ -9,7 +9,6 @@ from pathlib import Path
 import pytest
 
 import wellkit
-from wellkit import dumps, loads
 from wellkit import last_test as lt
 from wellkit.pumped_test import PumpedWellTest
 
