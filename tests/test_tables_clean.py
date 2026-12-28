@@ -390,11 +390,12 @@ def test_names_with_brackets_and_wildcards_are_taken_literally(tmp_path):
     for made, well in ((folder, "MINE"), (sibling, "OTHER")):
         made.mkdir()
         (made / "f.csv").write_text(f"well,date,RPM\n{well},2025-01-13,1\n", encoding="utf-8")
-    for day, name in enumerate(("a[1].csv", "a?.csv", "a*.csv", "a{1,2}.csv"), 1):
+    names = ["a[1].csv", "a{1,2}.csv"] + (["a?.csv", "a*.csv"] if os.name != "nt" else [])  # no such names on Windows
+    for day, name in enumerate(names, 1):
         (folder / name).write_text(f"well,date,RPM\nMINE,2025-01-0{day},1\n", encoding="utf-8")
     for name in ("a1.csv", "a12.csv"):
         (folder / name).write_text("well,date,RPM\nOTHER,2025-01-13,1\n", encoding="utf-8")
-    for name in ("f.csv", "a[1].csv", "a?.csv", "a*.csv", "a{1,2}.csv"):
+    for name in ("f.csv", *names):
         raw = tables.read_raw(folder / name)
         assert raw.collect()["well"].to_list() == ["MINE"], name
     pl.DataFrame({"well": ["OTHER"]}).write_parquet(folder / "p1.parquet")

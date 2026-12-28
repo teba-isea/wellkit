@@ -15,6 +15,38 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The only place where the MCP server and the tables it reads run on Windows.
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.10.12"
+          python-version: ${{ matrix.python }}
+      - name: Install both wheels outside the checkout
+        run: |
+          set -euo pipefail
+          verify_dir=$(mktemp -d)
+          uv build --wheel --out-dir "$verify_dir/dist"
+          uv build mcp --wheel --out-dir "$verify_dir/dist"
+          UV_PROJECT_ENVIRONMENT="$verify_dir/venv" uv sync --locked --no-install-project
+          uv pip install --python "$verify_dir/venv/Scripts/python.exe" "$verify_dir"/dist/*.whl
+          uv pip check --python "$verify_dir/venv/Scripts/python.exe"
+          echo "VERIFY_DIR=$verify_dir" >> "$GITHUB_ENV"
+      - name: Test the MCP server
+        run: cd "$VERIFY_DIR" && venv/Scripts/python.exe -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/mcp/tests"
+      - name: Test the tables and the field questions
+        run: cd "$VERIFY_DIR" && venv/Scripts/python.exe -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests" -k "tables or field"
   verify:
     runs-on: ${{ matrix.os }}
     strategy:
@@ -71,6 +103,15 @@ jobs:
           for example in "$GITHUB_WORKSPACE"/examples/*.py; do
             "$python_bin" -I "$example"
           done
+      - name: Test the installed MCP server beside the tested wheel
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          uv build "$GITHUB_WORKSPACE/mcp" --wheel --out-dir "$VERIFY_DIR/mcp-dist"
+          uv pip install --python "$VERIFY_DIR/venv/bin/python" "$VERIFY_DIR"/mcp-dist/*.whl
+          uv pip check --python "$VERIFY_DIR/venv/bin/python"
+          "$VERIFY_DIR/venv/bin/python" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/mcp/tests"
       - name: Build the preview distribution and install its wheel beside the tested one
         shell: bash
         run: |

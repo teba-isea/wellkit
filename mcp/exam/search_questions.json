@@ -1,0 +1,317 @@
+[
+ {
+  "id": "Q01",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "quality.check_tests"
+  ],
+  "question": "The last well test looks strange: oil plus water does not add up to the gross. How do I screen my tests?"
+ },
+ {
+  "id": "Q02",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "production.forecast_monthly_with_activity"
+  ],
+  "question": "Pronóstico mensual de un pozo que se para a cada rato y puede que no produzca algunos meses."
+ },
+ {
+  "id": "Q03",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "production.forecast_monthly_with_fallback"
+  ],
+  "question": "Give me a monthly oil forecast for the next six months from this well's monthly history."
+ },
+ {
+  "id": "Q04",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "heavy_oil.state"
+  ],
+  "question": "Tengo medidas de laboratorio de un crudo pesado con gas; quiero viscosidad y factor volumétrico a presión de yacimiento."
+ },
+ {
+  "id": "Q05",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "changes.explain_change"
+  ],
+  "question": "El pozo bajó 40 barriles de neto entre la prueba de marzo y la de abril, ¿por qué fue?"
+ },
+ {
+  "id": "Q06",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "changes.explain_change"
+  ],
+  "question": "Which wells lost the most net oil between their last two tests?"
+ },
+ {
+  "id": "Q07",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "pump_choice.check_pumps"
+  ],
+  "question": "¿Cuál de estas tres bombas me sirve para sacar 300 barriles con esas presiones?"
+ },
+ {
+  "id": "Q08",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "rods.rod_torque"
+  ],
+  "question": "¿Cuánto torque está cargando la barra pulida con la fricción de las cabillas?"
+ },
+ {
+  "id": "Q09",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "rods.rod_stress"
+  ],
+  "question": "Is the rod string overstressed at this torque and axial load?"
+ },
+ {
+  "id": "Q10",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "diluent_plan.share_diluent"
+  ],
+  "question": "Tengo 2000 barriles de diluente al día para toda la macolla, ¿cómo los reparto entre los pozos?"
+ },
+ {
+  "id": "Q11",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "diluent_plan.diluent_balance"
+  ],
+  "question": "¿Cuánto diluente le falta o le sobra a cada pozo para llegar a 16 API?"
+ },
+ {
+  "id": "Q12",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "well_allocation.compare_with_reported"
+  ],
+  "question": "Comparar lo que dan las pruebas de pozo contra el volumen mensual reportado."
+ },
+ {
+  "id": "Q13",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "quality.review_series"
+  ],
+  "question": "¿Cuáles datos de la serie de producción sirven y cuáles debo descartar?"
+ },
+ {
+  "id": "Q14",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "quality.find_outliers"
+  ],
+  "question": "Find the spikes in this daily rate series that do not match the neighbouring values."
+ },
+ {
+  "id": "Q15",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "diluent.diluent_for_api"
+  ],
+  "question": "¿Cuántos barriles de diluente por barril de crudo necesito para una mezcla de 16 grados API?"
+ },
+ {
+  "id": "Q16",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "diluent.net_crude"
+  ],
+  "question": "El pozo recibe diluente; ¿cuánto crudo neto está produciendo de verdad?"
+ },
+ {
+  "id": "Q17",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "well.annulus_pressure"
+  ],
+  "question": "I shot a fluid level with the echometer and have casing pressure. What is the pump intake pressure?"
+ },
+ {
+  "id": "Q18",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "pcp.volumetric_efficiency"
+  ],
+  "question": "¿Cuál es la eficiencia volumétrica de la bomba de cavidades con esta prueba?"
+ },
+ {
+  "id": "Q19",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "pcp.pump_load"
+  ],
+  "question": "Torque hidráulico por la presión que levanta la bomba."
+ },
+ {
+  "id": "Q20",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "viscosity.viscosity_at"
+  ],
+  "question": "A partir de dos viscosidades de laboratorio, ¿qué viscosidad tiene el crudo a la temperatura de la bomba?"
+ },
+ {
+  "id": "Q21",
+  "split": "dev",
+  "language": "en",
+  "expected": [
+   "diagnostics.chan_diagnostic"
+  ],
+  "question": "Is my water coming from coning or channeling? I have monthly oil and water."
+ },
+ {
+  "id": "Q22",
+  "split": "dev",
+  "language": "es",
+  "expected": [
+   "well.calibrate_inflow"
+  ],
+  "question": "Calcular el índice de productividad y el potencial del pozo con una prueba y la presión fluyente."
+ },
+ {
+  "id": "Q23",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "production.forecast_monthly_with_activity"
+  ],
+  "question": "Proyectar la producción considerando paradas probables del pozo en los próximos meses."
+ },
+ {
+  "id": "Q24",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "heavy_oil.state"
+  ],
+  "question": "Propiedades del petróleo extrapesado con gas disuelto a partir de datos medidos."
+ },
+ {
+  "id": "Q25",
+  "split": "held",
+  "language": "en",
+  "expected": [
+   "changes.explain_change"
+  ],
+  "question": "Split the drop in net oil between two tests into pump efficiency, speed, water cut and diluent."
+ },
+ {
+  "id": "Q26",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "pump_choice.check_pumps"
+  ],
+  "question": "Selección de bomba: revisar velocidad y márgenes de torque de las bombas que tengo en almacén."
+ },
+ {
+  "id": "Q27",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "rods.torque_margin"
+  ],
+  "question": "¿Qué margen me queda antes del torque máximo de la cabilla?"
+ },
+ {
+  "id": "Q28",
+  "split": "held",
+  "language": "en",
+  "expected": [
+   "diluent_plan.share_diluent"
+  ],
+  "question": "Allocate a fixed daily diluent supply across the wells by their need."
+ },
+ {
+  "id": "Q29",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "well_allocation.theoretical_volumes"
+  ],
+  "question": "Volumen mensual teórico de cada pozo según sus pruebas y los días que produjo."
+ },
+ {
+  "id": "Q30",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "quality.find_stops"
+  ],
+  "question": "¿Cuántas veces se paró el pozo y cuándo arrancó de nuevo, según los datos diarios?"
+ },
+ {
+  "id": "Q31",
+  "split": "held",
+  "language": "en",
+  "expected": [
+   "quality.check_series"
+  ],
+  "question": "Check my pressure readings for frozen values, duplicates and values in the wrong units."
+ },
+ {
+  "id": "Q32",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "diluent.blend_viscosity"
+  ],
+  "question": "Viscosidad de la mezcla si le meto 20 por ciento de nafta al crudo."
+ },
+ {
+  "id": "Q33",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "well_allocation.allocate_total"
+  ],
+  "question": "Repartir la producción medida en la estación entre los pozos."
+ },
+ {
+  "id": "Q34",
+  "split": "held",
+  "language": "en",
+  "expected": [
+   "production.monthly_volumes_from_daily"
+  ],
+  "question": "Turn my daily production reports into monthly totals and tell me which months are incomplete."
+ },
+ {
+  "id": "Q35",
+  "split": "held",
+  "language": "es",
+  "expected": [
+   "decline.forecast"
+  ],
+  "question": "Con esta curva de declinación hiperbólica, ¿cuánto petróleo sale en los próximos 12 meses?"
+ }
+]

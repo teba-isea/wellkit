@@ -26,12 +26,17 @@ jobs:
 
           with open("pyproject.toml", "rb") as config:
               expected_tag = "v" + tomllib.load(config)["project"]["version"]
+          with open("mcp/pyproject.toml", "rb") as config:
+              if "v" + tomllib.load(config)["project"]["version"] != expected_tag:
+                  raise SystemExit("wellkit-mcp must have the version of Wellkit")
           tag = os.environ["GITHUB_REF_NAME"]
           if tag != expected_tag:
               raise SystemExit(f"Release tag {tag!r} must match {expected_tag!r}")
           PY
       - name: Build distributions
-        run: uv build
+        run: |
+          uv build
+          uv build mcp --out-dir dist-mcp
       - name: Test the installed wheel
         shell: bash
         run: |
@@ -44,10 +49,18 @@ jobs:
           uv pip install --python "$test_dir/venv/bin/python" "${wheels[0]}"
           cd "$test_dir"
           "$test_dir/venv/bin/python" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+          uv pip install --python "$test_dir/venv/bin/python" "$GITHUB_WORKSPACE"/dist-mcp/*.whl
+          uv pip check --python "$test_dir/venv/bin/python"
+          "$test_dir/venv/bin/python" -I -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/mcp/tests"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: distributions
           path: dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: distributions-mcp
+          path: dist-mcp/
           if-no-files-found: error
 
   pypi:
@@ -60,5 +73,19 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: distributions
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@v1.14.3
+
+  # After wellkit, because it needs that exact version.
+  pypi-mcp:
+    needs: pypi
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: distributions-mcp
           path: dist/
       - uses: pypa/gh-action-pypi-publish@v1.14.3

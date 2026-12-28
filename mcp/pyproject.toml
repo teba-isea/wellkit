@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wellkit-mcp"
+# The version of Wellkit it was tested with: the two are released together.
+version = "0.9.0"
+description = "Local MCP server: ask Wellkit petroleum engineering questions about your wells from an AI assistant."
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Esteban Isea"}]
+keywords = ["petroleum-engineering", "mcp", "well-tests", "decline-curves"]
+# It reads private helpers of Wellkit, so any other version can break it.
+dependencies = ["wellkit[tables]==0.9.0", "mcp>=2.4,<3"]
+
+[project.urls]
+Homepage = "https://github.com/teba-isea/wellkit"
+Documentation = "https://github.com/teba-isea/wellkit/blob/main/docs/ask-from-claude.md"
+Source = "https://github.com/teba-isea/wellkit/tree/main/mcp"
+Issues = "https://github.com/teba-isea/wellkit/issues"
+
+[project.scripts]
+wellkit-mcp = "wellkit_mcp.server:main"
+
+[tool.uv.sources]
+wellkit = { path = "..", editable = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["wellkit_mcp", "wellkit_mcp.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+wellkit_mcp = ["py.typed", "notes.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

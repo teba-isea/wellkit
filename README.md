@@ -26,7 +26,11 @@ python -m pip install "wellkit[tables]"
 
 **The questions about your wells are not in 0.9.0, the latest release on PyPI.** Until the next one, [install them from the repository](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#install-the-next-release). That page also says what is experimental and what has been measured.
 
-## Try it
+## Ask it from Claude
+
+No Python needed: [connect Wellkit to Claude](https://github.com/teba-isea/wellkit/blob/main/docs/ask-from-claude.md) and ask about your workbook in your own words. Your data then reaches the company that runs the model.
+
+## Try it in Python
 
 Download the invented workbook [field.xlsx](https://github.com/teba-isea/wellkit/blob/main/examples/field.xlsx) and run this in the same folder:
 

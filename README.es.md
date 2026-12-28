@@ -26,7 +26,11 @@ python -m pip install "wellkit[tables]"
 
 **Las preguntas sobre tus pozos no están en la 0.9.0, la última versión publicada en PyPI.** Hasta que salga la próxima, [instálalas desde el repositorio](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#install-the-next-release). Esa página, en inglés, también dice qué es experimental y qué se ha medido.
 
-## Pruébalo
+## Pregúntale desde Claude
+
+Sin escribir Python: [conecta Wellkit con Claude](https://github.com/teba-isea/wellkit/blob/main/docs/ask-from-claude.md) (en inglés) y pregunta por tu Excel con tus palabras, también en español. Tus datos llegan entonces a la empresa que opera el modelo.
+
+## Pruébalo en Python
 
 Descarga el Excel inventado [field.xlsx](https://github.com/teba-isea/wellkit/blob/main/examples/field.xlsx) y ejecuta esto en la misma carpeta:
 

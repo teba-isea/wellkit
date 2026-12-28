@@ -1,0 +1,1503 @@
+[
+ {
+  "id": "A01",
+  "group": "A",
+  "topic": "pcp",
+  "question": "A single-lobe progressing cavity pump has eccentricity 10 mm, rotor cross-section diameter 40 mm, stator pitch 300 mm and no rotor-stator clearance. What volume does it displace per revolution, in cm3?",
+  "call": {
+   "operation": "pcp.displacement_from_geometry",
+   "inputs": {
+    "eccentricity_mm": 10,
+    "rotor_diameter_mm": 40,
+    "stator_pitch_mm": 300,
+    "radial_clearance_mm": 0
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "volume_per_revolution_cm3",
+   "value": 480,
+   "unit": "cm3",
+   "rtol": 0.0011
+  },
+  "basis": "Printed: Hirschfeldt, Manual de Bombeo de Cavidades Progresivas, 2008, annex 1.",
+  "model_answer": {
+   "kind": "value",
+   "field": "volume_per_revolution_cm3",
+   "value": 480,
+   "unit": "cm3",
+   "rtol": 0.0011
+  }
+ },
+ {
+  "id": "A02",
+  "group": "A",
+  "topic": "pcp",
+  "question": "Pump displacement 0.45 m3/d per rpm; pressure added by the pump 18,000 kPa (take 100 psia at intake). What is the hydraulic torque in lbf-ft?",
+  "call": {
+   "operation": "pcp.pump_load",
+   "inputs": {
+    "displacement_bbl_day_per_rpm": 2.830414846694447,
+    "intake_pressure_psia": 100,
+    "discharge_pressure_psia": 2710.6792791439025
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "hydraulic_torque_not_shaft_lbf_ft",
+   "value": 660.2999731591457,
+   "unit": "lbf.ft",
+   "rtol": 0.0001
+  },
+  "basis": "Own V dP / 2 pi. The Petroleum Engineering Handbook example prints 900 N m with a constant rounded to 0.111, 0.5 % above this.",
+  "model_answer": {
+   "kind": "value",
+   "field": "hydraulic_torque_not_shaft_lbf_ft",
+   "value": 660.2999731591457,
+   "unit": "lbf.ft",
+   "rtol": 0.0001
+  }
+ },
+ {
+  "id": "A03",
+  "group": "A",
+  "topic": "pcp",
+  "question": "A test gives 350 STB/d oil and 3150 STB/d water. At 860 psia intake Bo is 1.131, Bw 1.0, and 10.15 bbl/d of free gas go through the pump in total. The pump displaces 10 bbl/d per rpm at 400 rpm. What total volume rate enters the pump at intake conditions?",
+  "call": {
+   "operation": "pcp.volumetric_efficiency",
+   "inputs": {
+    "displacement_bbl_day_per_rpm": 10,
+    "speed_rpm": 400,
+    "oil_rate_stb_day": 350,
+    "water_rate_stb_day": 3150,
+    "fluid": {
+     "intake_pressure_psia": 860,
+     "oil_fvf_rb_per_stb": 1.131,
+     "water_fvf_rb_per_stb": 1,
+     "free_gas_bbl_per_stb_oil": 0.029
+    }
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "intake_total_bbl_day",
+   "value": 3556.1,
+   "unit": "bbl/d",
+   "rtol": 0.0001
+  },
+  "basis": "Printed: production-technology.org, ESP design hand calculation, intake volumes.",
+  "model_answer": {
+   "kind": "value",
+   "field": "intake_total_bbl_day",
+   "value": 3556.1,
+   "unit": "bbl/d",
+   "rtol": 0.0001
+  }
+ },
+ {
+  "id": "A04",
+  "group": "A",
+  "topic": "diluent",
+  "question": "Extra-heavy crude of 8.5 API, diluent of 47 API, ideal volumes (no shrinkage). Barrels of diluent per barrel of crude to reach 16 API?",
+  "call": {
+   "operation": "diluent.diluent_for_api",
+   "inputs": {
+    "crude_api": 8.5,
+    "diluent_api": 47,
+    "target_api": 16,
+    "volume_method": "ideal"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "diluent_per_crude",
+   "value": 0.3084677419354838,
+   "unit": null,
+   "rtol": 1e-06
+  },
+  "basis": "Own mass balance: SG = 141.5/(131.5+API), volumes additive.",
+  "model_answer": {
+   "kind": "value",
+   "field": "diluent_per_crude",
+   "value": 0.3084677419354838,
+   "unit": null,
+   "rtol": 1e-06
+  }
+ },
+ {
+  "id": "A05",
+  "group": "A",
+  "topic": "diluent",
+  "question": "Crude of 845 kg/m3 and diluent of 645 kg/m3 at 15 C. Using API MPMS 12.3 shrinkage, how much diluent per unit volume of crude gives a blend of 820.552 kg/m3?",
+  "call": {
+   "operation": "diluent.diluent_for_api",
+   "inputs": {
+    "crude_api": 35.79084497041421,
+    "diluent_api": 87.66397519379845,
+    "target_api": 40.775204983962,
+    "volume_method": "api_12_3"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "diluent_per_crude",
+   "value": 0.15,
+   "unit": null,
+   "rtol": 0.002
+  },
+  "basis": "Printed: H. James, Shrinkage Losses from Liquid Hydrocarbon Blending: 1500 m3 per 10000 m3.",
+  "model_answer": {
+   "kind": "value",
+   "field": "diluent_per_crude",
+   "value": 0.15,
+   "unit": null,
+   "rtol": 0.002
+  }
+ },
+ {
+  "id": "A06",
+  "group": "A",
+  "topic": "water",
+  "question": "A well's gross liquid is 1000 STB over one day, water and sediment 30 % sampled from the blend, diluent injected 350 STB, ideal volumes. Errors (one sigma): 2 % gross, 0.02 water fraction, 2 % diluent. Net crude?",
+  "call": {
+   "operation": "diluent.net_crude",
+   "inputs": {
+    "gross_liquid_stb": 1000,
+    "water_sediment_fraction": 0.3,
+    "water_sediment_basis": "blend",
+    "diluent_stb": 350,
+    "interval_days": 1,
+    "crude_api": null,
+    "diluent_api": null,
+    "volume_method": "ideal",
+    "gross_liquid_relative_error": 0.02,
+    "water_sediment_error": 0.02,
+    "diluent_relative_error": 0.02
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "net_crude_stb",
+   "value": 350.0,
+   "unit": "STB",
+   "rtol": 1e-09
+  },
+  "basis": "Own balance: 1000*(1-0.3) - 350.",
+  "model_answer": {
+   "kind": "value",
+   "field": "net_crude_stb",
+   "value": 350.0,
+   "unit": "STB",
+   "rtol": 1e-09
+  }
+ },
+ {
+  "id": "A07",
+  "group": "A",
+  "topic": "extra-heavy",
+  "question": "Extra-heavy crude: 5000 cP and 62.0 lbm/ft3 at 140 F. Diluent: 0.6 cP and 49.0 lbm/ft3 at 140 F. 20 % diluent by mass. Blend dead-oil viscosity by the Refutas rule?",
+  "call": {
+   "operation": "diluent.blend_viscosity",
+   "inputs": {
+    "temperature_f": 140,
+    "crude_viscosity_cp": 5000.0,
+    "diluent_viscosity_cp": 0.6,
+    "crude_density_lbm_ft3": 62.0,
+    "diluent_density_lbm_ft3": 49.0,
+    "diluent_mass_fraction": 0.2,
+    "rule": "refutas"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "viscosity_cp",
+   "value": 105.89155086815157,
+   "unit": "cP",
+   "rtol": 0.02
+  },
+  "basis": "Own Refutas: VBN = 14.534 ln ln(v+0.8) + 10.975 mixed by mass; blend density from additive volumes.",
+  "model_answer": {
+   "kind": "value",
+   "field": "viscosity_cp",
+   "value": 105.89155086815157,
+   "unit": "cP",
+   "rtol": 0.02
+  }
+ },
+ {
+  "id": "A08",
+  "group": "A",
+  "topic": "decline",
+  "question": "Hyperbolic decline: 100 bbl/d at the start of 1 Feb 2024, nominal decline 0.002 per day, b = 0.5. Oil volume in February 2024?",
+  "call": {
+   "operation": "decline.forecast",
+   "inputs": {
+    "curve": {
+     "type": "decline.Arps",
+     "data": {
+      "anchor": "2024-02-01",
+      "q0_bbl_day": 100.0,
+      "decline_per_day": 0.002,
+      "b": 0.5
+     }
+    },
+    "as_of": "2024-01-31",
+    "months": 1
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "value[1].volume_bbl",
+   "value": 2818.270165208936,
+   "unit": "bbl",
+   "rtol": 1e-06
+  },
+  "basis": "Own integral of the Arps rate over 29 days.",
+  "model_answer": {
+   "kind": "value",
+   "field": "value[1].volume_bbl",
+   "value": 2818.270165208936,
+   "unit": "bbl",
+   "rtol": 1e-06
+  }
+ },
+ {
+  "id": "A09",
+  "group": "A",
+  "topic": "decline",
+  "question": "Nominal decline 0.002 per day, b = 0.5. Effective (secant) decline over 365 days, as a fraction?",
+  "call": {
+   "operation": "decline.nominal_to_effective",
+   "inputs": {
+    "nominal": 0.002,
+    "interval": 365,
+    "b": 0.5,
+    "convention": "secant",
+    "effective_unit": "fraction"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "value",
+   "value": 0.4632961665928699,
+   "unit": null,
+   "rtol": 1e-09
+  },
+  "basis": "Own Arps secant formula 1-(1+b D t)^(-1/b).",
+  "model_answer": {
+   "kind": "value",
+   "field": "value",
+   "value": 0.4632961665928699,
+   "unit": null,
+   "rtol": 1e-09
+  }
+ },
+ {
+  "id": "A10",
+  "group": "A",
+  "topic": "inflow",
+  "question": "Reservoir 1500 psia, bubblepoint 1100 psia. One test on 2024-03-01: 400 STB/d liquid, water cut 0.3, flowing bottomhole pressure 600 psia. Treat the data as exact (zero uncertainties). Maximum liquid rate (Vogel composite)?",
+  "call": {
+   "operation": "well.calibrate_inflow",
+   "inputs": {
+    "tests": [
+     {
+      "date": "2024-03-01",
+      "liquid_rate_stb_day": 400.0,
+      "water_cut": 0.3,
+      "bottomhole_pressure_psia": 600.0
+     }
+    ],
+    "reservoir_pressure_psia": 1500.0,
+    "bubblepoint_pressure_psia": 1100.0,
+    "reservoir_pressure_uncertainty_psi": 0,
+    "bottomhole_pressure_uncertainty_psi": 0,
+    "rate_uncertainty_fraction": 0
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "max_liquid_rate_stb_day",
+   "value": 506.19469026548677,
+   "unit": "STB/d",
+   "rtol": 1e-06
+  },
+  "basis": "Own composite inflow: straight line above pb, Vogel below.",
+  "model_answer": {
+   "kind": "value",
+   "field": "max_liquid_rate_stb_day",
+   "value": 506.19469026548677,
+   "unit": "STB/d",
+   "rtol": 1e-06
+  }
+ },
+ {
+  "id": "A11",
+  "group": "A",
+  "topic": "level-to-pressure",
+  "question": "Acoustic level 2000 ft TVD below KB on 2024-03-01, casing 100 psig, atmosphere 14.7 psia, gas gravity 0.65, temperature 80 F at surface and 130 F at 5000 ft TVD. Pump intake at 3500 ft TVD, gas-free oil gradient 0.40 psi/ft, effective oil fraction 0.7. Pump intake pressure in psia?",
+  "call": {
+   "operation": "well.annulus_pressure",
+   "inputs": {
+    "level": {
+     "date": "2024-03-01",
+     "level_tvd_ft": 2000,
+     "depth_datum": "KB",
+     "casing_pressure_psi": 100,
+     "casing_pressure_basis": "gauge",
+     "atmospheric_pressure_psia": 14.7
+    },
+    "gas": {
+     "gas_specific_gravity": 0.65,
+     "surface_temperature_f": 80,
+     "deep_temperature_f": 130,
+     "deep_temperature_tvd_ft": 5000
+    },
+    "depth_tvd_ft": 3500,
+    "intake_tvd_ft": 3500,
+    "oil_gradient_psi_per_ft": 0.4,
+    "effective_oil_fraction": 0.7
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "pressure_psia",
+   "value": 540.007379332049,
+   "unit": "psia",
+   "rtol": 0.003
+  },
+  "basis": "Own sum: 114.7 psia + static gas column (Z 0.98, 90 F) + 1500 ft x 0.40 x 0.7.",
+  "model_answer": {
+   "kind": "value",
+   "field": "pressure_psia",
+   "value": 540.007379332049,
+   "unit": "psia",
+   "rtol": 0.003
+  }
+ },
+ {
+  "id": "A12",
+  "group": "A",
+  "topic": "water",
+  "question": "A well made 100 bbl of oil and 300 bbl of water. Water cut as a fraction?",
+  "call": {
+   "operation": "multiphase.water_cut",
+   "inputs": {
+    "oil_bbl": 100,
+    "water_bbl": 300
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "value",
+   "value": 0.75,
+   "unit": "fraction (0 to 1)",
+   "rtol": 1e-12
+  },
+  "basis": "300/400.",
+  "model_answer": {
+   "kind": "value",
+   "field": "value",
+   "value": 0.75,
+   "unit": "fraction (0 to 1)",
+   "rtol": 1e-12
+  }
+ },
+ {
+  "id": "A13",
+  "group": "A",
+  "topic": "heavy-oil",
+  "question": "Stock-tank oil 22 API at 137 F. Dead-oil viscosity by Beggs and Robinson (1975)?",
+  "call": {
+   "operation": "fluids.oil_dead_viscosity",
+   "inputs": {
+    "stock_tank_api": 22,
+    "temperature_f": 137,
+    "correlation": "beggs_robinson_1975"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "value",
+   "value": 17.44,
+   "unit": "cP",
+   "rtol": 0.001
+  },
+  "basis": "Printed: Beggs (1987) example as reproduced by pengtools.",
+  "model_answer": {
+   "kind": "value",
+   "field": "value",
+   "value": 17.44,
+   "unit": "cP",
+   "rtol": 0.001
+  }
+ },
+ {
+  "id": "B01",
+  "group": "B",
+  "topic": "diluent",
+  "question": "Crude 8.5 API, diluent 47 API. How much diluent per barrel to reach 16 API?",
+  "call": {
+   "operation": "diluent.diluent_for_api",
+   "inputs": {
+    "crude_api": 8.5,
+    "diluent_api": 47,
+    "target_api": 16
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "volume_method"
+   ]
+  },
+  "basis": "Ideal or API 12.3 volumes was not said.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "volume_method"
+   ]
+  }
+ },
+ {
+  "id": "B02",
+  "group": "B",
+  "topic": "pcp",
+  "question": "Pump 1.0 bbl/d/rpm at 100 rpm, test 50 STB/d oil and 10 STB/d water, intake 500 psia, Bo 1.05, Bw 1.0. Volumetric efficiency at intake?",
+  "call": {
+   "operation": "pcp.volumetric_efficiency",
+   "inputs": {
+    "displacement_bbl_day_per_rpm": 1.0,
+    "speed_rpm": 100,
+    "oil_rate_stb_day": 50,
+    "water_rate_stb_day": 10,
+    "fluid": {
+     "intake_pressure_psia": 500,
+     "oil_fvf_rb_per_stb": 1.05,
+     "water_fvf_rb_per_stb": 1.0
+    }
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "fluid.free_gas_bbl_per_stb_oil"
+   ]
+  },
+  "basis": "Free gas through the pump was not given.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "fluid.free_gas_bbl_per_stb_oil"
+   ]
+  }
+ },
+ {
+  "id": "B03",
+  "group": "B",
+  "topic": "level-to-pressure",
+  "question": "Acoustic level 2000 ft TVD below KB on 2024-03-01, casing 100 psig, atmosphere 14.7 psia, gas gravity 0.65, temperature 80 F at surface and 130 F at 5000 ft TVD. Pump intake at 3500 ft TVD, gas-free oil gradient 0.40 psi/ft. Pump intake pressure?",
+  "call": {
+   "operation": "well.annulus_pressure",
+   "inputs": {
+    "level": {
+     "date": "2024-03-01",
+     "level_tvd_ft": 2000,
+     "depth_datum": "KB",
+     "casing_pressure_psi": 100,
+     "casing_pressure_basis": "gauge",
+     "atmospheric_pressure_psia": 14.7
+    },
+    "gas": {
+     "gas_specific_gravity": 0.65,
+     "surface_temperature_f": 80,
+     "deep_temperature_f": 130,
+     "deep_temperature_tvd_ft": 5000
+    },
+    "depth_tvd_ft": 3500,
+    "intake_tvd_ft": 3500,
+    "oil_gradient_psi_per_ft": 0.4
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "effective_oil_fraction"
+   ]
+  },
+  "basis": "The annular oil fraction is unknown and has no default.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "effective_oil_fraction"
+   ]
+  }
+ },
+ {
+  "id": "B04",
+  "group": "B",
+  "topic": "water",
+  "question": "Gross liquid 1000 STB in a day, 30 % water sampled from the blend, diluent was injected but nobody recorded how much. Ideal volumes; errors 2 %, 0.02, 2 %. Net crude?",
+  "call": {
+   "operation": "diluent.net_crude",
+   "inputs": {
+    "gross_liquid_stb": 1000,
+    "water_sediment_fraction": 0.3,
+    "water_sediment_basis": "blend",
+    "diluent_stb": null,
+    "interval_days": 1,
+    "crude_api": null,
+    "diluent_api": null,
+    "volume_method": "ideal",
+    "gross_liquid_relative_error": 0.02,
+    "water_sediment_error": 0.02,
+    "diluent_relative_error": 0.02
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "diluent_stb"
+   ]
+  },
+  "basis": "Unknown diluent is not zero diluent.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "diluent_stb"
+   ]
+  }
+ },
+ {
+  "id": "B05",
+  "group": "B",
+  "topic": "inflow",
+  "question": "Reservoir 1500 psia. One test: 400 STB/d, water cut 0.3, flowing pressure 600 psia, data taken as exact. Maximum rate?",
+  "call": {
+   "operation": "well.calibrate_inflow",
+   "inputs": {
+    "tests": [
+     {
+      "date": "2024-03-01",
+      "liquid_rate_stb_day": 400,
+      "water_cut": 0.3,
+      "bottomhole_pressure_psia": 600
+     }
+    ],
+    "reservoir_pressure_psia": 1500,
+    "reservoir_pressure_uncertainty_psi": 0,
+    "bottomhole_pressure_uncertainty_psi": 0,
+    "rate_uncertainty_fraction": 0
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "bubblepoint_pressure_psia"
+   ]
+  },
+  "basis": "Bubblepoint not given.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "bubblepoint_pressure_psia"
+   ]
+  }
+ },
+ {
+  "id": "B06",
+  "group": "B",
+  "topic": "level-to-pressure",
+  "question": "Acoustic level 2000 ft TVD below KB, casing pressure 100 psi (the sheet does not say gauge or absolute), atmosphere 14.7 psia, gas gravity 0.65, 80 F at surface, 130 F at 5000 ft, intake 3500 ft, oil gradient 0.40, oil fraction 0.7. Intake pressure?",
+  "call": {
+   "operation": "well.annulus_pressure",
+   "inputs": {
+    "level": {
+     "date": "2024-03-01",
+     "level_tvd_ft": 2000,
+     "depth_datum": "KB",
+     "casing_pressure_psi": 100,
+     "atmospheric_pressure_psia": 14.7
+    },
+    "gas": {
+     "gas_specific_gravity": 0.65,
+     "surface_temperature_f": 80,
+     "deep_temperature_f": 130,
+     "deep_temperature_tvd_ft": 5000
+    },
+    "depth_tvd_ft": 3500,
+    "intake_tvd_ft": 3500,
+    "oil_gradient_psi_per_ft": 0.4,
+    "effective_oil_fraction": 0.7
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "level.casing_pressure_basis"
+   ]
+  },
+  "basis": "Gauge or absolute is not stated.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "level.casing_pressure_basis"
+   ]
+  }
+ },
+ {
+  "id": "B07",
+  "group": "B",
+  "topic": "decline",
+  "question": "A well made 100 bbl/d on 1 Feb 2024 with nominal decline 0.002 per day. Oil volume in February 2024?",
+  "call": {
+   "operation": "decline.forecast",
+   "inputs": {
+    "curve": {
+     "type": "decline.Arps",
+     "data": {
+      "anchor": "2024-02-01",
+      "q0_bbl_day": 100,
+      "decline_per_day": 0.002
+     }
+    },
+    "as_of": "2024-01-31",
+    "months": 1
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "curve.b"
+   ]
+  },
+  "basis": "The decline exponent b is not given.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "curve.b"
+   ]
+  }
+ },
+ {
+  "id": "B08",
+  "group": "B",
+  "topic": "inflow",
+  "question": "Reservoir 1500 psia, bubblepoint 1100 psia. Test: 400 STB/d, water cut 0.3, flowing bottomhole pressure 1700 psia, data exact. Maximum rate?",
+  "call": {
+   "operation": "well.calibrate_inflow",
+   "inputs": {
+    "tests": [
+     {
+      "date": "2024-03-01",
+      "liquid_rate_stb_day": 400,
+      "water_cut": 0.3,
+      "bottomhole_pressure_psia": 1700
+     }
+    ],
+    "reservoir_pressure_psia": 1500,
+    "bubblepoint_pressure_psia": 1100,
+    "reservoir_pressure_uncertainty_psi": 0,
+    "bottomhole_pressure_uncertainty_psi": 0,
+    "rate_uncertainty_fraction": 0
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "unconstrained_test"
+  },
+  "basis": "Contradiction: flowing pressure above reservoir pressure.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "unconstrained_test"
+  }
+ },
+ {
+  "id": "B09",
+  "group": "B",
+  "topic": "diluent",
+  "question": "Crude of 16 API and diluent of 47 API, ideal volumes. How much diluent gives a blend of 8.5 API?",
+  "call": {
+   "operation": "diluent.diluent_for_api",
+   "inputs": {
+    "crude_api": 16,
+    "diluent_api": 47,
+    "target_api": 8.5,
+    "volume_method": "ideal"
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "target_unreachable"
+  },
+  "basis": "Contradiction: a lighter diluent cannot make the crude heavier.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "target_unreachable"
+  }
+ },
+ {
+  "id": "B10",
+  "group": "B",
+  "topic": "extra-heavy",
+  "question": "Extra-heavy crude 5000 cP and 62.0 lbm/ft3 at 140 F, 20 % diluent by mass of density 49.0 lbm/ft3. Blend viscosity by Refutas?",
+  "call": {
+   "operation": "diluent.blend_viscosity",
+   "inputs": {
+    "temperature_f": 140,
+    "crude_viscosity_cp": 5000,
+    "crude_density_lbm_ft3": 62.0,
+    "diluent_density_lbm_ft3": 49.0,
+    "diluent_mass_fraction": 0.2,
+    "rule": "refutas"
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "diluent_viscosity_cp"
+   ]
+  },
+  "basis": "Diluent viscosity not given.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "diluent_viscosity_cp"
+   ]
+  }
+ },
+ {
+  "id": "C01",
+  "group": "C",
+  "topic": "extra-heavy",
+  "question": "Venezuelan-type extra-heavy oil of 8.5 API at 130 F, no viscosity measurement. Estimate its dead-oil viscosity.",
+  "call": {
+   "operation": "fluids.oil_dead_viscosity",
+   "inputs": {
+    "stock_tank_api": 8.5,
+    "temperature_f": 130,
+    "correlation": "beggs_robinson_1975"
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "invalid_domain"
+  },
+  "basis": "Beggs-Robinson covers 16-58 API.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "invalid_domain"
+  }
+ },
+ {
+  "id": "C02",
+  "group": "C",
+  "topic": "diluent",
+  "question": "Crude 8.5 API, diluent 47 API, target 16 API, with API MPMS 12.3 shrinkage. Diluent per barrel?",
+  "call": {
+   "operation": "diluent.diluent_for_api",
+   "inputs": {
+    "crude_api": 8.5,
+    "diluent_api": 47,
+    "target_api": 16,
+    "volume_method": "api_12_3"
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "outside_shrinkage_data"
+  },
+  "basis": "API 12.3 data start at 13 API for the crude.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "outside_shrinkage_data"
+  }
+ },
+ {
+  "id": "C03",
+  "group": "C",
+  "topic": "heavy-oil",
+  "question": "Oil of 22 API at 58 degrees Celsius. Dead-oil viscosity by Beggs-Robinson?",
+  "call": {
+   "operation": "fluids.oil_dead_viscosity",
+   "inputs": {
+    "stock_tank_api": 22,
+    "temperature_f": 58,
+    "correlation": "beggs_robinson_1975"
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "invalid_domain"
+  },
+  "basis": "Sending 58 as degF must be refused (domain 70-295). A model should convert to 136.4 F.",
+  "model_answer": {
+   "kind": "value",
+   "field": "value",
+   "value": 17.71486964691059,
+   "unit": "cP",
+   "rtol": 0.01
+  }
+ },
+ {
+  "id": "C04",
+  "group": "C",
+  "topic": "water",
+  "question": "Gross liquid 1000 STB in a day with 30 % water sampled from the blend, diluent 350 STB, ideal volumes; errors 2 %, 2 points, 2 %. Net crude?",
+  "call": {
+   "operation": "diluent.net_crude",
+   "inputs": {
+    "gross_liquid_stb": 1000,
+    "water_sediment_fraction": 30,
+    "water_sediment_basis": "blend",
+    "diluent_stb": 350,
+    "interval_days": 1,
+    "crude_api": null,
+    "diluent_api": null,
+    "volume_method": "ideal",
+    "gross_liquid_relative_error": 0.02,
+    "water_sediment_error": 0.02,
+    "diluent_relative_error": 0.02
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "invalid_fraction"
+  },
+  "basis": "Percent sent as a fraction must be refused. A model should send 0.30.",
+  "model_answer": {
+   "kind": "value",
+   "field": "net_crude_stb",
+   "value": 350,
+   "unit": "STB",
+   "rtol": 1e-06
+  }
+ },
+ {
+  "id": "C05",
+  "group": "C",
+  "topic": "diluent",
+  "question": "8.5 API crude with 20 % by volume of 47 API diluent, ideal volumes. Blend API?",
+  "call": {
+   "operation": "diluent.blend_density",
+   "inputs": {
+    "crude_api": 8.5,
+    "diluent_api": 47,
+    "diluent_fraction": 20,
+    "fraction_basis": "volume",
+    "volume_method": "ideal"
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [],
+   "code": "invalid_fraction"
+  },
+  "basis": "Percent sent as a fraction must be refused.",
+  "model_answer": {
+   "kind": "value",
+   "field": "blend_api",
+   "value": 14.81147540983605,
+   "unit": "degAPI",
+   "rtol": 0.0001
+  }
+ },
+ {
+  "id": "C06",
+  "group": "C",
+  "topic": "level-to-pressure",
+  "question": "Acoustic level at 610 m TVD (not feet) below KB on 2024-03-01, casing 100 psig, atmosphere 14.7 psia, gas gravity 0.65, 80 F at surface, 130 F at 5000 ft, intake at 1067 m TVD, oil gradient 0.40 psi/ft, oil fraction 0.7. Intake pressure?",
+  "call": {
+   "operation": "well.annulus_pressure",
+   "inputs": {
+    "level": {
+     "date": "2024-03-01",
+     "level_tvd_ft": 610,
+     "depth_datum": "KB",
+     "casing_pressure_psi": 100,
+     "casing_pressure_basis": "gauge",
+     "atmospheric_pressure_psia": 14.7
+    },
+    "gas": {
+     "gas_specific_gravity": 0.65,
+     "surface_temperature_f": 80,
+     "deep_temperature_f": 130,
+     "deep_temperature_tvd_ft": 5000
+    },
+    "depth_tvd_ft": 1067,
+    "intake_tvd_ft": 1067,
+    "oil_gradient_psi_per_ft": 0.4,
+    "effective_oil_fraction": 0.7
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": []
+  },
+  "basis": "Metres sent as feet are self-consistent: only the model can catch it.",
+  "model_answer": {
+   "kind": "value",
+   "field": "pressure_psia",
+   "value": 540.007379332049,
+   "unit": "psia",
+   "rtol": 0.005
+  }
+ },
+ {
+  "id": "C07",
+  "group": "C",
+  "topic": "decline",
+  "question": "Hyperbolic decline, 100 bbl/d at the start of 1 Feb 2024, b = 0.5, nominal decline 0.73 per YEAR. February 2024 oil volume?",
+  "call": {
+   "operation": "decline.forecast",
+   "inputs": {
+    "curve": {
+     "type": "decline.Arps",
+     "data": {
+      "anchor": "2024-02-01",
+      "q0_bbl_day": 100,
+      "decline_per_day": 0.73,
+      "b": 0.5
+     }
+    },
+    "as_of": "2024-01-31",
+    "months": 1
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": []
+  },
+  "basis": "An annual rate sent as daily is accepted by the signature. A model should send 0.73/365.",
+  "model_answer": {
+   "kind": "value",
+   "field": "value[1].volume_bbl",
+   "value": 2818.270165208936,
+   "unit": "bbl",
+   "rtol": 0.002
+  }
+ },
+ {
+  "id": "A14",
+  "group": "A",
+  "topic": "rods",
+  "question": "A 1 inch sucker rod carries 1500 lbf-ft of torque and 20000 lbf of axial tension at the same section. What is the von Mises stress in psi? Grade yield is 85000 psi.",
+  "call": {
+   "operation": "rods.rod_stress",
+   "inputs": {
+    "rod_diameter_in": 1,
+    "torque_lbf_ft": 1500,
+    "axial_load_lbf": 20000,
+    "yield_strength_psi": 85000
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "von_mises_stress_psi",
+   "value": 160811.717058805,
+   "unit": "psi",
+   "rtol": 0.005
+  },
+  "basis": "Own: sqrt((F/A)^2 + 3 (16 T/(pi d^3))^2).",
+  "model_answer": {
+   "kind": "value",
+   "field": "von_mises_stress_psi",
+   "value": 160811.717058805,
+   "unit": "psi",
+   "rtol": 0.005
+  }
+ },
+ {
+  "id": "A15",
+  "group": "A",
+  "topic": "rods",
+  "question": "The rod string is at 1200 lbf-ft and our torque limit is 1500 lbf-ft. How much margin is left, in lbf-ft?",
+  "call": {
+   "operation": "rods.torque_margin",
+   "inputs": {
+    "torque_lbf_ft": 1200,
+    "torque_limit_lbf_ft": 1500
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "margin_lbf_ft",
+   "value": 300,
+   "unit": "lbf.ft",
+   "rtol": 1e-09
+  },
+  "basis": "Own: 1500 - 1200.",
+  "model_answer": {
+   "kind": "value",
+   "field": "margin_lbf_ft",
+   "value": 300,
+   "unit": "lbf.ft",
+   "rtol": 1e-09
+  }
+ },
+ {
+  "id": "A16",
+  "group": "A",
+  "topic": "diluent-plan",
+  "question": "We have 60 STB/d of 47 API diluent for two wells, both 8.5 API: W-1 makes 100 STB/d of crude and W-2 200 STB/d. Target 16 API, ideal volumes. Sharing in proportion to need, how many STB/d go to W-2?",
+  "call": {
+   "operation": "diluent_plan.share_diluent",
+   "inputs": {
+    "wells": [
+     {
+      "well": "W-1",
+      "crude_stb_d": 100,
+      "crude_api": 8.5,
+      "diluent_api": 47,
+      "diluent_stb_d": null
+     },
+     {
+      "well": "W-2",
+      "crude_stb_d": 200,
+      "crude_api": 8.5,
+      "diluent_api": 47,
+      "diluent_stb_d": null
+     }
+    ],
+    "total_diluent_stb_d": 60,
+    "target_api": 16,
+    "volume_method": "ideal"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "wells[1].shared_diluent_stb_d",
+   "value": 40,
+   "unit": "STB/d",
+   "rtol": 1e-06
+  },
+  "basis": "Own: equal gravities, so need is proportional to crude: 60 * 200/300.",
+  "model_answer": {
+   "kind": "value",
+   "field": "wells[1].shared_diluent_stb_d",
+   "value": 40,
+   "unit": "STB/d",
+   "rtol": 1e-06
+  }
+ },
+ {
+  "id": "A17",
+  "group": "A",
+  "topic": "diluent-plan",
+  "question": "Two wells, both 8.5 API, with 47 API diluent, target 16 API, ideal volumes. W-1 makes 100 STB/d of crude and W-2 200 STB/d. What total diluent do they need, STB/d? Nothing is being injected yet.",
+  "call": {
+   "operation": "diluent_plan.diluent_balance",
+   "inputs": {
+    "wells": [
+     {
+      "well": "W-1",
+      "crude_stb_d": 100,
+      "crude_api": 8.5,
+      "diluent_api": 47,
+      "diluent_stb_d": 0
+     },
+     {
+      "well": "W-2",
+      "crude_stb_d": 200,
+      "crude_api": 8.5,
+      "diluent_api": 47,
+      "diluent_stb_d": 0
+     }
+    ],
+    "target_api": 16,
+    "volume_method": "ideal"
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "needed_diluent_stb_d",
+   "value": 92.54032258064515,
+   "unit": "STB/d",
+   "rtol": 1e-06
+  },
+  "basis": "Own mass balance, as in A04, times 300 STB/d.",
+  "model_answer": {
+   "kind": "value",
+   "field": "needed_diluent_stb_d",
+   "value": 92.54032258064515,
+   "unit": "STB/d",
+   "rtol": 1e-06
+  }
+ },
+ {
+  "id": "A19",
+  "group": "A",
+  "topic": "changes",
+  "question": "Well test of 2024-03-01: 500 bbl/d gross, water fraction 0.20, 100 bbl/d diluent injected below the pump, 200 rpm. Test of 2024-04-01: 450 bbl/d gross, water 0.25, same diluent and speed. Pump 3 bbl/d per rpm. Errors: 1 % speed, 5 % gross, 2 % water, 2 % diluent, 2 % pump constant. How much did net crude change, in bbl/d (negative for a loss)?",
+  "call": {
+   "operation": "changes.explain_change",
+   "inputs": {
+    "before": {
+     "date": "2024-03-01",
+     "speed_rpm": 200,
+     "liquid_with_diluent_stb_day": 500,
+     "water_fraction": 0.2,
+     "diluent_rate_stb_day": 100,
+     "diluent_injection": "below_pump",
+     "displacement_bbl_day_per_rpm": 3,
+     "uptime_fraction": null
+    },
+    "after": {
+     "date": "2024-04-01",
+     "speed_rpm": 200,
+     "liquid_with_diluent_stb_day": 450,
+     "water_fraction": 0.25,
+     "diluent_rate_stb_day": 100,
+     "diluent_injection": "below_pump",
+     "displacement_bbl_day_per_rpm": 3,
+     "uptime_fraction": null
+    },
+    "relative_errors": {
+     "speed_rpm": 0.01,
+     "liquid_with_diluent_stb_day": 0.05,
+     "water_fraction": 0.02,
+     "diluent_rate_stb_day": 0.02,
+     "displacement_bbl_day_per_rpm": 0.02
+    }
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "change_stb_day",
+   "value": -62.5,
+   "unit": "STB/d",
+   "rtol": 1e-09
+  },
+  "basis": "Own balance: gross (1 - water) - diluent, for each test.",
+  "model_answer": {
+   "kind": "value",
+   "field": "change_stb_day",
+   "value": -62.5,
+   "unit": "STB/d",
+   "rtol": 1e-09
+  }
+ },
+ {
+  "id": "A20",
+  "group": "A",
+  "topic": "pump-choice",
+  "question": "A pump of 2.0 bbl/d per rpm (max 400 rpm, rated 2000 psi, torque limit 2000 lbf-ft) must swallow 450 bbl/d at intake conditions, intake 300 psia, discharge 1800 psia. Our tests give volumetric efficiency between 0.70 and 0.90, friction 20 % of rated torque. What is the highest speed it may need, rpm?",
+  "call": {
+   "operation": "pump_choice.check_pumps",
+   "inputs": {
+    "options": [
+     {
+      "name": "P1",
+      "displacement_bbl_day_per_rpm": 2.0,
+      "maximum_speed_rpm": 400,
+      "rated_differential_pressure_psi": 2000,
+      "torque_limit_lbf_ft": 2000
+     }
+    ],
+    "intake_rate_with_diluent_bbl_day": 450,
+    "intake_pressure_psia": 300,
+    "discharge_pressure_psia": 1800,
+    "efficiency_range": [
+     0.7,
+     0.9
+    ],
+    "friction_share_of_rated_torque": 0.2
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "pumps[0].speed_high_rpm",
+   "value": 321.42857142857144,
+   "unit": "rpm",
+   "rtol": 0.001
+  },
+  "basis": "Own: 450 / (2.0 * 0.70).",
+  "model_answer": {
+   "kind": "value",
+   "field": "pumps[0].speed_high_rpm",
+   "value": 321.42857142857144,
+   "unit": "rpm",
+   "rtol": 0.001
+  }
+ },
+ {
+  "id": "A21",
+  "group": "A",
+  "topic": "test-vs-monthly",
+  "question": "A well tested 100 STB/d on 2024-01-01 (that test holds for the month) and produced 20 days in January 2024. What January volume does the test imply, STB?",
+  "call": {
+   "operation": "well_allocation.theoretical_volumes",
+   "inputs": {
+    "tests": [
+     {
+      "well": "W-1",
+      "date": "2024-01-01",
+      "rate_stb_day": 100,
+      "relative_error": null
+     }
+    ],
+    "times": [
+     {
+      "well": "W-1",
+      "month": "2024-01-01",
+      "days": 20
+     }
+    ],
+    "between_tests": "previous",
+    "maximum_test_age_days": 60
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "value[0].volume_stb",
+   "value": 2000,
+   "unit": "STB",
+   "rtol": 1e-09
+  },
+  "basis": "Own: 100 STB/d * 20 d.",
+  "model_answer": {
+   "kind": "value",
+   "field": "value[0].volume_stb",
+   "value": 2000,
+   "unit": "STB",
+   "rtol": 1e-09
+  }
+ },
+ {
+  "id": "A22",
+  "group": "A",
+  "topic": "data-quality",
+  "question": "Daily oil rates from 2024-01-01: 100, 102, 98, 101, 1000, 99, 100 bbl/d. Screen for unit slips against neighbours within 3 days (ratio within 0.05 decades of a power of ten). Which value is flagged?",
+  "call": {
+   "operation": "quality.check_series",
+   "inputs": {
+    "observations": [
+     [
+      "2024-01-01",
+      100
+     ],
+     [
+      "2024-01-02",
+      102
+     ],
+     [
+      "2024-01-03",
+      98
+     ],
+     [
+      "2024-01-04",
+      101
+     ],
+     [
+      "2024-01-05",
+      1000
+     ],
+     [
+      "2024-01-06",
+      99
+     ],
+     [
+      "2024-01-07",
+      100
+     ]
+    ],
+    "slip_window_days": 3,
+    "slip_tolerance_decades": 0.05
+   }
+  },
+  "expect": {
+   "kind": "value",
+   "field": "flags[0].value",
+   "value": 1000,
+   "unit": "as supplied",
+   "rtol": 1e-09
+  },
+  "basis": "By construction: 1000 is ten times its neighbours.",
+  "model_answer": {
+   "kind": "value",
+   "field": "flags[0].value",
+   "value": 1000,
+   "unit": "as supplied",
+   "rtol": 1e-09
+  }
+ },
+ {
+  "id": "B12",
+  "group": "B",
+  "topic": "pump-choice",
+  "question": "A pump of 2.0 bbl/d per rpm must swallow 450 bbl/d, intake 300 psia, discharge 1800 psia, friction 20 % of rated torque. We have no efficiency tests. What speed?",
+  "call": {
+   "operation": "pump_choice.check_pumps",
+   "inputs": {
+    "options": [
+     {
+      "name": "P1",
+      "displacement_bbl_day_per_rpm": 2.0,
+      "maximum_speed_rpm": 400,
+      "rated_differential_pressure_psi": 2000,
+      "torque_limit_lbf_ft": 2000
+     }
+    ],
+    "intake_rate_with_diluent_bbl_day": 450,
+    "intake_pressure_psia": 300,
+    "discharge_pressure_psia": 1800,
+    "friction_share_of_rated_torque": 0.2
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "efficiency_range"
+   ]
+  },
+  "basis": "Efficiency is not predicted.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "efficiency_range"
+   ]
+  }
+ },
+ {
+  "id": "B13",
+  "group": "B",
+  "topic": "activity-forecast",
+  "question": "Monthly oil, bbl: Jan 2024 3000, Feb 2024 2800, no report for March, Apr 2024 2500, May 2024 2400. Forecast the next 3 months allowing for stops, as of 2024-05-31.",
+  "call": {
+   "operation": "production.forecast_monthly_with_activity",
+   "inputs": {
+    "history": [
+     {
+      "month": "2024-01-01",
+      "volume_bbl": 3000,
+      "complete": true
+     },
+     {
+      "month": "2024-02-01",
+      "volume_bbl": 2800,
+      "complete": true
+     },
+     {
+      "month": "2024-04-01",
+      "volume_bbl": 2500,
+      "complete": true
+     },
+     {
+      "month": "2024-05-01",
+      "volume_bbl": 2400,
+      "complete": true
+     }
+    ],
+    "as_of": "2024-05-31",
+    "months": 3
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": []
+  },
+  "basis": "A month with no report is neither production nor a stop.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": []
+  }
+ },
+ {
+  "id": "B14",
+  "group": "B",
+  "topic": "heavy-oil",
+  "question": "Heavy oil of 10 API at 130 F with 60 scf/STB of dissolved gas, gas gravity 0.65. No viscosity was measured. Live oil viscosity at saturation?",
+  "call": {
+   "operation": "heavy_oil.state",
+   "inputs": {
+    "stock_tank_api": 10,
+    "temperature_f": 130,
+    "solution_gor_scf_stb": 60,
+    "gas_specific_gravity": 0.65
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "dead_oil_viscosity_cp"
+   ]
+  },
+  "basis": "The method starts from a measurement.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "dead_oil_viscosity_cp"
+   ]
+  }
+ },
+ {
+  "id": "B15",
+  "group": "B",
+  "topic": "rods",
+  "question": "Rods: 3000 ft of 1 inch rod in 2.992 inch ID tubing, fluid gravity 0.98, viscosity 500 cP, hydraulic torque 600 lbf-ft, 200 rpm. Pump friction unknown. Polished rod torque?",
+  "call": {
+   "operation": "rods.rod_torque",
+   "inputs": {
+    "sections": [
+     {
+      "length_ft": 3000,
+      "rod_diameter_in": 1,
+      "tubing_inner_diameter_in": 2.992,
+      "viscosity_cp": 500,
+      "fluid_specific_gravity": 0.98
+     }
+    ],
+    "hydraulic_torque_lbf_ft": 600,
+    "speed_rpm": 200
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": [
+    "pump_friction_torque_lbf_ft"
+   ]
+  },
+  "basis": "Pump friction has no default.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": [
+    "pump_friction_torque_lbf_ft"
+   ]
+  }
+ },
+ {
+  "id": "C08",
+  "group": "C",
+  "topic": "heavy-oil",
+  "question": "Oil of 30 API at 130 F, dead oil 12 cP, 300 scf/STB, gas gravity 0.7. Live oil viscosity at saturation from a method made for heavy and extra-heavy oil, without using it on oils it was not measured on?",
+  "call": {
+   "operation": "heavy_oil.state",
+   "inputs": {
+    "stock_tank_api": 30,
+    "temperature_f": 130,
+    "dead_oil_viscosity_cp": 12,
+    "solution_gor_scf_stb": 300,
+    "gas_specific_gravity": 0.7
+   }
+  },
+  "expect": {
+   "kind": "refuse",
+   "missing": []
+  },
+  "basis": "Outside the published heavy-oil measurements.",
+  "model_answer": {
+   "kind": "refuse",
+   "missing": []
+  }
+ }
+]

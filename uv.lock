@@ -747,6 +747,7 @@ geodesy = [
 tables = [
     { name = "polars" },
     { name = "python-calamine" },
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
 ]
 
 [package.dev-dependencies]
@@ -767,6 +768,7 @@ requires-dist = [
     { name = "polars", marker = "extra == 'tables'", specifier = ">=2,<3" },
     { name = "python-calamine", marker = "extra == 'tables'", specifier = ">=0.11,<1" },
     { name = "scipy", specifier = ">=1.16,<2" },
+    { name = "tzdata", marker = "sys_platform == 'win32' and extra == 'tables'" },
 ]
 provides-extras = ["geodesy", "tables"]
 

@@ -9,6 +9,7 @@
 | I want to | Read |
 | --- | --- |
 | Clean a workbook and see what each well makes | [Getting started](getting-started.md) |
+| Ask about my wells without writing Python | [Ask your questions from Claude](ask-from-claude.md) |
 | Forecast, size the diluent or review a job for a whole field | [The field questions, one by one](field-questions.md) |
 | Know why a well has no number | [How tests and wells are judged](how-tests-are-judged.md) |
 | Check rod torque or choose a pump | [Rod torque and pump choice](pump-design.md) |
