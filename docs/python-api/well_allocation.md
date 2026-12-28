@@ -21,3 +21,11 @@ Shares the measured total of one month. `method` is `"proportional"` or `"by_unc
 `reported` are `ReportedVolume(well, month, volume_stb)`. Returns one `VolumeComparison` per theoretical volume: `theoretical_stb`, `reported_stb`, `difference_stb`, `ratio` (reported over theoretical) and `within_error`.
 
 To look by eye for volumes shared out from a total, divide each well's monthly volume by that of the month before: identical ratios in different wells are the pattern to look for, though they prove nothing by themselves.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `TestRateRow` | One test record as `TestRate`, or why it cannot be one. | `well`, `date`, `status`, `reason`, `rate`, `computed_rates` |

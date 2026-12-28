@@ -1,6 +1,6 @@
 # wellkit.pump_choice
 
-**Experimental:** not validated against measurements. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental, in the next release.** [What that means and how to install it](../status.md).
 
 Which of your progressing cavity pumps can lift a rate, and what stops the others. Field units. Contract: [pump choice](../../specs/pump-choice.md). Example: [examples/pump_choice.py](../../examples/pump_choice.py).
 

@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): it ties with the default on public data and its constants are choices of Wellkit.
+**Experimental** (see [status](../docs/status.md#experimental)): it ties with the default on public data and its constants are choices of Wellkit.
 
 `production.forecast_monthly_with_activity` mixes the `blended_decline` forecast with the recent producing rate times the expected share of producing months. `production.tune_activity_weight` learns the mix for one horizon from past forecasts, and `production.back_forecast_activity` builds those past forecasts from histories. Surface oil of one well or lease, in bbl per calendar month.
 

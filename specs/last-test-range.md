@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 Contract 1, implemented as `wellkit.last_test`. It answers, for one pumped well: what is its liquid rate, net oil rate or pump intake pressure now, how wide is the doubt, when is the range wider than the user can accept, and how unusual is a new test. The central value is the last usable test. The range is learned from the user's own tests of many wells. It is a range for what a test would read, not for the true rate. It does not forecast a decline, does not reject data and does not say that a test should be run for economic reasons.
 

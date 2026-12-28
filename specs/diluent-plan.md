@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 `wellkit.diluent_plan`, in Python and `wellkit.call`. It compares the diluent injected into each well of a group with the diluent that a target gravity needs, and splits a declared total in proportion to those needs. It uses `wellkit.diluent` for every gravity.
 

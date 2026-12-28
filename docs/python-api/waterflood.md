@@ -65,3 +65,12 @@ With declared errors it is the worst case. `"stable"` is no proof: both criteria
 ## Coarse tables
 
 Rows every 0.05 of saturation gave the recovery of a printed case within 0.005 pore volumes, and the water cut within about 0.01 of its smooth curve. Between rows the water cut moves in short steps.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `FloodEstimate` | A result with the inputs as given, and its lowest and highest value over the errors. | `value`, `low`, `high` |
+| `LinearWaterflood` | The front, breakthrough and recovery of a linear flood. | `relative_permeability_source`, `viscosity_ratio`, `recovery_reading`, `stability`, `front_mobility_ratio`, `end_point_mobility_ratio`, `breakthrough_pore_volumes`, `front_water_saturation`, `front_between_rows`, `front_water_cut`, `front_surface_water_cut`, `later_fronts`, `points`, `warnings` |

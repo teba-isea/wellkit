@@ -1,7 +1,8 @@
 # wellkit.forecast_range
 
 The 80 % range of what each well will produce in the next months, and of the total of the wells,
-learned from how past forecasts of those wells missed.
+learned from how past forecasts of those wells missed. **For a table of monthly volumes, use
+[`field.forecast`](field.md) instead.** In the next release: [how to install it](../status.md).
 
 ```python
 from calendar import monthrange
@@ -28,27 +29,41 @@ result = forecast_range.monthly_forecast_ranges(past.records, now)
 assert result.total_lower_bbl < result.total_upper_bbl
 ```
 
-- Make the past forecasts with `production.back_forecast_activity` and `step_months=1`, so every
-  calendar month is learned from and checked, and give today's
-  `forecast_monthly_with_activity` of each well. The `months` of the past forecasts set the range.
-- **Do not add the limits of wells.** `total_lower_bbl` and `total_upper_bbl` are the range of the
-  total. `dependence` says how much the wells miss together.
-- **A field-wide stop is not covered.** When many wells stop together, the volumes can fall far below
-  the range.
-- **Read `past_coverage`**, the share of past cases that the same rule would have held, and
-  `past_coverage_by_phase`, the same by issue month. It cannot warn
-  of a kind of event that the past does not hold.
-- The range is built around one of two centres: your forecast, or the last rate mix, which is the
-  same mix with the last monthly rate in place of the decline curve (with the default weight, three
-  quarters last rate and one quarter activity path). `centre=` takes `"from_past"` (default: whichever
-  scored better on your past), `"activity_forecast"` or `"last_rate_mix"`. `centre` of the result says
-  which was used and `centre_bbl` of each well gives the value.
-- **`centre_bbl` can lie outside the limits of its well**, also below `lower_bbl`. The limits come from
-  how past forecasts missed; when they mostly came out high, the whole range sits below the centre.
-- `diagnostics` of the result: `fewer_than_four_periods` (fewer than four past windows that do not
-  overlap), `wells_without_past` (a well takes the misses of the others), `centre_by_default` (the past
-  could not choose a centre) and `past_coverage_outside_70_90` (the 80 % range did not hold on your past).
-- **Compare `past_coverage` of the two** before you rely on either:
+## Read the result
+
+- **Do not add the limits of wells.** `total_lower_bbl` and `total_upper_bbl` are the range of the total. `dependence` says how much the wells miss together.
+- **Read `past_coverage`**: the share of past cases that the same rule would have held. `past_coverage_by_phase` is the same by issue month. It cannot warn of a kind of event that the past does not hold.
+- **A field-wide stop is not covered.** When many wells stop together, the volumes can fall far below the range.
+- **`centre_bbl` can lie outside the limits of its well.** The limits come from how past forecasts missed. When they mostly came out high, the whole range sits below the centre.
+- On public data the range covered about 80 % on the whole. It is not a guarantee for your wells.
+
+`diagnostics` of the result:
+
+| Code | Meaning |
+| --- | --- |
+| `fewer_than_four_periods` | Fewer than four past windows that do not overlap |
+| `wells_without_past` | A well takes the misses of the others |
+| `centre_by_default` | The past could not choose a centre |
+| `past_coverage_outside_70_90` | The 80 % range did not hold on your past |
+| `past_coverage_one_phase` | The past forecasts were all issued in one phase of the quarter |
+
+## Give it the right inputs
+
+- Make the past forecasts with `production.back_forecast_activity` and `step_months=1`, so that every calendar month is learned from and checked. Give today's `forecast_monthly_with_activity` of each well. The `months` of the past forecasts set the range.
+- Leave out wells that did not produce in the month of `as_of`: they are refused.
+- `leave_own_out=True` gives each well the misses of the others only.
+
+## Choose the centre
+
+The range is built around one of two centres. `centre` of the result says which was used, `centre_bbl` of each well gives its value and `total_centre_bbl` their total.
+
+| `centre=` | The range is built around |
+| --- | --- |
+| `"from_past"` (default) | Whichever of the two scored better on your past |
+| `"activity_forecast"` | Your forecast |
+| `"last_rate_mix"` | The same mix with the last monthly rate in place of the decline curve. With the default weight, three quarters last rate and one quarter activity path |
+
+Compare `past_coverage` of the two before you rely on either:
 
 ```python
 for centre in ("activity_forecast", "last_rate_mix"):
@@ -56,13 +71,16 @@ for centre in ("activity_forecast", "last_rate_mix"):
     print(centre, other.past_coverage, other.past_coverage_cases)
 ```
 
-  Picking the better one after looking is optimistic: it will likely do worse than its
-  `past_coverage` says.
-- `leave_own_out=True` gives each well the misses of the others only. `total_centre_bbl` is the
-  total of the centres used. A centre can lie outside its own limits when past forecasts mostly
-  fell short or long.
-- Leave out wells that did not produce in the month of `as_of`: they are refused.
-- On public data the range covered about 80 % on the whole. It is not a guarantee for your wells.
+Picking the better one after looking is optimistic: it will likely do worse than its `past_coverage` says.
 
 [Runnable synthetic example](../../examples/forecast_range.py) ·
 [Contract, assumptions and evidence](../../specs/forecast-range.md)
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `ForecastRanges` | Ranges of several wells and of their total over the `months` after `as_of`. | `as_of`, `months`, `wells`, `total_centre_bbl`, `total_lower_bbl`, `total_upper_bbl`, `dependence`, `cases`, `counted_cases`, `past_wells`, `cutoffs`, `periods`, `past_coverage`, `past_coverage_cases`, `past_coverage_by_phase`, `centre`, `requested_centre`, `diagnostics`, `nominal_coverage`, `volume_unit`, `volume_basis` |
+| `WellRange` | The forecast volume of one well over the horizon and its 80 % range, in surface bbl. | `well`, `forecast_bbl`, `lower_bbl`, `upper_bbl`, `centre_bbl` |

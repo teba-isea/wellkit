@@ -121,3 +121,12 @@ for the row's average rates.
 
 Use a [production clock](production-clock.md) to select calendar or productive
 ageing and supply a monthly availability or interruption schedule.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `ContinuousForecast` | Phase volumes and first-stop offset in calendar days from forecast start. | `gas_basis`, `rows`, `elapsed_days`, `causes` |
+| `PhaseVolume` | Interval volume, mean calendar-day rate, and forecast cumulative volume. | `volume`, `average_rate`, `cumulative`, `volume_unit` |

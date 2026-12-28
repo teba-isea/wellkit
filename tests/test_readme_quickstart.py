@@ -6,8 +6,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).resolve().parents[1]
 QUICKSTART = re.compile(
     r"^```python\n(?P<script>(?:(?!^```).)*?)^```\n\n"
@@ -33,16 +31,15 @@ def run_forecast(tmp_path, source):
     return result.stdout
 
 
-@pytest.mark.parametrize("readme", ("README.md", "README.es.md"))
-def test_readme_forecast_quickstart(readme, tmp_path):
-    match = QUICKSTART.search((ROOT / readme).read_text(encoding="utf-8"))
-    assert match, f"{readme}: expected a Python example followed by its text output"
+def test_first_forecast_of_the_monthly_guide(tmp_path):
+    match = QUICKSTART.search((ROOT / "docs/arps-monthly.md").read_text(encoding="utf-8"))
+    assert match, "expected a Python example followed by its text output"
     assert run_forecast(tmp_path, match["script"]) == match["output"]
 
 
 def test_own_data_guide_holds_out_may_and_exports_full_months(tmp_path):
     text = (ROOT / "docs" / "arps-monthly.md").read_text(encoding="utf-8")
-    source = text.split("```python\n", 1)[1].split("```", 1)[0]
+    source = text.split("## With your own data", 1)[1].split("```python\n", 1)[1].split("```", 1)[0]
     used, excluded, diagnostic, payload = run_forecast(tmp_path, source).splitlines()
     assert used == "Used months 2024-02-01 2024-03-01 2024-04-01"
     assert excluded == "Excluded months 2024-01-01 2024-05-01"

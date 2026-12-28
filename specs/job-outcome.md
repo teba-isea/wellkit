@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 `wellkit.outcome.job_outcome` and `monthly_rate`, in Python and `wellkit.call`; `wellkit.field.job_outcomes` runs them for many wells. It measures what was made after a job: the baseline rate fixed before it, the real one, the gain, downtime, the oil of the measured days of a review window and the other known changes. **It gives no verdict**: no range of the gain and no "yes" or "no", because none passed its test on public data (see Evidence), and it says nothing about the cause. The engineer who signed the job concludes.
 

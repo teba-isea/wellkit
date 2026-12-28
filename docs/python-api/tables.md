@@ -1,20 +1,10 @@
 # Spreadsheets into standard tables: `wellkit.tables`
 
-**Experimental:** not validated against measurements. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental, in the next release.** [What that means and how to install it](../status.md).
 
 Read a workbook or a data export and get one of seven standard tables, with every row accounted for and every changed cell logged. Contract: [tables](../../specs/tables.md). Example: [examples/clean_workbook.py](../../examples/clean_workbook.py). Python only: `wellkit.call` answers these names with `table_function`.
 
-Needs the optional extra, Polars and python-calamine:
-
-`wellkit[tables]` is **not on PyPI yet**: the released 0.9.0 has no `tables` or `field`. Install from a copy of this repository:
-
-```sh
-git clone https://github.com/teba-isea/wellkit
-cd wellkit
-pip install ".[tables]"
-```
-
-Importing `wellkit.tables` works without it; the first call raises `optional_backend_missing`.
+It needs the optional extra `tables`: Polars and python-calamine. Importing `wellkit.tables` works without it; the first call raises `optional_backend_missing`.
 
 ## Six functions
 
@@ -33,12 +23,14 @@ A pandas DataFrame is accepted wherever a table is. Name its index or call `rese
 
 ## The usual order
 
+With the invented workbook [field.xlsx](../../examples/field.xlsx), as in [Getting started](../getting-started.md):
+
 ```python
 from wellkit import tables
 
-raw = tables.read_raw("field.xlsx", sheet="Pruebas", header_rows=3)
+raw = tables.read_raw("field.xlsx", sheet="Tests", header_rows=3)
 print(tables.match_columns(raw, "tests"))
-tests = tables.clean(raw, "tests", columns={"Bruta (BPD)": "liquid_with_diluent_stb_day"},
+tests = tables.clean(raw, "tests", columns={"Gross (BPD)": "liquid_with_diluent_stb_day"},
                      constants={"water_cut_basis": "with_diluent", "diluent_injection": "below_pump"})
 print(tests)
 tests.rows         # the standard table
@@ -62,7 +54,7 @@ tests.changes      # what was changed, where, from what, by which rule
 
 ### Headers
 
-Matching removes case, accents, punctuation and the unit, then looks for an exact synonym. There is no fuzzy match. Settle doubts with `columns={header: column or None}` and `units={header: unit}`.
+Matching removes case, accents, punctuation and the unit, then looks for an exact synonym in English or Spanish. There is no fuzzy match. The [accepted headers](#accepted-headers) are listed below. Settle doubts with `columns={header: column or None}` and `units={header: unit}`.
 
 | status | meaning |
 |---|---|
@@ -115,7 +107,7 @@ The reason is `column:code`, or one of the codes about the whole row.
 | `total_row` | a total or subtotal |
 | `after_stop_row` | on or after the `stop_row` given |
 | `blank_row` | no standard column has anything |
-| `no_values` | the well and date are there, every value is blank or not reported. A stated constant counts as a value, a label such as a basis does not, and a `pumps` row is never set aside for this |
+| `no_values` | the well and date are there, every value is blank or not reported. A stated constant counts as a value, a label such as a basis does not, and a row of `pumps`, `jobs` or `events` is never set aside for this |
 | `repeated_row` | same well and date and same values as an earlier row, which stays |
 | `repeated_row_other_columns_differ: 'Arena'` | the standard values repeat an earlier row, which stays, but a column that is not read differs |
 | `conflicting_rows` | same well and date, different values: all of them; the library does not choose |
@@ -159,6 +151,55 @@ A total written as an ordinary number in the well column, with a date, cannot be
 | `wells`, per well | **`well`**, `crude_api`, `diluent_api` |
 | `jobs`, per well and job | **`well`**, **`job_date`**, `job_end_date` |
 | `events`, per dated change | **`well`**, **`date`**, **`kind`**, `end_date` |
+
+## Accepted headers
+
+Every column also accepts its own name. A header that is listed for two columns of one table is a doubt that you settle with `columns=`.
+
+| table | column | headers |
+| --- | --- | --- |
+| `tests` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `tests` | `date` | fecha, fecha de prueba, date, test date |
+| `tests` | `oil_rate_stb_day` | bopd, bnpd, neta, petroleo, crudo, oil, net oil, oil rate |
+| `tests` | `water_rate_stb_day` | bwpd, bapd, agua, water, water rate |
+| `tests` | `diluent_rate_stb_day` | diluente, diluent, nafta, diluent rate |
+| `tests` | `liquid_without_diluent_stb_day` | bfpd, bbpd, bruta, liquido, liquid, gross |
+| `tests` | `liquid_with_diluent_stb_day` | bfpd, bbpd, bruta, liquido, liquid, gross |
+| `tests` | `water_cut` | ays, corte de agua, water cut, wc, bsw, bs w |
+| `tests` | `speed_rpm` | rpm, velocidad, speed, vel |
+| `tests` | `displacement_bbl_day_per_rpm` | desplazamiento, displacement |
+| `tests` | `intake_pressure_psi` | pip, presion de entrada, intake pressure, intake |
+| `tests` | `gas_rate_mscf_day` | gas, gas rate |
+| `tests` | `gor_scf_stb` | rgp, gor |
+| `tests` | `volumetric_efficiency` | eficiencia volumetrica, volumetric efficiency |
+| `tests` | `pump_discharge_pressure_psi` | pdp, presion de descarga, discharge pressure |
+| `tests` | `reservoir_pressure_psi` | presion de yacimiento, reservoir pressure |
+| `tests` | `casing_pressure_psi` | chp, presion de casing, casing pressure |
+| `tests` | `wellhead_pressure_psi` | thp, whp, presion de cabezal, wellhead pressure |
+| `tests` | `valid` | valida, valid, aceptada |
+| `monthly` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `monthly` | `month` | mes, fecha, month, date |
+| `monthly` | `oil_stb` | petroleo, crudo, neta, oil, np mensual |
+| `monthly` | `water_stb` | agua, water |
+| `monthly` | `producing_days` | dias, dias producidos, dias prod, days on |
+| `readings` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `readings` | `time` | fecha, fecha hora, timestamp, time |
+| `readings` | `speed_rpm` | rpm, velocidad, speed, vel |
+| `readings` | `intake_pressure_psi` | pip, presion de entrada, intake pressure, intake |
+| `readings` | `fluid_level_md_ft` | nivel, nivel de fluido, fluid level, nf |
+| `pumps` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `pumps` | `installed_on` | fecha de instalacion, instalacion, installed, run date |
+| `pumps` | `displacement_bbl_day_per_rpm` | desplazamiento, displacement |
+| `jobs` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `jobs` | `job_date` | fecha del trabajo, fecha trabajo, job date |
+| `jobs` | `job_end_date` | fin del trabajo, job end date |
+| `events` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `events` | `date` | fecha, date |
+| `events` | `kind` | tipo, evento, kind, event |
+| `events` | `end_date` | fecha fin, end date |
+| `wells` | `well` | pozo, pozos, nombre del pozo, well, well name |
+| `wells` | `crude_api` | api, api crudo, crude api |
+| `wells` | `diluent_api` | api diluente, diluent api |
 
 ## Refusals
 

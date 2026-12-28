@@ -3,7 +3,7 @@
 ## Status and scope
 
 Stable: `survey.positions`, `doglegs` and `pump_seat`. **Experimental** (see
-[API stability](../docs/stability.md#experimental)): `rod_contact`. Field units. For a rod string
+[status](../docs/status.md#experimental)): `rod_contact`. Field units. For a rod string
 driving a progressing cavity pump in a deviated or horizontal well. Not covered: wear life, stiff
 string, buckling, fatigue, centralizer standoff, liquid drag along the rod, survey uncertainty.
 

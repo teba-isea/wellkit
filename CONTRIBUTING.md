@@ -59,6 +59,13 @@ Follow the conventions in the [Python API reference](docs/python-api/README.md).
 
 The guides, API reference and specifications are in English. Keep the English and Spanish READMEs in sync, and edit each in its current language.
 
+## Keep the documentation true
+
+- Use the words of the [glossary](GLOSSARY.md).
+- Say whether something is released, experimental or measured only in [docs/status.md](docs/status.md), and link to it.
+- The guides show the code of an example and what it prints. After changing either, run `python docs/render_guides.py`. After changing the invented workbook, run `python docs/make_field_workbook.py` first.
+- [`tests/test_guides.py`](tests/test_guides.py) fails when a guide is out of date, a public name is on no page, a `field` status or note is not explained, or a link leads nowhere.
+
 ## Branches and releases
 
 `main` is the only permanent development branch. Start each change from the latest `main`, open a pull request back to it and delete the working branch after merge. Name new branches for their purpose, for example `feat/pvt-gas-density`, `fix/decline-zero-rate`, `docs/forecast-examples` or `exp/pvt-correlation-range`. Existing branches can keep their names.

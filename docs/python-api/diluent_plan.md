@@ -1,8 +1,8 @@
 # wellkit.diluent_plan
 
-**Experimental:** not validated against measurements. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental, in the next release.** [What that means and how to install it](../status.md).
 
-Diluent of several wells, by volume. Field units at 60 °F. Contract: [diluent-plan](../../specs/diluent-plan.md). Example: [examples/diluent_plan.py](../../examples/diluent_plan.py).
+Diluent of several wells, by volume. **For a table of tests, use [`field.diluent_need`](field.md) instead.** Field units at 60 °F. Contract: [diluent-plan](../../specs/diluent-plan.md). Example: [examples/diluent_plan.py](../../examples/diluent_plan.py).
 
 ```python
 from wellkit import diluent_plan
@@ -19,9 +19,6 @@ share = diluent_plan.share_diluent(wells, total_diluent_stb_d=40, target_api=16,
 - `share_diluent(wells, *, total_diluent_stb_d, target_api, volume_method)` returns `DiluentShare`: `wells` of `WellDiluentShare` (`needed_diluent_stb_d`, `shared_diluent_stb_d`, `shared_blend_api`), then `needed_diluent_stb_d`, `share_of_need`, `pool_blend_api`, `diagnostics`.
 
 
-## From test records
-
-For every well of a table of tests, use [`field.diluent_need`](field.md).
 ## What you must supply
 
 - The crude of each well without diluent, its gravity and the gravity of its diluent. `diluent.net_crude(...).net_crude_stb_d` gives the crude rate from a gross volume.

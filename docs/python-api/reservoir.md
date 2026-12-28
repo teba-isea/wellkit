@@ -448,3 +448,17 @@ Late-time Fetkovich decline (boundary-dominated q_Dd) is not part of this module
 `volumetric_oil_in_place` and `volumetric_gas_in_place` give the volume in place from area, net thickness, porosity, water saturation and volume factor, each a number or `(low, best, high)`. The low and high volumes are bounds, not P90 and P10. A gas volume factor under 0.005 rcf/scf is accepted with `gas_volume_factor_may_be_rb_scf` in `diagnostics`: it may be in RB/scf, so check its unit. See the [example](../../examples/volumetrics.py) and [spec](../../specs/volumetric-in-place.md).
 
 `oil_material_balance_by_point` is the hand calculation: the oil in place from each pressure point by itself, with no uncertainties asked and no range given. Use `oil_material_balance` when you have five or more points and can state errors.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `PSSState` | The state of the tank at one time. | `time_s`, `average_pressure_pa`, `rate_m3_per_s`, `cumulative_m3` |
+| `MaterialBalanceRow` | Balance terms of one point after the first. | `pressure_pa`, `withdrawal_m3`, `oil_expansion_m3_m3`, `gas_cap_expansion_m3_m3`, `rock_water_expansion_m3_m3`, `influx_m3`, `residual_m3`, `oil_share`, `gas_cap_share`, `rock_water_share`, `influx_share` |
+| `VolumetricInPlace` | Volume in place at standard conditions, in `volume_unit`. | `volume`, `low_volume`, `high_volume`, `volume_unit`, `sensitivity`, `diagnostics` |
+| `InPlaceSensitivity` | The volume with one input at each of its ends and the others at their best values. | `input`, `low_input_volume`, `high_input_volume` |
+| `PointOilInPlace` | The balance of one point: oil in place = (withdrawal - influx) / expansion. | `pressure_pa`, `oil_in_place_m3`, `withdrawal_m3`, `influx_m3`, `expansion_m3_m3` |
+| `PointMaterialBalance` | Oil in place from each point by itself. No range: none was declared. | `points`, `gas_cap_ratio`, `diagnostics` |
+| `GasMaterialBalanceRow` | One point on the plot of p/z, the line there and the point less the line. | `cumulative_gas_m3`, `p_over_z_pa`, `line_p_over_z_pa`, `residual_pa` |

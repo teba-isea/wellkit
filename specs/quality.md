@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 Flags for one well's tests and dated series, a separation between wrong values and events of the well, and a robust straight line. Public route: `wellkit.quality`.
 

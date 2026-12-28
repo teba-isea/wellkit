@@ -2,7 +2,7 @@
 
 ## Purpose
 
-**Experimental** (see [API stability](../docs/stability.md#experimental)): not validated against measurements.
+**Experimental** (see [status](../docs/status.md#experimental)): not validated against measurements.
 
 `wellkit.field` answers six questions about a whole field from tables with the standard columns of
 `wellkit._table_columns`. Every function takes Polars or pandas tables and returns

@@ -13,7 +13,7 @@ and the numbers for inputs that 0.9.0 accepted are unchanged unless you pass a n
 Several new calculations are **experimental**: not validated against measurements and not covered by the
 deprecation promise. They are `last_test`, the activity forecast and its back-forecasts, `diluent_plan`,
 `quality`, `rods`, `survey.rod_contact`, `pump_choice`, `outcome`, `tables` and `field`
-([API stability](docs/stability.md#experimental)).
+([status](docs/status.md#experimental)).
 
 ### Upgrading from 0.9.0
 
@@ -47,8 +47,11 @@ deprecation promise. They are `last_test`, the activity forecast and its back-fo
 circular reservoir joined to the Arps stems) and a match of dated rates that leaves out what the data
 do not determine. [How to use it](docs/python-api/decline.md#fit_fetkovich).
 
-A [getting-started guide](docs/getting-started.md) ([Spanish](docs/getting-started.es.md)) goes from
-a field workbook of pumped heavy oil wells to seven answers, with invented data.
+The documentation starts again from the reader: a [getting-started guide](docs/getting-started.md) from an
+invented workbook ([field.xlsx](examples/field.xlsx)) to today's oil and the wells that lost it,
+[the field questions one by one](docs/field-questions.md), [how tests and wells are judged](docs/how-tests-are-judged.md),
+[pump design](docs/pump-design.md), one page for [what is released, experimental or measured](docs/status.md)
+and a [glossary](GLOSSARY.md). The Spanish getting-started guide is gone; the README stays in Spanish.
 
 Two new modules work on whole tables, behind the optional extra `wellkit[tables]` (Polars and a spreadsheet reader; pandas tables are accepted). They are Python functions, not `wellkit.call` operations.
 

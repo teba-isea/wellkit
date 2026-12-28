@@ -83,12 +83,13 @@ def field_workbook(path):
     ], sheet="Pruebas")
 
 
-def test_the_page_runs_as_written(tmp_path, monkeypatch, capsys):
-    page = (Path(__file__).parent.parent / "docs" / "index.md").read_text(encoding="utf-8")
-    lines = page.split("```python\n", 1)[1].split("```", 1)[0]
+def test_the_usual_order_of_the_page_runs_on_a_messy_workbook(tmp_path, monkeypatch, capsys):
+    page = (Path(__file__).parent.parent / "docs" / "python-api" / "tables.md").read_text(encoding="utf-8")
+    lines = page.split("## The usual order", 1)[1].split("```python\n", 1)[1].split("```", 1)[0]
+    lines = lines.replace('"Tests"', '"Pruebas"').replace("Gross (BPD)", "Bruta (BPD)")
     field_workbook(tmp_path / "field.xlsx")
     monkeypatch.chdir(tmp_path)
-    exec(compile(lines, "docs/index.md", "exec"), {})
+    exec(compile(lines, "docs/python-api/tables.md", "exec"), {})
     shown = capsys.readouterr().out
     assert "6 rows read: 3 accepted, 3 set aside" in shown
 

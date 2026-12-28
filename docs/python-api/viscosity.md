@@ -29,3 +29,11 @@ The oil is dead, water-free and Newtonian. Solution gas, emulsions and blends ar
 | `unknown_outside_choice` | `outside` is not one of the two |
 | `outside_measured_temperatures` | beyond the points with `outside="refuse"` |
 | `outside_measured_error` | extrapolation where no error was measured |
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `MeasuredAccuracy` | Errors found on published oils for predictions placed like this one; not a bound. | `position`, `distance_min_f`, `distance_max_f`, `predictions`, `samples`, `median_percent`, `p90_percent`, `worst_percent` |

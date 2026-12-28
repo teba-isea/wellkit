@@ -106,3 +106,15 @@ A negative net crude is refused with `negative_net_crude`. The message says by h
 ## Rejections
 
 Every rejection is a `wellkit.WellkitError` with `code`, `field` and `context`. The codes are listed in the [specification](../../specs/diluent.md#rejections).
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `RuleViscosity` | Dead viscosity of the blend by one rule, or None with the reason. | `rule`, `viscosity_cp`, `reason` |
+| `RuleFraction` | Diluent mass fraction that one rule asks for, or None with the reason. | `rule`, `diluent_mass_fraction`, `reason` |
+| `DiluentForViscosity` | Diluent mass fraction that reaches a dead viscosity, with both rules side by side. | `temperature_f`, `target_viscosity_cp`, `diluent_mass_fraction`, `rule`, `by_rule`, `outside_evaluated` |
+| `ErrorPart` | What the declared error of one input adds to the error of the net crude. | `field`, `error_stb_d` |
+| `ImpliedCrude` | The gravity the crude would need for the blend read, and how much it moves. | `crude_api`, `diluent_per_crude`, `per_blend_api`, `per_diluent_api`, `per_percent_diluent_ratio`, `diagnostics` |

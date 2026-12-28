@@ -1,6 +1,6 @@
 # wellkit.rods
 
-**Experimental:** not validated against measurements. Names, rules and defaults may change in any release. See [API stability](../stability.md#experimental).
+**Experimental, in the next release.** [What that means and how to install it](../status.md).
 
 Rod string of a progressing cavity pump. Field units. Contract: [rods](../../specs/rods.md). Example: [examples/rods.py](../../examples/rods.py).
 

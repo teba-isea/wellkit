@@ -2,6 +2,8 @@
 
 Split the change in net crude rate between two tests of a well into factors that add up to it, and rank wells. **It is arithmetic, not cause:** an efficiency effect does not show wear, gas or slip, and no effect shows that a rate can be recovered. Formula, proof and limits are in the [contract](../../specs/changes.md).
 
+**For a whole table of tests, use [`field.rate_changes`](field.md) instead.** Use this module for one pair of tests that you built yourself.
+
 Every function and record is stable in Python and through [`wellkit.call`](serialization.md#call-with-json-values). Rates are stock barrels per day, volumes add ideally.
 
 ## `explain_change(before, after, *, relative_errors)`
@@ -19,11 +21,11 @@ Each test is a `RateState(date=, displacement_bbl_day_per_rpm=, speed_rpm=, liqu
 | `pumped_liquid` | The sum of the three pump effects, that is the pumped liquid; with water, diluent and downtime it adds to the change |
 | `efficiency_before`, `efficiency_after` | Pumped liquid over pump constant times speed |
 | `rate_basis`, `before_date`, `after_date` | Basis and dates |
-| `diagnostics` | `within_reading_error`, `efficiency_above_one` (above 1.05), `diluent_injection_changed` |
+| `diagnostics` | `within_reading_error`, `efficiency_above_one` (above 1.05), `diluent_injection_changed`, `no_pump_constant`, `diluent_injection_not_recorded` |
 
-## Tables of tests
+## From a test record
 
-`rate_state(test, balance_tolerance=)` converts one test record. For every well of a table, largest loss first, use [`field.rate_changes`](field.md).
+`rate_state(test, balance_tolerance=)` converts one test record.
 
 **Downtime.** When both states have `uptime_fraction`, the change is per calendar day and `downtime` is a cause; with neither it is per producing day and cannot see lost running time. Compare wells on one basis. With recorded uptime, `relative_errors` needs `uptime_fraction` too: add it to what `relative_errors(...)` returns.
 
@@ -36,3 +38,12 @@ Each test is a `RateState(date=, displacement_bbl_day_per_rpm=, speed_rpm=, liqu
 ## Rejections
 
 `WellkitError` codes: `invalid_state`, `invalid_date`, `dates_out_of_order`, `unbalanced_test`, `missing_value`, `rate_computable_not_reported`, `unknown_water_cut_basis`, `no_recent_test`, `no_earlier_test`, `too_few_pairs`, `invalid_displacement`, `invalid_speed`, `invalid_rate`, `invalid_fraction`, `invalid_option`, `no_net_crude`, `unknown_uptime`, `invalid_error`, `unknown_cause`, `invalid_changes`, `mixed_rate_basis`, `cause_not_assessed`.
+
+## Other records
+
+Results and parts of results that the text above does not name.
+
+| Record | What it holds | Fields |
+| --- | --- | --- |
+| `InjectionReading` | The split under one assumption about where unrecorded diluent enters. | `before_injection`, `after_injection`, `efficiency_before`, `efficiency_after`, `pumped_liquid`, `effects` |
+| `ReadingDifference` | One effect with the diluent below the pump minus the same effect with it above. | `cause`, `below_minus_above_stb_day` |
