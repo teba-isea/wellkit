@@ -47,13 +47,13 @@ To try it, put the invented workbook [field.xlsx](../examples/field.xlsx) in the
 
 > Which wells lost oil by 10 January 2025, and why? The tests are in field.xlsx, sheet Tests.
 
-The workbook leaves three things unsaid, so Claude should ask you:
+The workbook leaves three things unsaid. Claude may ask you first, or answer with assumptions and ask at the end. Until you have answered, treat the numbers as provisional:
 
 - Does the gross rate include the diluent? In this workbook, yes.
 - Is the water cut measured over all the liquid, diluent included? Yes.
 - Where does the diluent go in? Below the pump.
 
-With those answers Wellkit gives the same numbers as the [README](../README.md): X-03 lost 120 stb/d, X-02 lost 88 and X-01 lost 72, mostly from pump efficiency.
+With those answers Wellkit gives the same numbers as the [README](../README.md): X-03 lost 120 stb/d, X-02 lost 88 and X-01 lost 72, mostly from pump efficiency. Claude may also read the sheet Months and find that X-12 lost about 115, mostly from days without producing. X-05 gets no number: its last test contradicts itself.
 
 | Ask about | What it needs |
 | --- | --- |
@@ -69,7 +69,7 @@ With those answers Wellkit gives the same numbers as the [README](../README.md):
 ## Check the answer
 
 - **Read which wells got no number.** A well can be left out because it is stopped or its test cannot be used. [How tests and wells are judged](how-tests-are-judged.md) explains each reason.
-- **Read what Claude assumed.** The server tells it to ask instead of guessing, but cannot force it to.
+- **Read what Claude assumed.** The server tells it to ask or to say what it assumed, but cannot force it to.
 - **Check the units.** A depth in metres given as feet is calculated as feet: the server cannot tell.
 - **Open the results.** The full tables, the rows left out and every changed cell are in `wellkit-results`, inside your folder. Your own files are never changed.
 
