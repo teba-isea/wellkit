@@ -781,3 +781,10 @@ def test_a_sheet_with_plain_english_headers_is_understood():
     matched = tables.match_columns(raw, "tests")
     assert matched["column"].to_list() == ["well", "date", "oil_rate_stb_day", "speed_rpm"]
     assert set(matched["status"]) == {"ok"}
+
+
+def test_a_job_or_an_event_needs_only_its_required_columns(tmp_path):
+    jobs = run(tmp_path, "Well;Job date\nA;25/01/2025\n", "jobs")
+    assert values(jobs, "job_date") == [date(2025, 1, 25)]
+    events = run(tmp_path, "Well;Date;Event;End date\nA;25/01/2025;workover;\n", "events")
+    assert values(events, "kind") == ["workover"]

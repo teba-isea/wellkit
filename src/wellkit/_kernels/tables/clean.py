@@ -611,10 +611,10 @@ def clean(raw, table, *, columns, units, constants, decimal, dates, time_zone, a
     empty = pl.all_horizontal([c.missing for c in used]) if used else pl.lit(False)
     reason = pl.concat_str(reasons, separator="; ", ignore_nulls=True) if reasons else pl.lit("")
     # A label such as a basis is not a value. A stated constant is one. A pump run needs none: a new pump
-    # with an unknown constant still ends the old one.
+    # with an unknown constant still ends the old one. A job or an event is complete with its key.
     measures = [e for name, e in outputs.items() if name not in KEY[table] and not specs[name].choices]
     nothing = pl.all_horizontal([e.is_null() for e in measures]) if measures else pl.lit(True)
-    if table == "pumps":
+    if table in ("pumps", "jobs", "events"):
         nothing = pl.lit(False)
     reason = (pl.when(total).then(pl.lit("total_row")).when(empty).then(pl.lit("blank_row"))
               .when(reason != "").then(reason).when(nothing).then(pl.lit("no_values")))
