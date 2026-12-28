@@ -64,6 +64,7 @@ The guides, API reference and specifications are in English. Keep the English an
 - Use the words of the [glossary](GLOSSARY.md).
 - Say whether something is released, experimental or measured only in [docs/status.md](docs/status.md), and link to it.
 - The guides show the code of an example and what it prints. After changing either, run `python docs/render_guides.py`. After changing the invented workbook, run `python docs/make_field_workbook.py` first.
+- `wellkit-mcp` carries a copy of the limits and sources in `docs/python-api/`, `docs/status.md` and `specs/`. After changing any of them, run `python mcp/build_notes.py`; one of its tests fails until you do.
 - [`tests/test_guides.py`](tests/test_guides.py) fails when a guide is out of date, a public name is on no page, a `field` status or note is not explained, or a link leads nowhere.
 
 ## Branches and releases
@@ -74,9 +75,9 @@ To ship a new method or a change to numerical results, keep the evidence describ
 
 Changes to `main` require a pull request, the four CI matrix checks, DCO sign-off and resolved review conversations before merging. Keep the history of `main` intact.
 
-Before a release, remove what says that something is missing from PyPI: the note under Install in both READMEs, the first section of `docs/status.md` and the install line of `docs/getting-started.md`. PyPI keeps the README as it was in the release.
+Before a release, remove what says that something is missing from PyPI: the note under Install in both READMEs, the first section of `docs/status.md`, the install line of `docs/getting-started.md` and what `docs/ask-from-claude.md` and `mcp/README.md` say about PyPI. PyPI keeps the README as it was in the release.
 
-To release, tag the reviewed commit with `vX.Y.Z` matching the version in `pyproject.toml`. Record changes to numerical results in [CHANGELOG.md](CHANGELOG.md), identifying the method and affected inputs. If the project commits to supporting an older series, create a maintenance branch such as `maint/0.4.x` from its latest release tag, extend CI to cover it and apply relevant fixes to both supported lines.
+To release, set the same version in `pyproject.toml`, in `mcp/pyproject.toml` and in the Wellkit it asks for, run `python mcp/build_notes.py`, and tag the reviewed commit with `vX.Y.Z` matching it. The tag publishes `wellkit` and then `wellkit-mcp`. Record changes to numerical results in [CHANGELOG.md](CHANGELOG.md), identifying the method and affected inputs. If the project commits to supporting an older series, create a maintenance branch such as `maint/0.4.x` from its latest release tag, extend CI to cover it and apply relevant fixes to both supported lines.
 
 ## Pull requests
 

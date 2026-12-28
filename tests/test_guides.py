@@ -137,7 +137,8 @@ def test_links_between_pages_lead_somewhere():
 
     broken = []
     home = "https://github.com/teba-isea/wellkit/blob/main/"
-    for page in [ROOT / "README.md", ROOT / "README.es.md", ROOT / "GLOSSARY.md", *DOCS.rglob("*.md")]:
+    for page in [ROOT / "README.md", ROOT / "README.es.md", ROOT / "GLOSSARY.md", *DOCS.rglob("*.md"),
+                 ROOT / "mcp" / "README.md", ROOT / "mcp" / "exam" / "README.md"]:
         for link in re.findall(r"\]\(([^)\s]+)\)", read(page)):
             path, _, anchor = link.removeprefix(home).partition("#")
             if path.startswith(("http", "mailto:")):

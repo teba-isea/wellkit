@@ -44,6 +44,7 @@ None of these was in 0.9.0. They stay experimental until field data support thei
 | `pump_choice` | Closed forms and one handbook design example |
 | `outcome` | Public data, where a gain could often not be told from noise |
 | `tables`, `field` | Invented data; header synonyms, units and defaults are not validated on real files |
+| [`wellkit-mcp`](ask-from-claude.md), a separate package | Its [own exam](../mcp/exam/README.md) of 43 invented or published cases, and one run with one model |
 
 In Python, `__stability__` reads `"stable"` on these names too. Use this list instead.
 

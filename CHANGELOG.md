@@ -43,6 +43,10 @@ deprecation promise. They are `last_test`, the activity forecast and its back-fo
 
 ### Added
 
+- **`wellkit-mcp`, a separate experimental package**: ask about a workbook or run a calculation from Claude or
+  another assistant that starts local MCP servers ([how](docs/ask-from-claude.md)). What it answers reaches the
+  company that runs the model. `wellkit` gains no dependency.
+
 `decline.fit_fetkovich` and `decline.FetkovichStem`: the complete Fetkovich type curves (closed
 circular reservoir joined to the Arps stems) and a match of dated rates that leaves out what the data
 do not determine. [How to use it](docs/python-api/decline.md#fit_fetkovich).

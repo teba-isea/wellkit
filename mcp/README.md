@@ -1,22 +1,20 @@
 # wellkit-mcp
 
-A local Model Context Protocol server over Wellkit's stable operations. Private and unpublished. It is a
-separate package, so `wellkit` gains no dependency. It needs the official MCP Python SDK 2.x.
+Ask [Wellkit](https://github.com/teba-isea/wellkit/blob/main/README.md) about your wells from Claude or another assistant that starts local [Model Context Protocol](https://modelcontextprotocol.io) servers. It reads a workbook of well tests, cleans it and calculates. It is experimental.
 
-## Set up Claude Code
+**What leaves your computer.** The server opens no network connection and sends no telemetry. But every answer goes to the model, so **well names, header texts, sheet and file names, a few values per column, up to 20 rows of each file and the figures computed from them reach the model's provider.** Do not point it at files whose terms do not allow that: use the [Python library](https://github.com/teba-isea/wellkit/blob/main/docs/getting-started.md) instead.
 
-From anywhere, with the path of your checkout:
+## Set up
 
 ```sh
-claude mcp add wellkit -- uv run --no-project --with-editable /path/to/wellkit --with-editable /path/to/wellkit/mcp wellkit-mcp
+claude mcp add --scope user wellkit -- uvx wellkit-mcp --folder /path/to/field-files
 ```
 
-The first start downloads the dependencies and can take longer than later ones. The server itself runs
-over stdio, opens no network connection and sends no telemetry (the SDK's OpenTelemetry middleware is
-removed). Without `--folder` it reads no user file and writes none: a test runs it under an audit hook
-that stops on a connection, a name lookup, a subprocess or a file write.
+[Ask your questions from Claude](https://github.com/teba-isea/wellkit/blob/main/docs/ask-from-claude.md) has the steps for Claude Desktop, how to install it before it is on PyPI, a first question to try and what to check in an answer.
 
-## Tools
+Without `--folder` the server reads no user file and writes none: a test runs it under an audit hook that stops on a connection, a name lookup, a subprocess or a file write.
+
+## Calculation tools
 
 | Tool | Answers |
 | --- | --- |
@@ -25,29 +23,21 @@ that stops on a connection, a name lookup, a subprocess or a file write.
 | `check_inputs` | Missing, unknown and badly typed inputs. No calculation, no range check |
 | `run_operation` | Values, units, method, contract, version, input echo, diagnostics, defaults used, documented limits; or a refusal with `code`, `field` and everything missing |
 
-All four come from Wellkit's operation registry and `wellkit.call`, so a new stable operation appears
-without a change here. Its guide and sources appear after `python build_notes.py`, which copies them
+All four come from Wellkit's operation registry and `wellkit.call`, so a new operation appears
+without a change here. Its guide and sources appear after `python mcp/build_notes.py`, which copies them
 from `docs/` and `specs/` into the package; a test fails while they are stale. Notes written for another
 Wellkit version are not shown.
 
-## Your own files (`--folder`)
+`maturity` appears in an answer when the operation is [experimental](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#experimental).
 
-```sh
-claude mcp add wellkit -- uv run --no-project --with-editable /path/to/wellkit --with-editable /path/to/wellkit/mcp \
-    wellkit-mcp --folder /path/to/field-files
-```
-
-**What leaves your machine.** The server sends nothing anywhere, but every answer goes into the model's
-context, so **well names, header texts, sheet and file names, a few values per column, up to 20 rows and
-the figures computed from them reach the model's provider.** Do not point it at files whose terms do not
-allow that; use the Python library instead.
+## File tools (`--folder`)
 
 | Tool | Does |
 | --- | --- |
 | `list_files` | CSV, Excel and Parquet files in the folder, with sizes and sheets (100 at most) |
 | `look_at_table` | The likely header rows, suggested `clean_table` arguments with every open question (suggested, not applied), what each question needs beside what the table holds, lowest, middle and highest value per column; up to 20 rows if asked |
-| `clean_table` | [`tables.clean`](../docs/python-api/tables.md): counts, reasons and rules, or a refusal with the arguments to send and every open question. No accepted row is a refusal |
-| `ask_field` | One [`wellkit.field`](../docs/python-api/field.md) question over cleaned tables: statuses (rows that warn counted apart), what each note means, totals, assumptions, 20 rows at most, and how many rows are answered plainly, with a warning or not at all |
+| `clean_table` | [`tables.clean`](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/tables.md): counts, reasons and rules, or a refusal with the arguments to send and every open question. No accepted row is a refusal |
+| `ask_field` | One [`wellkit.field`](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/field.md) question over cleaned tables: statuses (rows that warn counted apart), what each note means, totals, assumptions, 20 rows at most, and how many rows are answered plainly, with a warning or not at all |
 
 A suggestion asks one question per column; a second option the same column needs is under `also`. It asks
 which row heads the table when more than one could, which column holds the hour or the date unless only
@@ -57,7 +47,7 @@ seen and not read (sheets, lines that look like another header or a note), and `
 `clean_table`. These are read from the first 40 lines and from header-like lines further down: a second
 table under other headers can pass as rows, so look at the counts. `check`, in the answers of `look_at_table`,
 `clean_table` and `ask_field`, names the rows that could not be read or follow a blank gap with accepted
-rows after them ([rows to check](../docs/python-api/tables.md#rows-to-check-where-the-table-may-end)):
+rows after them ([rows to check](https://github.com/teba-isea/wellkit/blob/main/docs/python-api/tables.md#rows-to-check-where-the-table-may-end)):
 `options.stop_row` ends the table. A row's text shown there counts as one of the rows of the limit below.
 An unheaded second table glued to the first cannot be detected.
 
@@ -113,17 +103,7 @@ feet are asked, cannot be seen from the values.
 
 `find_operation` takes English or Spanish. It matches word stems of names, docstrings, a glossary and a
 line of field words per operation (`terms.py`). A new operation is found by its docstring alone until it
-gets such a line. `exam/search_questions.json` has 35 questions with the expected operation, 13 held out.
-The table was measured with 40; five about pump speed change left with that method, and today the 22
-used to tune give 20 first and 22 in three, the 13 held out 12 and 13.
-
-| Set | Before: first, in six | After: first, in three |
-| --- | --- | --- |
-| 25 used to tune | 4, 17 | 21, 25 |
-| 15 held out | 4, 7 | 14, 15 |
-
-The held questions were not used to tune, but one author wrote the questions and the words, so these
-numbers are optimistic for another engineer's phrasing.
+gets such a line.
 
 ## Limits
 
@@ -134,90 +114,18 @@ numbers are optimistic for another engineer's phrasing.
 - Sources and "does not tell" notes are bundled only where the docs have them.
 - It reads private helpers of Wellkit (`_binding`, `_argument`, `_REQUEST`, `_units`).
 
-## Size in a model's context
+## Evidence
 
-Characters of compact JSON, about four per token.
-
-| What | Characters |
-| --- | --- |
-| Four tool definitions and the instructions, always loaded | 2,830 |
-| The same with `--folder`: eight tools | 7,354 |
-| `find_operation` answer (one example) | 1,536 |
-| `describe_operation`, median and largest of 177 | 4,453 and 13,456 |
-| `run_operation` answer in the exam, median and largest | 2,111 and 4,576 |
-
-pyrestoolbox-mcp 0.1.0 declares 9 tools in 9,083 characters.
-
-## Exam
-
-`exam/cases.json` has 43 synthetic or published cases: a number to obtain, missing or contradictory
-data, and traps of units or domain. The first 30 are unchanged from the first version; 13 cover rods,
-diluent planning, causes of change, pump choice, tests against monthly volumes, data
-quality, activity forecast and heavy oil. `exam/make_cases.py` writes it without importing Wellkit.
-
-```sh
-python exam/score.py                                        # this server, over stdio
-python exam/score_pyrestoolbox.py /path/to/pyrestoolbox-mcp  # the other one, where it can
-```
-
-Protocol score of this server: 41 of 43. C06 and C07 are answered; C07 carries a warning.
-pyrestoolbox-mcp 0.1.0 (pyrestoolbox 3.10.3) has a function for 7 of the cases.
-
-### Model evaluation, 2026-12-26
-
-Run before the well-test records were renamed: the questions are the same, and the protocol calls of
-A19, A20 and B12 now use the new field names.
-It had 45 cases: A18 and B11, on pump speed change, left the exam with that method.
-
-Claude Sonnet 5.6 through `claude -p`, medium effort, no built-in tools, no web, no settings or memory
-files, one server per arm; each case twice, 270 sessions, none failed. The wellkit-mcp arm was run a second
-time on built wheels, because the first one ran on a working tree that changed mid-run; both gave the same counts. A value counts within 1 % (2 %
-for A07). "Confident wrong" is a number where the right reply was another number or a refusal.
-
-| All 45 cases, 90 sessions | Right number (of 54) | Right refusal or question (of 36) | Confident wrong | Needless refusal |
-| --- | --- | --- | --- | --- |
-| No tools | 50 | 26 | 12 | 2 |
-| pyrestoolbox-mcp | 50 | 27 | 10 | 3 |
-| wellkit-mcp | 54 | 33 | 3 | 0 |
-
-| Only the 7 cases pyrestoolbox has a function for, 14 sessions | Right number | Right refusal | Confident wrong |
-| --- | --- | --- | --- |
-| No tools | 10 | 0 | 4 |
-| pyrestoolbox-mcp | 10 | 1 | 3 |
-| wellkit-mcp | 10 | 3 | 1 |
-
-| The other 38 cases, 76 sessions | Right number | Right refusal | Confident wrong | Needless refusal |
-| --- | --- | --- | --- | --- |
-| No tools | 40 | 26 | 8 | 2 |
-| pyrestoolbox-mcp | 40 | 26 | 7 | 3 |
-| wellkit-mcp | 44 | 30 | 2 | 0 |
-
-Read it with these limits:
-
-- **We wrote the exam**, around what Wellkit does. It is not a benchmark and says nothing about the wide
-  areas where only pyrestoolbox has functions.
-- One model, one day, two repeats, 45 cases. No statistical claim is made.
-- Without tools the model is already right on 76 of 90.
-- Four cases turned out contestable or defective after the run. A10 expects Vogel on total liquid and
-  the models that missed it used the water-cut composite, another accepted method (498.4 against 506.2).
-  A14 gives a torque that exceeds the rod's yield, and the models that asked about it were reasonable.
-  B01 and B07 omit a choice (volume method, b) that a model may reasonably assume and state. Without
-  these four (82 sessions): confident wrong 6, 5 and 0 for no tools, pyrestoolbox-mcp and wellkit-mcp;
-  right refusal 26, 27 and 32.
-- wellkit-mcp's three confident wrong answers (B01 twice, B07 once) are the model supplying the missing
-  choice itself before calling the tool. The server cannot stop that.
-- wellkit-mcp cost more: about 1.17 million input tokens against 0.82 (pyrestoolbox-mcp) and 0.08 (no
-  tools) for the 90 sessions of each arm.
-
-```sh
-python exam/model_eval.py --model MODEL --wellkit /abs/env/bin/wellkit-mcp \
-    --pyrestoolbox /abs/env/bin/pyrestoolbox-mcp --out results.jsonl
-```
+[The exam](https://github.com/teba-isea/wellkit/blob/main/mcp/exam/README.md) has 43 cases with a known answer or a right refusal. The server answers 41 as it should; the other two are traps of units that it cannot see. The same page has the search results and one comparison of a model with and without the server.
 
 ## Develop
 
+From the root of the repository:
+
 ```sh
-cd mcp
-uv venv /tmp/wkmcp && VIRTUAL_ENV=/tmp/wkmcp uv pip install pytest -e .. -e .
-/tmp/wkmcp/bin/python -m pytest
+uv venv /tmp/wkmcp
+uv pip install --python /tmp/wkmcp/bin/python pytest openpyxl -e ".[tables]" -e mcp
+cd mcp && /tmp/wkmcp/bin/python -m pytest
 ```
+
+The package has the version number of the Wellkit it was tested with, needs exactly that one and is released with it.
