@@ -5,14 +5,15 @@ import os
 import sys
 import threading
 from pathlib import Path
-from shutil import rmtree
+
+from . import system
 
 
 def _leave_with_the_server(alive, folders):
     """End this job, and remove what it made, as soon as the server is gone."""
-    os.read(alive, 1)  # nothing is ever written: it returns when the server's end closes
+    system.wait_for_end(alive)
     for folder in (*folders, *folders):  # twice: a writer may still be adding a file
-        rmtree(folder, ignore_errors=True)
+        system.remove(folder)
     os._exit(1)
 
 

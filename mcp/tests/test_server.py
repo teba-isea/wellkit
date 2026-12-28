@@ -155,6 +155,9 @@ def hook(event, args):
     path = str(args[0]) if args else ""
     if write and not isinstance(args[0], int) and not path.endswith(".pyc") and ".pyc." not in path and path != os.devnull:
         raise SystemExit(f"write {path}")
+    # On Windows asyncio wakes itself through a pair of sockets of its own machine.
+    if os.name == "nt" and event in ("socket.connect", "socket.bind") and args[1][0] in ("127.0.0.1", "::1"):
+        return
     if event in ("socket.connect", "socket.bind", "socket.getaddrinfo", "subprocess.Popen"):
         raise SystemExit(event)
 from wellkit_mcp.server import main

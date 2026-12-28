@@ -1,7 +1,7 @@
 """The four file tools of ``--folder``: read tables there, clean them, ask the field questions.
 
-No reader is ever given a path that the client wrote. ``take`` walks from an open descriptor of the
-folder, follows no link at any level, checks on the open file that it is a regular file within its
+No reader is ever given a path that the client wrote. ``take`` opens the file under the folder without
+following a link at any level, checks on the open file that it is a regular file within its
 limit and copies it into a private folder outside the served one; everything reads that copy.
 
 The model never receives a whole table: counts, statuses, a few values per column and at most 20
@@ -9,21 +9,17 @@ distinct rows of one file's content, remembered in the results folder. Writing h
 folder under the results folder. There is no delete tool.
 """
 
-import errno
-import fcntl
 import hashlib
 import inspect
 import json
 import math
 import os
 import re
-import stat
 import tempfile
 import unicodedata
 import zipfile
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path, PurePosixPath
-from shutil import rmtree
 
 import polars as pl
 from wellkit import WellkitError, field, tables
@@ -34,7 +30,8 @@ from wellkit._kernels.tables.clean import NO, YES
 from wellkit._table_columns import TABLES
 from wellkit.last_test import _spec
 
-from . import suggest
+from . import suggest, system
+from .refusal import refuse
 
 SUFFIXES = (".csv", ".xlsx", ".xlsm", ".parquet")
 TEXT_LIMIT = 4_000_000_000
@@ -59,43 +56,15 @@ CLEAN_OPTIONS = ("columns", "units", "constants", "decimal", "dates", "time_zone
                  "without_hour", "stop_row")
 
 
-def refuse(code, message):
-    raise WellkitError(message, code=code)
-
-
 def take(root, parts, limit, target, avoid=None):
     """Copy the regular file ``parts`` under the open folder ``root`` to ``target``; return its SHA-256.
 
-    This is the only way the server reads a file. Each level is opened from the level above without
-    following a link, so a name cannot lead outside ``root`` even while it is being changed, and what
-    is checked is the open file that is then copied. ``avoid`` is a folder, as ``(device, inode)``,
-    that must not be passed through.
+    This is the only way the server reads a file. What is checked is the open file that is then copied.
+    ``avoid`` is the ``system.identity`` of a folder that must not be passed through.
     """
-    held = os.dup(root)
+    held, size = system.open_file(root, parts, avoid)
     try:
-        for position, part in enumerate(parts):
-            if part in ("", ".", "..") or "/" in part or "\x00" in part:
-                refuse("path_refused", "only names inside the folder: no absolute path and no '..'")
-            last = position == len(parts) - 1
-            flags = os.O_RDONLY | os.O_NOFOLLOW | (os.O_NONBLOCK if last else os.O_DIRECTORY)
-            try:
-                opened = os.open(part, flags, dir_fd=held)
-            except OSError as error:
-                if error.errno in (errno.ELOOP, errno.ENOTDIR):
-                    if stat.S_ISLNK(os.lstat(part, dir_fd=held).st_mode):
-                        refuse("path_refused", "links are not followed")
-                    refuse("file_not_found", "there is no such file in the folder")
-                if error.errno in (errno.ENOENT, errno.ENAMETOOLONG):
-                    refuse("file_not_found", "there is no such file in the folder")
-                raise
-            os.close(held)
-            held = opened
-            found = os.fstat(held)
-            if avoid is not None and (found.st_dev, found.st_ino) == avoid:
-                refuse("path_refused", "results are read by their result id, not by path")
-        if not stat.S_ISREG(found.st_mode):
-            refuse("path_refused", "only regular files are read")
-        if found.st_size > limit:
+        if size > limit:
             refuse("file_too_large", f"the limit for this kind of file is {limit // 1_000_000} MB")
         digest, size = hashlib.sha256(), 0
         with open(target, "xb") as copy:
@@ -217,10 +186,10 @@ class Files:
         self.folder = Path(folder).resolve(strict=True)
         if not self.folder.is_dir():
             raise SystemExit(f"--folder {folder} is not a folder")
-        self.root = os.open(self.folder, os.O_RDONLY | os.O_DIRECTORY) if root is None else root
+        self.root = system.open_root(self.folder) if root is None else root
         if results is None:
             results = self.folder / "wellkit-results"
-            if results.is_symlink():
+            if system.is_link(results):
                 raise SystemExit(f"{results} is a link: name the results folder with --results")
         self.results = Path(results).resolve()
         if self.results.exists() and any(os.path.samefile(self.results, part)
@@ -228,7 +197,7 @@ class Files:
             raise SystemExit("--results must not be --folder or hold it: the results would be read by path")
         if Path(tempfile.gettempdir()).resolve().is_relative_to(self.folder):
             # A temporary folder inside the served one would put copies among the user's files.
-            other = next((p for p in ("/tmp", "/var/tmp") if os.access(p, os.W_OK)
+            other = next((p for p in system.OTHER_TEMPORARY if os.access(p, os.W_OK)
                           and not Path(p).resolve().is_relative_to(self.folder)), None)
             if other is None:
                 raise SystemExit("the temporary folder lies inside --folder: serve a smaller folder or set TMPDIR")
@@ -249,18 +218,14 @@ class Files:
         """The private copy of the file of the folder that a relative name means, or a refusal."""
         if type(name) is not str or not name or "\x00" in name:
             refuse("path_refused", "name a file relative to the folder")
-        path = PurePosixPath(name)
+        path = PurePosixPath(system.asked(name))
         if path.is_absolute() or ".." in path.parts or not path.parts:
             refuse("path_refused", "only names inside the folder: no absolute path and no '..'")
         suffix = path.suffix.lower()
         if suffix not in SUFFIXES:
             refuse("path_refused", f"only {', '.join(SUFFIXES)} files are read")
         workbook = suffix in (".xlsx", ".xlsm")
-        try:
-            found = os.stat(self.results)
-            avoid = (found.st_dev, found.st_ino)
-        except OSError:
-            avoid = None
+        avoid = system.identity(self.results)
         target, digest = self._copy(self.root, path.parts, suffix, BOOK_LIMIT if workbook else TEXT_LIMIT, avoid)
         if workbook:
             try:
@@ -280,7 +245,7 @@ class Files:
     def _own(self, parts, suffix, limit):
         """The private copy of a file of the results folder, or None."""
         try:
-            root = os.open(self.results, os.O_RDONLY | os.O_DIRECTORY)
+            root = system.open_root(self.results)
         except FileNotFoundError:
             return None
         try:
@@ -290,7 +255,7 @@ class Files:
                 return None
             raise
         finally:
-            os.close(root)
+            system.close_root(root)
 
     def result(self, identifier, part="rows"):
         """A private copy of one part of an earlier result. Neither argument can name a path."""
@@ -342,9 +307,8 @@ class Files:
         if all(key is None for key in keys):
             return [True] * len(keys)
         self.results.mkdir(parents=True, exist_ok=True)
-        held = os.open(self.results, os.O_RDONLY | os.O_DIRECTORY)
+        held = system.lock(self.results, wait=True)  # another server on this folder must not lose a count
         try:
-            fcntl.flock(held, fcntl.LOCK_EX)  # another server on this folder must not lose a count
             ledger = self._shown_rows()
             seen = set(ledger.get(digest, ()))
             allowed, before = [], len(seen)
@@ -361,10 +325,10 @@ class Files:
                 handle, partial = tempfile.mkstemp(dir=self.results, prefix=".rows-")
                 with os.fdopen(handle, "w", encoding="utf-8") as out:
                     json.dump(ledger, out)
-                os.replace(partial, self.results / LEDGER)
+                system.settled(os.replace, partial, self.results / LEDGER)
             return allowed
         finally:
-            os.close(held)
+            system.unlock(held)
 
     def shown_of(self, digest, label, rows, unnumbered=False):
         """``rows`` that may be shown, each counted by its sheet and row number.
@@ -383,35 +347,11 @@ class Files:
 
     # ---------------------------------------------------------------- tools
 
-    @staticmethod
-    def _environment(name, held):
-        """Whether a folder is a Python environment: its data files are not the user's."""
-        try:
-            os.stat(f"{name}/pyvenv.cfg", dir_fd=held)
-        except OSError:
-            return False
-        return True
-
     def list_files(self):
-        found = []
-        try:
-            results = os.stat(self.results)
-            results = (results.st_dev, results.st_ino)
-        except OSError:
-            results = None
-        for root, folders, names, held in os.fwalk(".", dir_fd=self.root, follow_symlinks=False):
-            keep = []
-            for name in sorted(folders):
-                entry = os.stat(name, dir_fd=held, follow_symlinks=False)
-                if (not name.startswith(".") and name not in ENVIRONMENTS
-                        and (entry.st_dev, entry.st_ino) != results and not self._environment(name, held)):
-                    keep.append(name)
-            folders[:] = keep
-            for name in sorted(names):
-                if PurePosixPath(name).suffix.lower() in SUFFIXES and not name.startswith((".", "~$")):
-                    entry = os.stat(name, dir_fd=held, follow_symlinks=False)
-                    if stat.S_ISREG(entry.st_mode):
-                        found.append(((PurePosixPath(root) / name).as_posix(), entry.st_size))
+        keep = lambda name: not name.startswith(".") and name not in ENVIRONMENTS
+        found = [(path, size) for path, size in system.walk(self.root, keep, system.identity(self.results))
+                 if PurePosixPath(path).suffix.lower() in SUFFIXES
+                 and not PurePosixPath(path).name.startswith((".", "~$"))]
         listed = []
         for relative, size in found[:100]:
             entry = {"file": shown(relative), "bytes": size}
@@ -725,7 +665,7 @@ class Files:
         counts = dict(cleaned.counts)
         places = counts.pop("check", None)
         if not counts["accepted"]:
-            rmtree(folder)
+            system.remove(folder)
             self.made = None
             reasons = "; ".join(f"{number} {name}" for name, number in counts["reasons"].items())
             self.hint.update(headers_not_used=offered(unused),

@@ -51,7 +51,8 @@ rows after them ([rows to check](https://github.com/teba-isea/wellkit/blob/main/
 `options.stop_row` ends the table. A row's text shown there counts as one of the rows of the limit below.
 An unheaded second table glued to the first cannot be detected.
 
-Limits and guards:
+Limits and guards (on Windows the server opens the file, asks the system for the final path of what it opened, and
+reads it only if that is the path that was named):
 
 - No reader is given a name the client wrote. The server opens each file itself, level by level from the
   folder it opened at the start, follows no link, requires a regular file, and copies it into a private
@@ -62,7 +63,7 @@ Limits and guards:
 - The copy costs about 1 s for a 380 MB CSV and as much free temporary space as the file.
 - CSV and Parquet up to 4 GB; a Parquet file also up to 20 million rows, read from its footer before any
   value is; Excel up to 200 MB and 1 GB unpacked, checked before opening.
-- `--folder` needs macOS or Linux. `--results` must not be the folder itself or hold it.
+- `--results` must not be the folder itself or hold it.
 - At most 20 distinct rows of one file's content are ever shown, under any name, from any of its
   results, and across restarts: the count is kept in `.rows-shown.json` in the results folder, keyed by the
   hash of the file. A line shown as column names (`header_rows` above 1) counts as one of them.
@@ -78,7 +79,7 @@ Limits and guards:
   cancels, is ended and leaves no result; it also ends when the server does, and a new server removes
   what an earlier one left behind. A refusal gives no local folder; an error of the system or of
   the reader is given by its type only.
-- A temporary folder inside `--folder` is not used: `/tmp` is. `list_files` skips hidden files and folders,
+- A temporary folder inside `--folder` is not used: `/tmp` is, and on Windows the server does not start. `list_files` skips hidden files and folders,
   Python environments, `node_modules` and `site-packages`.
 - Sources are opened read only. Writing happens only in `--results` (default `FOLDER/wellkit-results`),
   in a new folder per job named by UTC time and a hash of the job; nothing is replaced and there is no delete tool.

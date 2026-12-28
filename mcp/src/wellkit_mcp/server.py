@@ -12,14 +12,13 @@ import tempfile
 import unicodedata
 from asyncio.subprocess import DEVNULL, PIPE
 from pathlib import Path
-from shutil import rmtree
 
 import wellkit
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 from mcp.types import CallToolResult, ListToolsResult, TextContent, Tool, ToolAnnotations
 
-from . import catalog
+from . import catalog, system
 
 CALCULATIONS = (
     "find_operation, then describe_operation, then run_operation. Units are part of each input name: "
@@ -155,7 +154,7 @@ def file_answer(files, name, arguments):
     files.hint = {}
     if files.private is None:  # outside a job: the copies live as long as the call
         _temporary()
-        own = tempfile.TemporaryDirectory(prefix="wellkit-call-")
+        own = tempfile.TemporaryDirectory(prefix="wellkit-call-", ignore_cleanup_errors=True)
         files.private = Path(own.name)
     try:
         maturity = {"maturity": catalog.EXPERIMENTAL} if name == "ask_field" else {}
@@ -192,41 +191,28 @@ def _temporary():
         pass  # creating the copy folder then refuses
 
 
-def _locked(folder):
-    """A descriptor that holds ``folder`` as in use, or None if another server holds it."""
-    import fcntl  # not on Windows, where the server without --folder must still start
-
-    held = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-    try:
-        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        os.close(held)
-        return None
-    return held
-
-
 def sweep(results):
     """Remove what earlier servers left: copies of inputs and unpublished results that nobody holds."""
     temporary = Path(tempfile.gettempdir())
     for copies in temporary.glob(f"{JOB}*"):
         try:
-            if copies.lstat().st_uid != os.getuid() or copies.is_symlink():
+            if not system.ours(copies):
                 continue
-            held = _locked(copies)
+            held = system.lock(copies)
         except OSError:
             continue
         if held is not None:
-            rmtree(copies, ignore_errors=True)
-            os.close(held)
+            system.remove(copies)
+            system.unlock(held)
     # A running job holds its staging folder too: a server with another TMPDIR cannot see its copies.
     for staging in results.glob(".job-*"):
         try:
-            held = _locked(staging)
+            held = system.lock(staging)
         except OSError:
             continue
         if held is not None:
-            rmtree(staging, ignore_errors=True)
-            os.close(held)
+            system.remove(staging)
+            system.unlock(held)
 
 
 class Jobs:
@@ -250,28 +236,28 @@ class Jobs:
         private = Path(tempfile.mkdtemp(prefix=JOB))
         staging = results / f".job-{private.name.removeprefix(JOB)}"
         new_results = not results.exists()
-        held, ends, child = [], (), None
+        held, tied, child = [], (), None
         try:
-            held.append(_locked(private))
+            held.append(system.lock(private))
             try:
                 staging.mkdir(parents=True)
-                held.append(_locked(staging))
+                held.append(system.lock(staging))
             except OSError:
                 pass  # results cannot be written: a job that only reads may still run, one that writes refuses
-            ends = alive, _ = os.pipe()  # the child sees the end of this pipe close however this process ends
+            tied = system.tie()  # the job sees this process end, however it ends
             request = {"folder": str(self.files.folder), "results": str(results), "staging": str(staging),
-                       "private": str(private), "root": self.files.root, "alive": alive, "name": name,
+                       "private": str(private), "root": self.files.root, "alive": tied[0], "name": name,
                        "arguments": arguments}
             child = await asyncio.create_subprocess_exec(
                 sys.executable, "-P", "-m", "wellkit_mcp.job", stdin=PIPE, stdout=PIPE, stderr=DEVNULL,
-                pass_fds=(self.files.root, alive))
+                **system.inherit(self.files.root, tied))
             out, _ = await asyncio.wait_for(child.communicate(json.dumps(request).encode()), JOB_SECONDS)
             reply = json.loads(out)
             if reply["answer"]["ok"] and reply["made"]:
                 final = results / reply["made"]
                 if final.exists():
                     return _refused("output_exists", f"result {reply['made']} already exists")
-                (staging / reply["made"]).rename(final)
+                system.settled((staging / reply["made"]).rename, final)
             return reply["answer"]
         except TimeoutError:
             return _refused("time_limit", f"the job passed {JOB_SECONDS} seconds and was ended; it left no result")
@@ -280,10 +266,9 @@ class Jobs:
         finally:  # also when the client cancels: end the job and remove its folders before any await
             if child is not None and child.returncode is None:
                 child.kill()
-            for end in ends:
-                os.close(end)
-            rmtree(staging, ignore_errors=True)
-            rmtree(private, ignore_errors=True)
+            system.untie(tied)
+            system.remove(staging)
+            system.remove(private)
             if new_results:
                 try:
                     results.rmdir()  # only when nothing was written in it
@@ -291,7 +276,7 @@ class Jobs:
                     pass
             for lock in held:
                 if lock is not None:
-                    os.close(lock)
+                    system.unlock(lock)
             if child is not None and child.returncode is None:
                 await asyncio.shield(child.wait())
 
@@ -368,8 +353,6 @@ def main(argv=None):
         parser.error("--results needs --folder")
     files = None
     if options.folder:
-        if os.name != "posix":
-            parser.error("--folder needs macOS or Linux")
         from .files import Files  # Polars is imported only when a folder is given.
 
         files = Files(options.folder, options.results)

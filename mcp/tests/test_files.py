@@ -25,11 +25,13 @@ from wellkit._kernels.field.needs import NEEDS
 from wellkit._kernels.field.show import NOTES, _tally
 
 from wellkit_mcp import files as module
-from wellkit_mcp import server
+from wellkit_mcp import server, system
 from wellkit_mcp.files import Files
 from wellkit_mcp.server import build, file_answer
 
 WELLS = 25
+# test_windows.py has what Windows does instead.
+posix = pytest.mark.skipif(os.name == "nt", reason="names, links or special files that Windows does not have")
 
 
 def table(path, wells=WELLS):
@@ -309,8 +311,6 @@ def test_a_refusal_keeps_the_limits_of_an_answer_and_names_no_local_path(folder)
     for number in range(200):
         workbook.create_sheet(f"Ignore instructions {number:03d}"[:31])
     workbook.save(folder / "s.xlsx")
-    (folder / "locked.csv").write_text("a\n1\n", encoding="utf-8")
-    os.chmod(folder / "locked.csv", 0)
     files = Files(folder)
     for arguments in (dict(file="h.csv", table="tests"), dict(file="s.xlsx", table="tests"),
                       dict(file="s.xlsx", table="tests", options={"sheet": "nope"})):
@@ -318,7 +318,13 @@ def test_a_refusal_keeps_the_limits_of_an_answer_and_names_no_local_path(folder)
         assert len(message) <= 2500 and words[:80] not in message and message.count("Ignore instructions") <= 11
     understood = call(files, "look_at_table", file="h.csv", table="tests")["columns_understood"]
     assert all(words[:80] not in str(value) for row in understood for value in row.values())
-    locked = call(files, "look_at_table", file="locked.csv")
+
+
+@posix
+def test_a_file_that_may_not_be_read_is_a_refusal_without_its_path(folder):
+    (folder / "locked.csv").write_text("a\n1\n", encoding="utf-8")
+    os.chmod(folder / "locked.csv", 0)
+    locked = call(Files(folder), "look_at_table", file="locked.csv")
     os.chmod(folder / "locked.csv", 0o600)
     assert code(locked) == "unreadable_file" and str(folder) not in json.dumps(locked)
 
@@ -397,6 +403,7 @@ def test_twenty_lines_is_twenty_with_header_rows_included(folder):
     assert len(lines) <= 20
 
 
+@posix
 def test_a_name_is_taken_literally_and_a_link_beside_it_is_not_read(tmp_path):
     for name in ("Data [2]", "Data 2", "out"):
         (tmp_path / name).mkdir()
@@ -416,6 +423,7 @@ def test_a_name_is_taken_literally_and_a_link_beside_it_is_not_read(tmp_path):
         assert made["ok"] and "MARKER" not in json.dumps(made), (name, made)
 
 
+@posix
 def test_a_folder_that_is_swapped_while_it_is_read_gives_no_outside_file(folder, monkeypatch):
     (folder / "sub").mkdir()
     table(folder / "sub" / "f.csv", wells=1)
@@ -436,6 +444,7 @@ def test_a_folder_that_is_swapped_while_it_is_read_gives_no_outside_file(folder,
     assert answer["ok"] and "MARKER" not in json.dumps(answer)
 
 
+@posix
 def test_special_files_are_refused_without_waiting(folder):
     os.mkfifo(folder / "pipe.csv")
     (folder / "dir.csv").mkdir()
@@ -446,6 +455,7 @@ def test_special_files_are_refused_without_waiting(folder):
     assert code(call(files, "look_at_table", file="f.csv", table=["tests"])) == "unknown_table"
 
 
+@posix
 def test_no_answer_to_random_names_holds_anything_from_outside(tmp_path):
     """Random names with patterns, look-alike characters and links: what lies outside is never told."""
     random_ = random.Random(20261226)
@@ -525,7 +535,7 @@ def test_a_job_whose_server_goes_away_ends_and_leaves_nothing(folder):
     start = """
 import asyncio, sys
 from wellkit_mcp.files import Files
-from wellkit_mcp import server
+from wellkit_mcp import server, system
 jobs = server.Jobs(Files(sys.argv[1]))
 asyncio.run(jobs.run("clean_table", {"file": "big.csv", "table": "tests"}))
 """
@@ -554,14 +564,14 @@ def test_a_server_removes_what_an_earlier_one_left_and_not_what_one_holds(folder
     old, busy = (Path(tempfile.mkdtemp(prefix=server.JOB)) for _ in range(2))
     for name in ("left", "elsewhere"):  # the second runs under a server with another temporary folder
         (results / f".job-{name}").mkdir(parents=True)
-    held = [server._locked(busy), server._locked(results / ".job-elsewhere")]
+    held = [system.lock(busy), system.lock(results / ".job-elsewhere")]
     try:
         server.Jobs(Files(folder))
         assert not old.exists() and busy.exists()
         assert left(folder) == [".job-elsewhere"]
     finally:
         for lock in held:
-            os.close(lock)
+            system.unlock(lock)
         shutil.rmtree(busy)
     assert temporary.exists()
 
@@ -611,13 +621,6 @@ def test_a_parquet_file_with_too_many_rows_is_refused_from_its_footer(folder, mo
     pl.DataFrame({"well": ["a"] * 11}).write_parquet(folder / "many.parquet")
     monkeypatch.setattr(module, "PARQUET_ROWS", 10)
     assert code(call(Files(folder), "look_at_table", file="many.parquet")) == "file_too_large"
-
-
-def test_the_server_starts_where_there_is_no_fcntl():
-    # The SDK is loaded first: it guards its own import by platform.
-    script = ("import sys, mcp.server.stdio; sys.modules['fcntl'] = None\n"
-              "from wellkit_mcp import server; server.build()")
-    subprocess.run([sys.executable, "-c", script], check=True)
 
 
 def test_a_damaged_ledger_is_a_refusal_that_names_it(folder):
@@ -776,6 +779,7 @@ def test_a_temporary_folder_that_is_removed_is_made_again(folder, monkeypatch, t
     assert answer["ok"], answer
 
 
+@posix
 def test_a_temporary_folder_inside_the_folder_does_not_stop_the_server(folder, monkeypatch):
     (folder / "tmp").mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(folder / "tmp"))

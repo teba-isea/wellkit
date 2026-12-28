@@ -14,7 +14,7 @@ Do not use it on data that you may not share that way. The [Python library](gett
 
 ## Set it up
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the rest, and a folder that holds only the files you want to ask about. Reading files needs macOS or Linux. On Windows, leave out `--folder` and its path: you get the calculations without the file tools. Nobody has tried it on Windows yet.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which downloads the rest, and a folder that holds only the files you want to ask about. It has been run on macOS. The support for Windows is written but has not been run on a Windows computer yet.
 
 **It is not on PyPI yet.** Until the next release, write `uvx --from "git+https://github.com/teba-isea/wellkit#subdirectory=mcp" wellkit-mcp` where these steps say `uvx wellkit-mcp`.
 
@@ -26,7 +26,7 @@ claude mcp add --scope user wellkit -- uvx wellkit-mcp --folder /path/to/field-f
 
 ### Claude Desktop
 
-Open **Settings**, **Developer**, **Edit Config**, and add this to the file. Use full paths: `which uvx` prints the first one.
+Open **Settings**, **Developer**, **Edit Config**, and add this to the file. Use full paths: `which uvx` prints the first one, or `where uvx` on Windows.
 
 ```json
 {
@@ -39,7 +39,7 @@ Open **Settings**, **Developer**, **Edit Config**, and add this to the file. Use
 }
 ```
 
-Until the next release, `args` starts with `"--from", "git+https://github.com/teba-isea/wellkit#subdirectory=mcp"`. Save the file and restart Claude Desktop.
+Until the next release, `args` starts with `"--from", "git+https://github.com/teba-isea/wellkit#subdirectory=mcp"`. On Windows write each `\` of a path twice, as in `"C:\\Users\\me\\wells"`. Save the file and restart Claude Desktop.
 
 ## Ask
 
@@ -68,6 +68,7 @@ With those answers Wellkit gives the same numbers as the [README](../README.md):
 
 ## Check the answer
 
+- **If it cannot read a workbook**, close it in Excel and ask again.
 - **Read which wells got no number.** A well can be left out because it is stopped or its test cannot be used. [How tests and wells are judged](how-tests-are-judged.md) explains each reason.
 - **Read what Claude assumed.** The server tells it to ask or to say what it assumed, but cannot force it to.
 - **Check the units.** A depth in metres given as feet is calculated as feet: the server cannot tell.
