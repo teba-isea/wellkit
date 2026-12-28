@@ -5,7 +5,6 @@ import json
 import math
 from pathlib import Path
 import unittest
-from unittest.mock import patch
 
 from wellkit._kernels.pvt.gas_gravity import FreeGasVolumeFactor
 from wellkit._kernels.pvt.oil_checked_state import checked_oil_state

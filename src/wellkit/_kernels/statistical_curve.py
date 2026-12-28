@@ -92,7 +92,7 @@ class Curve:
 def theta_curve(theta, ages):
     """Return log rates and their three theta derivatives at retained ages."""
     curve = Curve.from_theta(theta)
-    q0, decline, b = curve.q0, curve.decline, curve.b
+    decline, b = curve.decline, curve.b
     result = []
     for value in ages:
         age = float(value)

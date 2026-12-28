@@ -86,6 +86,8 @@ jobs:
           package = distribution("wellkit")
           print(f"Imported {package.metadata['Name']} {package.version} from {module}")
           PY
+      - name: Check the code with ruff
+        run: '"$VERIFY_DIR/venv/bin/ruff" check --output-format github .'
       - name: Test the installed package and public examples
         working-directory: ${{ runner.temp }}
         run: |

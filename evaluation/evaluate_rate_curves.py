@@ -749,7 +749,6 @@ def run_raw(api, case, check):
         reports = reports_from_rows(rows, factors)
         start = history_start_of(rows)
         holdout = add_months(day(rows[-1]["month"]), 1)
-    cutoff = add_months(holdout, 3)
     sample = sample_of(reports, start, holdout)
     weights, args = [1.0] * len(sample), {}
     if factors is not None and len(set(f for f in factors if f)) > 1:

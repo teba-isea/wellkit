@@ -786,12 +786,12 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
                     today[well] = made
             except WellkitError as error:
                 problem[well] = (error.code, str(error))
-        ranges, no_range = None, None
+        ranges = None
         if today:
             try:
                 ranges = _ranges.monthly_forecast_ranges(tuple(past), today)
-            except WellkitError as error:
-                no_range = (error.code, f"no range for the {horizon}-month horizon: {error}")
+            except WellkitError:
+                pass    # The wells and the total are given without a range.
         bounds = {} if ranges is None else {item.well: item for item in ranges.wells}
         for well in names:
             made = {"well": well, "months": horizon, "status": "ok",

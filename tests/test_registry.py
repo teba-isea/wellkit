@@ -4,7 +4,7 @@ import importlib.util
 import inspect
 import json
 import math
-from dataclasses import is_dataclass, replace
+from dataclasses import is_dataclass
 from importlib import import_module
 from pathlib import Path
 from typing import get_args, get_type_hints
@@ -13,7 +13,7 @@ import pytest
 
 from wellkit import WellkitError, __version__, _removed, call, dumps, loads
 from wellkit._removed import MODULES as REMOVED_MODULES
-from wellkit._call import _binding, _opened
+from wellkit._call import _binding
 from wellkit._registry import OPERATIONS, TABLE_FUNCTIONS, _full, records
 from wellkit.serialize import _export
 

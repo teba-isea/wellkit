@@ -6,7 +6,6 @@ from pathlib import Path
 import pytest
 
 from wellkit import WellkitError, diluent, diluent_plan as plan
-from wellkit import diluent_plan
 from wellkit.pumped_test import PumpedWellTest
 
 CASES = json.loads((Path(__file__).parents[1] / "specs/cases/diluent-plan.json").read_text())

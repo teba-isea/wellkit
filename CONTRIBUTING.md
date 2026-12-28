@@ -35,6 +35,8 @@ uv run pytest -n auto
 uv run pytest tests/test_sepd.py
 ```
 
+`uv run ruff check` finds unused, undefined and redefined names. CI fails if it reports any. `pyproject.toml` sets its rules and its version.
+
 CI builds a wheel, installs it in a clean environment outside the checkout and runs the same tests on Ubuntu and macOS with Python 3.11 and 3.14. Declare runtime libraries in `pyproject.toml`, explain their scientific or maintenance benefit, and update `uv.lock`. Keep tools used only for research or tests out of runtime requirements.
 
 ## Spec first

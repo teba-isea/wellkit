@@ -35,7 +35,8 @@ Issues = "https://github.com/teba-isea/wellkit/issues"
 Changelog = "https://github.com/teba-isea/wellkit/blob/main/CHANGELOG.md"
 
 [dependency-groups]
-dev = ["pytest", "pytest-xdist", "geographiclib", "polars>=2,<3", "python-calamine>=0.11,<1", "pandas", "pyarrow", "openpyxl"]
+dev = ["pytest", "pytest-xdist", "geographiclib", "polars>=2,<3", "python-calamine>=0.11,<1", "pandas", "pyarrow", "openpyxl",
+       "ruff==0.17.8"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -48,3 +49,7 @@ wellkit = ["py.typed"]
 [tool.pytest.ini_options]
 # preview/ is a second package with its own tests, which need it installed.
 testpaths = ["tests"]
+
+[tool.ruff.lint]
+# Errors only: names that are unused, undefined or redefined, and syntax. No style rules.
+select = ["E9", "F"]

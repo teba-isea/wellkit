@@ -6,7 +6,7 @@ Gaver-Stehfest formula (Stehfest, 1970), not with the inversion of the library.
 Two rivals are printed with the methods: a tank that equalizes at once (capacity times
 the drop) and the infinite aquifer of ``reservoir.aquifer_influx``.
 """
-from math import factorial, log, pi, sqrt
+from math import factorial, log, pi
 
 import numpy as np
 from scipy.special import i0e, i1e, k0e, k1e

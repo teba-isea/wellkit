@@ -11,7 +11,6 @@ import pytest
 from wellkit import WellkitError, call, dumps, loads, well_allocation as wa
 from wellkit.pumped_test import PumpedWellTest
 from wellkit._kernels.well_allocation import _shares
-from wellkit.pumped_test import PumpedWellTest
 
 CASES = json.loads((Path(__file__).resolve().parents[1] / "specs/cases/well_allocation.json").read_text())
 REL = CASES["tolerance_relative"]

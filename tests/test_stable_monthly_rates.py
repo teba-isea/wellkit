@@ -7,7 +7,7 @@ They are used because their curves are Arps curves with printed or certified ans
 import json
 import warnings
 from datetime import date, timedelta
-from math import exp, fsum, hypot, log
+from math import exp, log
 from pathlib import Path
 
 import numpy as np

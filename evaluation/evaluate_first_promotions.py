@@ -13,7 +13,7 @@ from pathlib import Path
 
 warnings.filterwarnings("error", category=UserWarning)
 
-from wellkit import call, decline, diagnostics, diluent, dumps, from_dict, loads, multiphase, pcp
+from wellkit import call, decline, dumps, from_dict, loads, multiphase, pcp
 from wellkit import production_clock, series, to_dict
 
 CASES = Path(__file__).resolve().parents[1] / "specs" / "cases"
