@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wellkit-mcp"
+version = "0.1.0"
+description = "Local stdio MCP server over Wellkit's stable operations. Private, not published."
+requires-python = ">=3.11"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Esteban Isea"}]
+# PyPI refuses an upload with a "Private ::" classifier.
+classifiers = ["Private :: Do Not Upload"]
+dependencies = ["wellkit[tables]>=0.9.0", "mcp>=2.4,<3"]
+
+[project.scripts]
+wellkit-mcp = "wellkit_mcp.server:main"
+
+[tool.uv.sources]
+wellkit = { path = "..", editable = true }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["wellkit_mcp", "wellkit_mcp.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+wellkit_mcp = ["py.typed", "notes.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
