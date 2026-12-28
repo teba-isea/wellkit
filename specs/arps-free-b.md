@@ -145,7 +145,7 @@ candidate b and D, normalized SSE and domains when available.
 | fit_failed | The profile found a lower objective than the fit |
 | numeric_range | Objective, grid, q0 or SSE not representable |
 
-Preparation uses the [common monthly codes](arps-monthly.md#códigos-de-rechazo).
+Preparation uses the [common monthly codes](arps-monthly.md#rejections).
 Invalid limits produce `invalid_model` and months without a representable
 exclusive end produce `calendar_domain`. In binary64, remote anchors, underflow
 and extreme parameters may lose precision or cause rejection. Covering every

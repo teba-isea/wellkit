@@ -113,7 +113,7 @@ binary64 precision: ordinary tolerance 3e-13 relative/1e-12 absolute and 3e-8
 relative when comparing limits at distance 1e-8. It is not a universal
 guarantee. For b>0 the calculation rejects a non-representable D×days product.
 An underflow may return a zero rate. For b=0 the
-[exponential limit](arps-monthly.md#proyección-y-cierres) applies. The projection
+[exponential limit](arps-monthly.md#projection-and-closes) applies. The projection
 rejects non-finite results, including the cumulative, with `numeric_range`.
 A close requiring a date after December 9999 causes `calendar_domain`. Both are
 `WellkitError` codes.

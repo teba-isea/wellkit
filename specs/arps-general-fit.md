@@ -122,7 +122,7 @@ are not computed. A good SSE is not returned as physical certification.
 ## Rejections
 
 `FitError` inherits from `WellkitError` and reports the reason in `code`.
-Preparation uses the [common monthly codes](arps-monthly.md#códigos-de-rechazo).
+Preparation uses the [common monthly codes](arps-monthly.md#rejections).
 
 | code / error | Condition |
 | --- | --- |
