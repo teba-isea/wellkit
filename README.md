@@ -16,19 +16,19 @@ Wellkit is a Python library for petroleum engineers. It turns a workbook of well
 
 ## Install
 
-You need Python 3.11 or later. The questions about your wells come in the next release, so for now install from a copy of the repository:
+You need Python 3.11 or later.
 
 ```sh
-git clone https://github.com/teba-isea/wellkit
-cd wellkit
-python -m pip install ".[tables]"
+python -m pip install "wellkit[tables]"
 ```
 
-`python -m pip install wellkit` gives the latest release, 0.9.0, which has most of the calculations on the right. [What is released, experimental or measured](https://github.com/teba-isea/wellkit/blob/main/docs/status.md).
+`[tables]` adds what Wellkit needs to read your spreadsheets. Leave it out if you only use the calculations on the right.
+
+**The questions about your wells are not in 0.9.0, the latest release on PyPI.** Until the next one, [install them from the repository](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#install-the-next-release). That page also says what is experimental and what has been measured.
 
 ## Try it
 
-From the `examples` folder, with the invented workbook [field.xlsx](https://github.com/teba-isea/wellkit/blob/main/examples/field.xlsx):
+Download the invented workbook [field.xlsx](https://github.com/teba-isea/wellkit/blob/main/examples/field.xlsx) and run this in the same folder:
 
 ```python
 from datetime import date

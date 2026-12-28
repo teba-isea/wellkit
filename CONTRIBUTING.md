@@ -74,6 +74,8 @@ To ship a new method or a change to numerical results, keep the evidence describ
 
 Changes to `main` require a pull request, the four CI matrix checks, DCO sign-off and resolved review conversations before merging. Keep the history of `main` intact.
 
+Before a release, remove what says that something is missing from PyPI: the note under Install in both READMEs, the first section of `docs/status.md` and the install line of `docs/getting-started.md`. PyPI keeps the README as it was in the release.
+
 To release, tag the reviewed commit with `vX.Y.Z` matching the version in `pyproject.toml`. Record changes to numerical results in [CHANGELOG.md](CHANGELOG.md), identifying the method and affected inputs. If the project commits to supporting an older series, create a maintenance branch such as `maint/0.4.x` from its latest release tag, extend CI to cover it and apply relevant fixes to both supported lines.
 
 ## Pull requests

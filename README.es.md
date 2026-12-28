@@ -16,19 +16,19 @@ Wellkit es una biblioteca de Python para ingenieros de petróleo. Convierte un E
 
 ## Instalación
 
-Necesitas Python 3.11 o posterior. Las preguntas sobre tus pozos llegan en la próxima versión, así que por ahora instala desde una copia del repositorio:
+Necesitas Python 3.11 o posterior.
 
 ```sh
-git clone https://github.com/teba-isea/wellkit
-cd wellkit
-python -m pip install ".[tables]"
+python -m pip install "wellkit[tables]"
 ```
 
-`python -m pip install wellkit` instala la última versión publicada, la 0.9.0, que tiene la mayoría de los cálculos de la derecha. [Qué está publicado, es experimental o se ha medido](https://github.com/teba-isea/wellkit/blob/main/docs/status.md) (en inglés).
+`[tables]` añade lo que Wellkit necesita para leer tus hojas de cálculo. No hace falta si solo usas los cálculos de la derecha.
+
+**Las preguntas sobre tus pozos no están en la 0.9.0, la última versión publicada en PyPI.** Hasta que salga la próxima, [instálalas desde el repositorio](https://github.com/teba-isea/wellkit/blob/main/docs/status.md#install-the-next-release). Esa página, en inglés, también dice qué es experimental y qué se ha medido.
 
 ## Pruébalo
 
-Desde la carpeta `examples`, con el Excel inventado [field.xlsx](https://github.com/teba-isea/wellkit/blob/main/examples/field.xlsx):
+Descarga el Excel inventado [field.xlsx](https://github.com/teba-isea/wellkit/blob/main/examples/field.xlsx) y ejecuta esto en la misma carpeta:
 
 ```python
 from datetime import date
