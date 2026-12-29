@@ -28,6 +28,7 @@ _COVERAGE = 0.8
 _SIZE_POWER = 0.65
 _MIN_CASES = 30
 _MIN_WELLS = 10
+_MIN_PERIODS = 2
 _MIN_DEPENDENCE = 0.25
 _DEFAULT_CENTRE = "activity_forecast"
 _LAST_CENTRE = "last_rate_mix"
@@ -229,6 +230,12 @@ def _quarter(record: PastActivityForecast) -> tuple:
     return record.well, record.issued.year, (record.issued.month - 1) // 3
 
 
+def _taught(records, months: int) -> tuple[int, int, int]:
+    """What the past forecasts teach from: wells, wells and quarters, periods that do not overlap."""
+    return (len({record.well for record in records}), len({_quarter(record) for record in records}),
+            _periods(sorted({record.issued for record in records}), months))
+
+
 def _rank(cases: int, counted: int) -> int:
     """The rank from each end of ``cases`` sorted misses, at the level that ``counted`` allows."""
     return (counted + 1) // 10 * (cases + 1) // (counted + 1)
@@ -265,7 +272,7 @@ def _walk_forward(records: tuple, forecasts: dict, errors: dict, months: int) ->
             counted.add(_quarter(records[index]))
             position += 1
         if (len(counted) < _MIN_CASES or len(wells) < _MIN_WELLS
-                or _periods(sorted(issued), months) < 2):
+                or _periods(sorted(issued), months) < _MIN_PERIODS):
             continue
         rank = _rank(position, len(counted))
         group = list(group)
@@ -357,20 +364,18 @@ def _ranges(past, forecasts, requested: str, leave_own_out: bool) -> ForecastRan
     if len(horizons) > 1:
         raise WellkitError(f"past forecasts must share one horizon, got {sorted(horizons)} months",
                            code="invalid_horizon", field="past")
-    counted = len({_quarter(record) for record in records})
+    taught, counted, periods = _taught(records, months)
     if counted < _MIN_CASES:
         raise WellkitError(f"at least {_MIN_CASES} past forecasts of different wells or calendar "
                            f"quarters are needed, got {counted}", code="insufficient_data", field="past")
-    past_wells = {record.well for record in records}
-    if len(past_wells) < _MIN_WELLS:
+    if taught < _MIN_WELLS:
         raise WellkitError(f"past forecasts of at least {_MIN_WELLS} wells are needed, got "
-                           f"{len(past_wells)}", code="insufficient_data", field="past")
-    issued = sorted({record.issued for record in records})
-    periods = _periods(issued, months)
-    if periods < 2:
+                           f"{taught}", code="insufficient_data", field="past")
+    if periods < _MIN_PERIODS:
         raise WellkitError(f"two past periods of {months} months that do not overlap are needed: the "
                            "cutoffs are too close together", code="insufficient_data", field="past")
 
+    past_wells, issued = {record.well for record in records}, {record.issued for record in records}
     names = {_FROM_PAST: [_DEFAULT_CENTRE, _LAST_CENTRE]}.get(requested, [requested])
     sent, missed = {}, {}
     for name in tuple(names):

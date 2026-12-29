@@ -122,14 +122,24 @@ def test_a_forecast_of_one_well_says_everything_that_is_missing():
 def test_a_forecast_of_short_histories_says_when_a_well_has_a_past_forecast():
     reason = _why_no_range(field.forecast(_field(12, 14), as_of=TODAY, months=3))
     assert "at least 10 wells with past forecasts, got 0" in reason
-    assert reason.endswith("A well has its first after 12 producing months and the 3 that follow")
+    assert reason.endswith(". A well has its first after 12 producing months and the 3 that follow, "
+                           "with every month reported")
 
 
-def test_a_forecast_whose_past_periods_overlap_asks_for_more_months():
-    # Issued from 2023-12 to 2024-04: 30 wells and quarters, but every 8-month period overlaps.
-    reason = _why_no_range(field.forecast(_field(10, 24), as_of=TODAY, months=8))
-    assert reason == ("no range: it is learned from past forecasts of two periods of 8 months that do "
-                      "not overlap; more months are needed")
+def test_a_forecast_of_ten_wells_explains_the_one_without_past_forecasts():
+    table = _field(10, 24).filter((pl.col("well") != "W-00") | (pl.col("month") != date(2024, 3, 1)))
+    rows = field.forecast(table, as_of=TODAY, months=1).rows.to_dicts()
+    assert "2024-04-01" in rows[0]["range_reason"]
+    assert "got 9. A well has its first" in rows[1]["range_reason"]
+
+
+@pytest.mark.parametrize("wells", [9, 10])
+def test_a_forecast_whose_past_periods_overlap_says_so(wells):
+    # Issued from 2023-12 to 2024-04: three calendar quarters, but every 8-month period overlaps.
+    reason = _why_no_range(field.forecast(_field(wells, 24), as_of=TODAY, months=8))
+    assert reason.endswith("at least 2 past periods of 8 months that do not overlap, got 1")
+    assert ("at least 10 wells with past forecasts, got 9" in reason) == (wells == 9)
+    assert ("calendar quarters, got 27" in reason) == (wells == 9)
 
 
 def test_diluent_need_without_the_diluent_injected_is_not_compared():

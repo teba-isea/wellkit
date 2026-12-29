@@ -696,24 +696,19 @@ def _history(months: dict, cutoff: date) -> tuple:
                  and row.get("complete") is not False)
 
 
-def _no_range(error: WellkitError, past, today, horizon: int) -> str:
+def _no_range(error: WellkitError, past, names, horizon: int) -> str:
     """Why the past forecasts teach no range: all that is missing, in the words of the answer."""
-    if error.code != "insufficient_data":
+    wells, counted, periods = _ranges._taught(past, horizon)
+    missing = [f"at least {least} {what}, got {got}" for least, what, got in (
+        (_ranges._MIN_WELLS, "wells with past forecasts", wells),
+        (_ranges._MIN_CASES, "past forecasts of different wells or calendar quarters", counted),
+        (_ranges._MIN_PERIODS, f"past periods of {horizon} months that do not overlap", periods),
+    ) if got < least]
+    if error.code != "insufficient_data" or not missing:
         return f"no range: {error}"
-    wells = {record.well for record in past}
-    counted = len({_ranges._quarter(record) for record in past})
-    missing = []
-    if len(wells) < _ranges._MIN_WELLS:
-        missing.append(f"at least {_ranges._MIN_WELLS} wells with past forecasts, got {len(wells)}")
-    if counted < _ranges._MIN_CASES:
-        missing.append(f"at least {_ranges._MIN_CASES} past forecasts of different wells or calendar "
-                       f"quarters, got {counted}")
-    if not missing:
-        return (f"no range: it is learned from past forecasts of two periods of {horizon} months "
-                "that do not overlap; more months are needed")
-    first = ("" if wells.issuperset(today) else
+    first = ("" if {record.well for record in past}.issuperset(names) else
              f". A well has its first after {_production._BACK_FORECAST_PRODUCING} producing months "
-             f"and the {horizon} that follow")
+             f"and the {horizon} that follow, with every month reported")
     return f"no range: it is learned from {', and '.join(missing)}{first}"
 
 
@@ -803,12 +798,12 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
             except WellkitError as error:
                 problem[well] = (error.code, str(error))
         ranges = None
-        no_range = "no range: every forecast is from the months after a missing one"
+        why_no_range = "no range: every forecast is from the months after a missing one"
         if today:
             try:
                 ranges = _ranges.monthly_forecast_ranges(tuple(past), today)
             except WellkitError as error:    # the wells and the total are given without a range
-                no_range = _no_range(error, past, today, horizon)
+                why_no_range = _no_range(error, past, names, horizon)
         bounds = {} if ranges is None else {item.well: item for item in ranges.wells}
         for well in names:
             made = {"well": well, "months": horizon, "status": "ok",
@@ -834,7 +829,7 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
             else:
                 made["oil_stb"] = _ranges._monthly_total(today[well].forecast, cutoff, horizon,
                                                          "months")
-                _short(made, "value_without_range", no_range)
+                _short(made, "value_without_range", why_no_range)
             if made["status"] in ("insufficient_data", "missing_month") and well in tails:
                 _point(made, tails[well], cutoff, horizon)
             made["notes"] = _joined(notes)
@@ -846,7 +841,7 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
             if given:
                 total.update(oil_stb=sum(given), wells=len(given),
                              wells_left_out=len(names) - len(given),
-                             status="value_without_range", reason=no_range)
+                             status="value_without_range", reason=why_no_range)
         if ranges is not None:
             notes = list(ranges.diagnostics)
             said = _outside(ranges.total_centre_bbl, ranges.total_lower_bbl, ranges.total_upper_bbl)
