@@ -90,6 +90,56 @@ def test_forecast_without_a_range_is_the_activity_forecast(skip):
     (total,) = answer.total.to_dicts()
     assert (total["status"], total["oil_stb"]) == ("value_without_range", row["oil_stb"])
     assert ("missing" in row["range_reason"]) == bool(skip)
+    assert ("after a missing one" in total["reason"]) == bool(skip)
+
+
+def _field(wells, count):
+    return _table(*({"well": f"W-{w:02d}", "month": date(2023 + m // 12, m % 12 + 1, 1),
+                     "oil_stb": 3000 * 0.99**m * (1 + 0.03 * ((7 * m + w) % 5 - 2))}
+                    for w in range(wells) for m in range(24 - count, 24)))
+
+
+def _why_no_range(answer):
+    """The one reason that every well and the total give."""
+    rows, (total,) = answer.rows.to_dicts(), answer.total.to_dicts()
+    assert {row["status"] for row in [*rows, total]} == {"value_without_range"}
+    (reason,) = {row["range_reason"] for row in rows} | {total["reason"]}
+    return reason
+
+
+def test_a_forecast_of_nine_wells_says_that_ten_are_needed():
+    reason = _why_no_range(field.forecast(_field(9, 24), as_of=TODAY, months=1))
+    assert reason == "no range: it is learned from at least 10 wells with past forecasts, got 9"
+
+
+def test_a_forecast_of_one_well_says_everything_that_is_missing():
+    # Its past forecasts are issued from 2023-12 to 2024-11: five calendar quarters.
+    reason = _why_no_range(field.forecast(_field(1, 24), as_of=TODAY, months=1))
+    assert reason == ("no range: it is learned from at least 10 wells with past forecasts, got 1, and "
+                      "at least 30 past forecasts of different wells or calendar quarters, got 5")
+
+
+def test_a_forecast_of_short_histories_says_when_a_well_has_a_past_forecast():
+    reason = _why_no_range(field.forecast(_field(12, 14), as_of=TODAY, months=3))
+    assert "at least 10 wells with past forecasts, got 0" in reason
+    assert reason.endswith(". A well has its first after 12 producing months and the 3 that follow, "
+                           "with every month reported")
+
+
+def test_a_forecast_of_ten_wells_explains_the_one_without_past_forecasts():
+    table = _field(10, 24).filter((pl.col("well") != "W-00") | (pl.col("month") != date(2024, 3, 1)))
+    rows = field.forecast(table, as_of=TODAY, months=1).rows.to_dicts()
+    assert "2024-04-01" in rows[0]["range_reason"]
+    assert "got 9. A well has its first" in rows[1]["range_reason"]
+
+
+@pytest.mark.parametrize("wells", [9, 10])
+def test_a_forecast_whose_past_periods_overlap_says_so(wells):
+    # Issued from 2023-12 to 2024-04: three calendar quarters, but every 8-month period overlaps.
+    reason = _why_no_range(field.forecast(_field(wells, 24), as_of=TODAY, months=8))
+    assert reason.endswith("at least 2 past periods of 8 months that do not overlap, got 1")
+    assert ("at least 10 wells with past forecasts, got 9" in reason) == (wells == 9)
+    assert ("calendar quarters, got 27" in reason) == (wells == 9)
 
 
 def test_diluent_need_without_the_diluent_injected_is_not_compared():

@@ -696,14 +696,24 @@ def _history(months: dict, cutoff: date) -> tuple:
                  and row.get("complete") is not False)
 
 
-_NO_RANGE = ("no range: too few past forecasts of these wells; a range needs about two years of "
-             "monthly volumes across the field")
+def _no_range(error: WellkitError, past, names, horizon: int) -> str:
+    """Why the past forecasts teach no range: all that is missing, in the words of the answer."""
+    wells, counted, periods = _ranges._taught(past, horizon)
+    missing = [f"at least {least} {what}, got {got}" for least, what, got in (
+        (_ranges._MIN_WELLS, "wells with past forecasts", wells),
+        (_ranges._MIN_CASES, "past forecasts of different wells or calendar quarters", counted),
+        (_ranges._MIN_PERIODS, f"past periods of {horizon} months that do not overlap", periods),
+    ) if got < least]
+    if error.code != "insufficient_data" or not missing:
+        return f"no range: {error}"
+    first = ("" if {record.well for record in past}.issuperset(names) else
+             f". A well has its first after {_production._BACK_FORECAST_PRODUCING} producing months "
+             f"and the {horizon} that follow, with every month reported")
+    return f"no range: it is learned from {', and '.join(missing)}{first}"
 
 
-def _point(made: dict, history, cutoff: date, horizon: int, after_gap: bool) -> None:
-    """The forecast alone, where only the learning of a range or a gap in the past stood."""
-    if not history:
-        return
+def _point(made: dict, history, cutoff: date, horizon: int) -> None:
+    """The forecast alone, from the ``history`` that follows a missing month."""
     try:
         found = _production.forecast_monthly_with_activity(history, as_of=cutoff, months=horizon)
     except WellkitError:
@@ -712,7 +722,7 @@ def _point(made: dict, history, cutoff: date, horizon: int, after_gap: bool) -> 
         return
     made["oil_stb"] = _ranges._monthly_total(found.forecast, cutoff, horizon, "months")
     made["reason"] = None
-    _short(made, "value_without_range", _NO_RANGE if not after_gap else
+    _short(made, "value_without_range",
            f"from the months since {history[0].month} only: an earlier month is missing")
 
 
@@ -732,8 +742,9 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
     The months are counted after the last month end on or before ``as_of`` (``used["cutoff"]``); a
     month not complete or without ``oil_stb`` is not reported. Each forecast is
     ``production.forecast_monthly_with_activity``, each range ``forecast_range.
-    monthly_forecast_ranges`` taught by repeating past forecasts of your wells month by month. A
-    well that produced no oil in the last month has no forecast or range and is not in the total.
+    monthly_forecast_ranges`` taught by repeating past forecasts of your wells month by month,
+    which takes at least 10 wells; with less, ``range_reason`` says what is missing. A well that
+    produced no oil in the last month has no forecast or range and is not in the total.
     """
     as_of = _date(as_of, "as_of")
     horizons = tuple(months) if isinstance(months, (tuple, list)) else (months,)
@@ -787,11 +798,12 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
             except WellkitError as error:
                 problem[well] = (error.code, str(error))
         ranges = None
+        why_no_range = "no range: every forecast is from the months after a missing one"
         if today:
             try:
                 ranges = _ranges.monthly_forecast_ranges(tuple(past), today)
-            except WellkitError:
-                pass    # The wells and the total are given without a range.
+            except WellkitError as error:    # the wells and the total are given without a range
+                why_no_range = _no_range(error, past, names, horizon)
         bounds = {} if ranges is None else {item.well: item for item in ranges.wells}
         for well in names:
             made = {"well": well, "months": horizon, "status": "ok",
@@ -817,10 +829,9 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
             else:
                 made["oil_stb"] = _ranges._monthly_total(today[well].forecast, cutoff, horizon,
                                                          "months")
-                _short(made, "value_without_range", _NO_RANGE)
-            if made["status"] in ("insufficient_data", "missing_month") and well not in stopped:
-                _point(made, tails.get(well, histories.get(well)), cutoff, horizon,
-                       well in tails)
+                _short(made, "value_without_range", why_no_range)
+            if made["status"] in ("insufficient_data", "missing_month") and well in tails:
+                _point(made, tails[well], cutoff, horizon)
             made["notes"] = _joined(notes)
             records.append(made)
         total = {"months": horizon, "wells": len(bounds), "wells_left_out": len(names) - len(bounds)}
@@ -830,7 +841,7 @@ def forecast(monthly, *, as_of: date, months=(6, 12)) -> FieldAnswer:
             if given:
                 total.update(oil_stb=sum(given), wells=len(given),
                              wells_left_out=len(names) - len(given),
-                             status="value_without_range", reason=_NO_RANGE)
+                             status="value_without_range", reason=why_no_range)
         if ranges is not None:
             notes = list(ranges.diagnostics)
             said = _outside(ranges.total_centre_bbl, ranges.total_lower_bbl, ranges.total_upper_bbl)
