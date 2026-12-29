@@ -74,7 +74,9 @@ incomplete month is seen a month late.
   - `rate_changes` without close pairs: the change and causes with no error. Without what the causes
     need: the change of oil. With no test in the window: the nearest sound test outside it.
   - `forecast` without enough past forecasts: `production.forecast_monthly_with_activity` per well
-    and their sum. With a missing month: from the six or more contiguous months after it.
+    and their sum. The reason names everything the [range](forecast-range.md#inputs) lacks: wells, past
+    forecasts, or periods that do not overlap. With a missing month: from the six or more contiguous
+    months after it.
   - `diluent_need` without the diluent injected: the need of `diluent_plan.diluent_balance` alone.
 - One verdict on each test serves all questions, that of [quality](quality.md#verdict-on-one-test). An
   impossible test feeds no value and teaches no range, and when it is the latest measurement of a well

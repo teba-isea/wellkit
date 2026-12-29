@@ -141,7 +141,7 @@ shape: (5, 5)
 
 ## How much oil in the next months?
 
-**Needs:** monthly oil volumes without diluent. At least three producing months, ending at the last month end. For the range, about two years of months across the field.
+**Needs:** monthly oil volumes without diluent. At least three producing months, ending at the last month end. For the range, at least 10 wells and about two years of months across the field.
 
 ```python
 # --- forecast ---

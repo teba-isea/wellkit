@@ -37,8 +37,8 @@ NEEDS = {
     "forecast": {
         "tables": ["monthly"],
         "needs": ["at least three producing months of oil_stb ending at the last month end",
-                  "for the range: 30 past forecasts of different wells or quarters, so about two years "
-                  "of months across the field"],
+                  "for the range: 30 past forecasts of different wells or quarters, from at least 10 "
+                  "wells, so about two years of months across the field"],
         "with_less": [
             _less("enough past forecasts for a range", "the forecast of each well and their sum",
                   "value_without_range"),
