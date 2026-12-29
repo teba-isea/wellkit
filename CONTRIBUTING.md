@@ -75,7 +75,7 @@ The guides, API reference and specifications are in English. Keep the English an
 
 To ship a new method or a change to numerical results, keep the evidence described under [Spec first](#spec-first) in the same PR. Before merging, obtain a review from someone other than the author who can check the formula, units, domain and expected results. Record their approval in the PR.
 
-Changes to `main` require a pull request, the four CI matrix checks, DCO sign-off and resolved review conversations before merging. Keep the history of `main` intact.
+Changes to `main` require a pull request, the four `verify` and two `windows` checks of CI, DCO sign-off and resolved review conversations before merging. Keep the history of `main` intact.
 
 Before a release, remove what says that something is missing from PyPI: the note under Install in both READMEs, the first section of `docs/status.md`, the install line of `docs/getting-started.md` and what `docs/ask-from-claude.md` and `mcp/README.md` say about PyPI. PyPI keeps the README as it was in the release.
 
